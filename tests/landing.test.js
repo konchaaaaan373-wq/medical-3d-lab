@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 
-import { createLanding } from '../src/app/Landing.js';
+import { createLanding, createPublicModelsExplorer } from '../src/app/Landing.js';
+import { BRAND } from '../src/data/brand.js';
 import { createLandingOrganHero } from '../src/app/landingOrganHero.js';
+import { nameNearestToCentre } from '../src/app/landingOrganViewport.js';
 import { mountLandingOrganViewport, shouldLoadDetail } from '../src/app/landingOrganViewport.js';
 import {
   LANDING_FLOW_BUDGETS,
@@ -76,13 +78,28 @@ test('landing hero: every rotation entry is a real organ that opens a released m
   );
   assert.ok(HERO_ROTATION.length > 0, 'the hero has to have something to show');
   const heart = HERO_ORGANS.find((entry) => entry.organ === 'heart');
-  assert.equal(heart.sceneId, 'heart-anatomy', 'the heart entry names an anatomy scene, built or not');
-  // The scene exists now, and the hero still does not show it: what the filter
-  // asks is whether the release *opens* it, not whether it was written. That
-  // distinction is the whole mechanism, and this is where it is checked.
+  assert.equal(heart.sceneId, 'heart-anatomy', 'the heart entry names an anatomy scene');
+  // What the filter asks is whether the release *opens* the scene, not whether
+  // it was written. The heart spent weeks on the declared list and off the
+  // rotation for exactly that reason, and joined it on 2026-09-15 without the
+  // hero being edited — which is the mechanism working, in the direction it is
+  // harder to test. The distinction still holds for the organs behind it.
   assert.ok(sceneById(heart.sceneId), 'the scene is registered');
-  assert.equal(isSceneReleased(sceneById(heart.sceneId)), false);
-  assert.equal(HERO_ROTATION.includes(heart), false, 'and it is not shown until the release opens it');
+  assert.equal(isSceneReleased(sceneById(heart.sceneId)), true);
+  // By organ, not by identity: `HERO_ROTATION` rebuilds each entry with the
+  // route attached, so `includes(entry)` compares against a different object
+  // and is false whatever the release says. It read as passing while the answer
+  // was meant to be false.
+  const shownOrgans = new Set(HERO_ROTATION.map((entry) => entry.organ));
+  assert.equal(shownOrgans.has('heart'), true, 'the release opened it, so the hero shows it');
+
+  for (const entry of HERO_ORGANS.filter((item) => !isSceneReleased(sceneById(item.sceneId)))) {
+    assert.equal(
+      shownOrgans.has(entry.organ),
+      false,
+      `${entry.organ} is declared and not open, and must not be shown`
+    );
+  }
 
   for (const entry of HERO_ROTATION) {
     // The detailed model that replaces the builder has to be a scene the
@@ -157,6 +174,10 @@ test('landing: switching to reduced motion cancels the already queued frame', ()
     rotate() {},
     beginPath() {},
     ellipse() {},
+    arc() {},
+    moveTo() {},
+    lineTo() {},
+    stroke() {},
     fill() {},
     restore() {},
   };
@@ -238,7 +259,11 @@ test('landing: the shell stays readable while the hero dynamically mounts a real
   assert.match(css, /\.landing-demo-state-grid\.is-organs/);
 });
 
-test('landing: one public model is the live brain, not a one-card index', () => {
+test('landing: BYOKI MOTION opens on its disease models, not on an organ', () => {
+  // ADR 2026-09-30. The front door says what the product is and puts a
+  // disease model a press away; the anatomy is one line under the models.
+  // The literals are kept rather than read from the manifest on both sides,
+  // so that widening the release has to come here and be looked at.
   const restoreDocument = installFakeDocument();
   const previousWindow = globalThis.window;
   globalThis.window = {};
@@ -246,16 +271,69 @@ test('landing: one public model is the live brain, not a one-card index', () => 
   try {
     const ui = new FakeElement('div');
     const mounted = createLanding({ ui });
+    assert.equal(PUBLIC_MANIFEST.count, 5);
+    assert.equal(PUBLIC_MANIFEST.organs.length, 4);
+
+    // The name, the promise and one action.
+    const title = findByClass(mounted.element, 'bm-hero-title');
+    assert.equal(title.length, 1);
+    assert.ok(collectText(title[0]).includes(BRAND.name), 'the h1 says BYOKI MOTION to assistive tech');
+    const ctas = findByClass(mounted.element, 'bm-cta');
+    assert.equal(ctas.length, 1, 'one primary action, not a row of them');
+    assert.equal(ctas[0].getAttribute('href'), '#/models');
+
+    // The disease models the release opens, each a card that is one link.
+    const cards = findByClass(mounted.element, 'model-card');
+    const disease = PUBLIC_MANIFEST.models.filter((model) => model.layer !== 'anatomy');
+    assert.deepEqual(cards.map((card) => card.getAttribute('href')), disease.map((model) => model.route));
+    assert.deepEqual(cards.map((card) => card.getAttribute('href')), ['#/cardiac-output']);
+
+    // No organ in 3D on the front door, and no anatomy model as a card.
+    assert.equal(findByClass(mounted.element, 'landing-demo-viewport').length, 0);
+    assert.equal(findByClass(mounted.element, 'landing-demo-state').length, 0);
+
+    // The anatomy is still reachable from here — as a shelf, not the subject.
+    const organs = findByClass(mounted.element, 'bm-anatomy-link');
+    assert.deepEqual(
+      organs.map((link) => link.getAttribute('href')),
+      PUBLIC_MANIFEST.models.filter((model) => model.layer === 'anatomy').map((model) => model.route)
+    );
+    assert.equal(organs.length, 4);
+
+    // Neco is the operator, named once at the foot — not a section of the page.
+    assert.equal(findByClass(mounted.element, 'landing-neco').length, 0);
+    assert.equal(findByClass(mounted.element, 'site-footer-operator').length, 1);
+  } finally {
+    restoreDocument();
+    if (previousWindow === undefined) delete globalThis.window;
+    else globalThis.window = previousWindow;
+  }
+});
+
+test('anatomy page: the published organs are one live model and a chooser, not a card index', () => {
+  // What the landing hero used to guarantee, kept where the organ hero now
+  // lives (`#/anatomy`): **one organ, live**, never a grid of cards as the
+  // published set grows. The chooser is over *organs* — five models sit on
+  // four organs since `cardiac-output` became the heart's second model.
+  const restoreDocument = installFakeDocument();
+  const previousWindow = globalThis.window;
+  globalThis.window = {};
+
+  try {
+    const ui = new FakeElement('div');
+    const mounted = createPublicModelsExplorer({ ui, manifest: PUBLIC_MANIFEST });
     const controls = findByClass(mounted.element, 'landing-demo-state');
     const viewports = findByClass(mounted.element, 'landing-demo-viewport');
     const links = findByClass(mounted.element, 'landing-cta');
 
-    assert.equal(PUBLIC_MANIFEST.count, 1);
     assert.equal(findByClass(mounted.element, 'landing-scene-card').length, 0);
-    assert.equal(viewports.length, 1);
-    assert.equal(controls.length, 0);
-    assert.ok(links.some((link) => link.getAttribute('href') === '#/brain-anatomy'));
-    assert.equal(mounted.organHero.organ, 'brain');
+    assert.equal(viewports.length, 1, 'one organ on screen, however many are published');
+    assert.equal(controls.length, PUBLIC_MANIFEST.organs.length);
+    assert.equal(controls.length, 4);
+    const shown = mounted.organHero.organ;
+    const entry = HERO_ROTATION.find((item) => item.organ === shown);
+    assert.ok(entry, `${shown} is on screen but not in the rotation`);
+    assert.ok(links.some((link) => link.getAttribute('href') === `#/${entry.sceneId}`));
   } finally {
     restoreDocument();
     if (previousWindow === undefined) delete globalThis.window;
@@ -273,15 +351,28 @@ test('landing hero: the open link and the day badge follow the organ on screen',
     const badge = findByClass(hero.element, 'landing-demo-case')[0];
     const link = findByClass(hero.element, 'landing-demo-link')[0];
 
-    assert.equal(hero.organ, 'brain');
+    // On this date the rotation lands where `heroRotationDay` says it does; the
+    // link and the badge follow the organ on screen rather than a fixed slug.
+    const opening = HERO_ROTATION.find((item) => item.organ === hero.organ);
+    assert.ok(opening, 'the hero shows an organ that is in the rotation');
     assert.equal(badge.hidden, false, "the day's own organ is marked as such");
-    assert.equal(link.getAttribute('href'), '#/brain-anatomy');
+    assert.equal(link.getAttribute('href'), `#/${opening.sceneId}`);
 
-    // An organ that is not in the rotation cannot be selected into view: the
-    // hero has nothing to show for it and must not fall back to a neighbour.
-    void hero.setOrgan('heart');
-    assert.equal(hero.organ, 'brain');
-    assert.equal(link.getAttribute('href'), '#/brain-anatomy');
+    // Selecting an organ that *is* in the rotation moves the hero and the link
+    // together — the case that could not be exercised while one model was
+    // published.
+    const other = HERO_ROTATION.find((item) => item.organ !== hero.organ);
+    if (other) {
+      void hero.setOrgan(other.organ);
+      assert.equal(hero.organ, other.organ);
+      assert.equal(link.getAttribute('href'), `#/${other.sceneId}`);
+    }
+
+    // An organ that is not in the rotation still cannot be selected into view:
+    // the hero has nothing to show for it and must not fall back to a neighbour.
+    const before = hero.organ;
+    void hero.setOrgan('lung');
+    assert.equal(hero.organ, before);
   } finally {
     restoreDocument();
     if (previousWindow === undefined) delete globalThis.window;
@@ -898,13 +989,18 @@ test('language control: the document language follows the visible language', () 
     const changes = [];
     const toggle = createLanguageToggle((mode) => changes.push(mode));
 
+    // Both options are on the button; the one on screen is the marked one.
+    const current = () => findByClass(toggle.element, 'is-current').map((node) => node.textContent);
     toggle.init();
     assert.equal(document.documentElement.getAttribute('lang'), 'ja');
-    assert.equal(toggle.element.textContent, '日本語');
+    assert.deepEqual(findByClass(toggle.element, 'ui-toggle-option').map((node) => node.textContent), ['日本語', 'EN']);
+    assert.deepEqual(current(), ['日本語']);
+    assert.match(toggle.element.getAttribute('aria-label'), /Switch to English/, 'what it does, in the language it switches to');
 
     toggle.element.click();
     assert.equal(document.documentElement.getAttribute('lang'), 'en');
-    assert.equal(toggle.element.textContent, 'English');
+    assert.deepEqual(current(), ['EN']);
+    assert.match(toggle.element.getAttribute('aria-label'), /日本語に切り替え/);
     assert.deepEqual(changes, ['ja', 'en']);
   } finally {
     restoreDocument();
@@ -1250,9 +1346,14 @@ test('landing hero: the instructions describe the input the reader actually has'
     assert.match(collectText(card).join(' '), /クリックすると/);
 
     // The screen-reader instructions carry the third input: no pointer at all.
+    // "いちばん近い" is load-bearing, not a flourish: Enter names the structure
+    // *nearest* the centre, because an organ with a gap down the middle has
+    // nothing at the exact centre and used to name nothing at all (F-129).
+    // Promising the centre again would put the instructions back in front of
+    // behaviour that no longer matches them.
     const instructions = findByClass(hero.element, 'landing-sr-only')
       .find((node) => node.getAttribute('id') === 'landing-demo-viewport-instructions');
-    assert.match(collectText(instructions).join(' '), /Enterキーで画面中央の部位/);
+    assert.match(collectText(instructions).join(' '), /Enterキーで画面中央にいちばん近い部位/);
 
     hero.destroy();
     assert.equal(listeners.size, 0, 'the hero stops listening when it ends');
@@ -1414,4 +1515,49 @@ test('landing hero: the picked structure is named on the model, in both language
     if (previousWindow === undefined) delete globalThis.window;
     else globalThis.window = previousWindow;
   }
+});
+
+test('hero aim: the centre wins, and a gap down the middle does not silence Enter', () => {
+  const rect = { width: 480, height: 360 };
+  const asked = [];
+  /** A scene whose structures sit wherever `hit` says. */
+  const sceneWhere = (hit) => ({
+    selectAtCanvasPoint(x, y) {
+      asked.push([x, y]);
+      return hit(x, y);
+    },
+  });
+
+  // 1. Anything at the centre wins, and nothing else is ever asked. This is the
+  //    brain, the heart and the liver — the fix must not move their aim.
+  asked.length = 0;
+  assert.equal(nameNearestToCentre(sceneWhere(() => true), rect), true);
+  assert.deepEqual(asked, [[240, 180]], 'the centre was not asked first, or not asked alone');
+
+  // 2. A gap down the middle: nothing within 40px of the centre, tissue beyond.
+  //    This is the lungs, and it used to name nothing at all.
+  asked.length = 0;
+  const gap = sceneWhere((x, y) => Math.hypot(x - 240, y - 180) > 40);
+  assert.equal(nameNearestToCentre(gap, rect), true, 'Enter found nothing beside the gap');
+  const [firstHitX, firstHitY] = asked.at(-1);
+  assert.ok(
+    Math.hypot(firstHitX - 240, firstHitY - 180) <= 60,
+    `named something ${Math.round(Math.hypot(firstHitX - 240, firstHitY - 180))}px out, which is not "in front of you"`
+  );
+
+  // 3. An empty model names nothing rather than reaching into the corners.
+  asked.length = 0;
+  assert.equal(nameNearestToCentre(sceneWhere(() => false), rect), false);
+  const reach = Math.min(rect.width, rect.height) * 0.32;
+  for (const [x, y] of asked) {
+    assert.ok(
+      Math.hypot(x - 240, y - 180) <= reach + 1,
+      `asked ${Math.round(Math.hypot(x - 240, y - 180))}px from the centre, past the ${Math.round(reach)}px reach`
+    );
+    assert.ok(x >= 0 && y >= 0 && x <= rect.width && y <= rect.height, 'asked outside the canvas');
+  }
+
+  // 4. A scene with no keyboard entry point is left alone rather than crashed.
+  assert.equal(nameNearestToCentre({}, rect), false);
+  assert.equal(nameNearestToCentre(null, rect), false);
 });

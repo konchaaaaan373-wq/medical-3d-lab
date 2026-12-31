@@ -2,6 +2,9 @@ import { defineConfig, loadEnv } from 'vite';
 
 import { SCENES } from './src/catalog/index.js';
 import { CRAWLABLE_SCENES, RELEASED_SCENES } from './src/catalog/release.js';
+import { assetById } from './src/catalog/assetManifest.js';
+import { modelProfileForScene } from './src/catalog/modelProfiles.js';
+import { buildScenePreloads } from './scripts/scene-preloads.js';
 import { publicSceneLoadersPlugin } from './scripts/scene-loaders-plugin.js';
 import { siteMetadataPlugin } from './scripts/site-plugin.js';
 import clinicalReviews from './docs/clinical-reviews/registry.json' with { type: 'json' };
@@ -17,8 +20,32 @@ export default defineConfig(({ mode }) => {
   // decides whether the locked scenes are in the bundle to be unlocked.
   const allowPreview = env.VITE_ALLOW_PREVIEW === '1';
 
+  // Which build this is, carried inside the bundle.
+  //
+  // Netlify sets these on every build it runs; a local `npm run build` sets
+  // none of them, and `local` is the right answer there. They are `define`d
+  // rather than read through `import.meta.env` because they are not
+  // `VITE_`-prefixed and they are not configuration a deploy chooses — they
+  // are facts about the build, and the deploy states them by existing.
+  const buildIdentity = {
+    __BUILD_CONTEXT__: JSON.stringify(process.env.CONTEXT || 'local'),
+    __BUILD_COMMIT__: JSON.stringify(process.env.COMMIT_REF || ''),
+    __BUILD_REVIEW__: JSON.stringify(process.env.REVIEW_ID || ''),
+  };
+
+  // Which model files `main.js` starts fetching for each scene, before the
+  // scene's own code has arrived. Released scenes only, in every build: a
+  // withheld scene's asset is not shipped, and a preview build unlocking it
+  // simply loads it the slow way. See src/app/sceneAssetPreload.js.
+  const scenePreloads = {
+    __SCENE_ASSET_PRELOADS__: JSON.stringify(
+      buildScenePreloads({ scenes: RELEASED_SCENES, profileFor: modelProfileForScene, assetFor: assetById, root: process.cwd() })
+    ),
+  };
+
   return {
     base: './',
+    define: { ...buildIdentity, ...scenePreloads },
     server: { host: true, port: 5173 },
     build: {
       target: 'es2020',

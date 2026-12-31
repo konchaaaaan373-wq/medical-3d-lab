@@ -1,0 +1,1985 @@
+/*
+ * The one-factor experiment layout — `#ui[data-layout='experiment']`.
+ *
+ * A scene opts in by declaring `meta.layout = 'experiment'` (cardiac-output is
+ * the first). Nothing here is keyed on a scene name.
+ *
+ * The reader's loop is: choose one of the four inputs → move it → watch the
+ * heart and read what moved. The layout serves that loop:
+ *
+ *   phone    the heart takes the top of the screen; the read-out stands on the
+ *            controls at the bottom; the four inputs are named in one row and
+ *            the chosen one is moved in an editor whose place never changes.
+ *            The page never scrolls, and nothing scrolls inside the console.
+ *   desktop  the heart takes the left of the screen; the read-out and the
+ *            controls stand in one column on the right.
+ *
+ * Nothing may cover the model. The shell fits the camera into the band the
+ * panels leave (App.js, `safeAreaInsets`), down to 2% of the frame for this
+ * layout, and `verify:disease` enforces it. And nothing the reader is touching
+ * may move: the first change fills in text inside boxes that are already there
+ * (verify:disease measures the editor before and after the first input).
+ */
+
+/* ---------- at every width ---------- */
+
+#ui[data-layout='experiment'] .console > .stage-readout,
+#ui[data-layout='experiment'] .title-card .eyebrow,
+#ui[data-layout='experiment'] .title-card .subtitle,
+#ui[data-layout='experiment'] .model-controls-title,
+#ui[data-layout='experiment'] .title-trust-maturity {
+  display: none;
+}
+
+#ui[data-layout='experiment'] .title-card {
+  padding: 10px 14px;
+}
+
+#ui[data-layout='experiment'] .title-trust-fold {
+  margin-top: 2px;
+}
+
+/* "病態モデル › 心拍出量" on one line, not a card: where the reader is, and the
+   way back. The model is the subject, so the corner stays light. */
+#ui[data-layout='experiment'] .title-card.has-trail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 6px;
+  padding: 4px 2px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+#ui[data-layout='experiment'] .title-card.has-trail .title-trail {
+  margin: 0;
+  font-size: 14px;
+}
+
+#ui[data-layout='experiment'] .title-card.has-trail .title,
+#ui[data-layout='experiment'] .title-card.has-trail .title-ja {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+#ui[data-layout='experiment'] .title-card.has-trail > .title-trust-fold {
+  flex-basis: 100%;
+}
+
+#ui[data-layout='experiment'] .title-trust-summary {
+  list-style: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  font-size: 12px;
+  color: var(--ink-dim);
+  white-space: nowrap;
+}
+
+#ui[data-layout='experiment'] .title-trust-summary::-webkit-details-marker {
+  display: none;
+}
+
+#ui[data-layout='experiment'] .title-trust-summary::after {
+  content: '＋';
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+#ui[data-layout='experiment'] .title-trust-fold[open] .title-trust-summary::after {
+  content: '−';
+}
+
+#ui[data-layout='experiment'] .title-trust-fold .title-trust-badges {
+  margin-top: 6px;
+}
+
+#ui[data-layout='experiment'] .title-trust-fold .model-scope {
+  margin-top: 8px;
+  border: 0;
+  background: none;
+  padding: 0;
+  box-shadow: none;
+}
+
+/* The console: flat, no card inside the card. */
+#ui[data-layout='experiment'] .model-controls.is-primary {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  gap: 8px;
+  /* Flat, so no blur of its own — and a blur here would also make this panel
+     the containing block of the desktop slider panel, which must escape it. */
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+#ui[data-layout='experiment'] .console {
+  position: relative;
+}
+
+
+/* The start state and the intervention, inside the disclosure: each row's
+   caption says which kind of choice it is. */
+#ui[data-layout='experiment'] .model-control.is-choice.has-caption {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+
+#ui[data-layout='experiment'] .model-choice-caption {
+  font-size: 12px;
+  color: var(--ink-dim);
+}
+
+#ui[data-layout='experiment'] .model-choice-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+#ui[data-layout='experiment'] .model-choice-button {
+  flex: 0 1 auto;
+  min-height: 44px;
+  min-width: 0;
+  padding: 0 12px;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  line-height: 1.15;
+  border-radius: 10px;
+  border: 1px solid rgba(241, 238, 232, 0.18);
+  background: rgba(255, 255, 255, 0.03);
+  text-align: center;
+}
+
+#ui[data-layout='experiment'] .model-choice-label {
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+#ui[data-layout='experiment'] .model-choice-tag {
+  font-size: 12px;
+  font-weight: 500;
+  opacity: 0.8;
+  white-space: nowrap;
+}
+
+#ui[data-layout='experiment'] .model-choice-button.is-selected {
+  color: var(--accent-ink, #201f1d);
+  background: var(--accent);
+  border-color: var(--accent);
+  box-shadow: none;
+}
+
+#ui[data-layout='experiment'] .model-choice-button.is-selected .model-choice-label {
+  color: inherit;
+}
+
+/* ---------- the two pads ---------- */
+
+/* The pads side by side, the heart's first (left), and under them one line of
+   actions: undo one operation, back to the start. */
+#ui[data-layout='experiment'] .console .model-controls > .model-control-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+}
+
+#ui[data-layout='experiment'] .model-control-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+#ui[data-layout='experiment'] .model-control-undo-short {
+  display: none;
+}
+
+/* Opened, the start state · intervention takes the line's full width under
+   the buttons. */
+#ui[data-layout='experiment'] .model-control-actions .model-controls-advanced[open] {
+  flex-basis: 100%;
+}
+
+/* Choosing a start state or an intervention is a separate act — it replaces
+   the condition rather than adjusting it — so while that menu is open the
+   pads step back at every width. At 1280×720 the pads and the open menu
+   together ran the console past the bottom of the window, and the chips could
+   not be pressed (verify:disease). */
+#ui[data-layout='experiment'] .console:has(.model-controls-advanced[open]) .model-control.is-pad {
+  display: none;
+}
+
+#ui[data-layout='experiment'] .model-control-undo,
+#ui[data-layout='experiment'] .model-control-actions .model-control-reset {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(241, 238, 232, 0.225);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ink);
+  font-size: 13px;
+  text-decoration: none;
+  white-space: nowrap;
+  margin: 0;
+}
+
+#ui[data-layout='experiment'] .model-control-undo:disabled,
+#ui[data-layout='experiment'] .model-control-actions .model-control-reset:disabled {
+  opacity: 0.4;
+}
+
+/* The set of pads: one pad at a time at every width, chosen by the switcher
+   above it, which names both pads and carries the other one's current values
+   and which of them have moved. Side by side in the 440 px desktop column the
+   two pads truncated their own axis names (measured, 2026-09-26); a wider
+   column would have moved the controls further from the heart. Switching
+   changes which pad is drawn and nothing else. */
+#ui[data-layout='experiment'] .pad-set {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  min-width: 0;
+}
+
+#ui[data-layout='experiment'] .pad-switcher {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+#ui[data-layout='experiment'] .pad-set[data-active='heart'] > .is-pad:not([data-pad='heart']),
+#ui[data-layout='experiment'] .pad-set[data-active='circulation'] > .is-pad:not([data-pad='circulation']) {
+  display: none;
+}
+
+/* The switcher names the pad. */
+#ui[data-layout='experiment'] .pad-name {
+  display: none;
+}
+
+#ui[data-layout='experiment'] .pad-switch {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  min-width: 0;
+  min-height: 44px;
+  padding: 3px 8px;
+  border-radius: 10px;
+  border: 1px solid rgba(241, 238, 232, 0.18);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--ink-dim);
+  text-align: left;
+}
+
+#ui[data-layout='experiment'] .pad-switch[aria-selected='true'] {
+  border-color: var(--accent);
+  color: var(--ink);
+}
+
+#ui[data-layout='experiment'] .pad-switch-name {
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 18px;
+}
+
+/* "Moved from the start": a dot that is always in the box and only shows. */
+#ui[data-layout='experiment'] .pad-switch-mark {
+  margin-left: 5px;
+  font-size: 12px;
+  color: var(--accent);
+  visibility: hidden;
+}
+
+#ui[data-layout='experiment'] .pad-switch.is-moved .pad-switch-mark {
+  visibility: visible;
+}
+
+#ui[data-layout='experiment'] .pad-switch-summary {
+  max-width: 100%;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ink-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+
+/* One pad. The surface is the largest thing in it; each axis's parts — its
+   two ends, which are its buttons, its name and value, and its range — sit
+   on that axis, so the single-axis controls read as the edges of the surface
+   rather than as a second set of controls around it. Fixed sizes throughout:
+   a change, a value growing a digit or the start mark appearing moves
+   nothing. */
+#ui[data-layout='experiment'] .model-control.is-pad {
+  --pad-h: 150px;
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  grid-template-rows: 18px var(--pad-h) 44px;
+  gap: 2px 4px;
+  min-width: 0;
+}
+
+#ui[data-layout='experiment'] .pad-head {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+#ui[data-layout='experiment'] .pad-name {
+  font-weight: 650;
+  color: var(--ink-dim);
+}
+
+#ui[data-layout='experiment'] .pad-axis-label {
+  color: var(--ink);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#ui[data-layout='experiment'] .pad-axis-value {
+  margin-left: 6px;
+  font-weight: 500;
+  color: var(--ink-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The key to the two marks, told apart by shape as well as fill. */
+#ui[data-layout='experiment'] .pad-legend {
+  margin-left: auto;
+  display: inline-flex;
+  gap: 8px;
+  color: var(--ink-faint);
+}
+
+#ui[data-layout='experiment'] .pad-legend-now::before,
+#ui[data-layout='experiment'] .pad-legend-start::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 3px;
+  border-radius: 50%;
+  vertical-align: 0;
+}
+
+#ui[data-layout='experiment'] .pad-legend-now::before {
+  background: var(--accent);
+}
+
+#ui[data-layout='experiment'] .pad-legend-start::before {
+  border: 1.5px solid var(--ink-dim);
+  box-sizing: border-box;
+}
+
+/* The y axis: its upper end, the range, its lower end. */
+#ui[data-layout='experiment'] .pad-y {
+  grid-column: 1;
+  grid-row: 2;
+  display: grid;
+  grid-template-rows: 44px minmax(0, 1fr) 44px;
+}
+
+#ui[data-layout='experiment'] .pad-y-track {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* An ordinary horizontal range turned a quarter, so it works the same in
+   every browser and keeps its keyboard, name and value. Its length is the
+   track's height; drawn as a slim line the y axis runs along. */
+#ui[data-layout='experiment'] .pad-range-y {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--pad-h) - 88px);
+  height: 44px;
+  margin: 0;
+  transform: translate(-50%, -50%) rotate(-90deg);
+  touch-action: none;
+}
+
+/* The x axis: its lower end, its name and value over the range, its upper
+   end. */
+#ui[data-layout='experiment'] .pad-x {
+  grid-column: 2;
+  grid-row: 3;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: stretch;
+  gap: 4px;
+}
+
+/* The range takes the whole 44 px row — its hit area is not shrunk to make
+   room — and the axis's name and value are drawn over the row's top edge,
+   where they take no input. */
+#ui[data-layout='experiment'] .pad-x-track {
+  position: relative;
+  min-width: 0;
+}
+
+#ui[data-layout='experiment'] .pad-axis-label-x {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -1px;
+  font-size: 12px;
+  line-height: 14px;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+#ui[data-layout='experiment'] .pad-range-x {
+  display: block;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  padding-top: 12px;
+  touch-action: none;
+}
+
+/* An axis end: its word and an arrow, a 44 px target that reads as the end
+   of the axis rather than as a keypad. */
+#ui[data-layout='experiment'] .pad-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink-dim);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  touch-action: manipulation;
+}
+
+#ui[data-layout='experiment'] .pad-step:hover,
+#ui[data-layout='experiment'] .pad-step:focus-visible {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--ink);
+}
+
+#ui[data-layout='experiment'] .pad-step-mark {
+  font-size: 15px;
+  color: var(--accent);
+}
+
+#ui[data-layout='experiment'] .pad-y .pad-step {
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
+}
+
+#ui[data-layout='experiment'] .pad-y .pad-step[data-direction='down'] {
+  flex-direction: column-reverse;
+}
+
+#ui[data-layout='experiment'] .pad-step:disabled {
+  opacity: 0.35;
+}
+
+/* The surface: a plain field. No colour bands, no named regions, no corner
+   that reads as a goal — it is an input, not a map of conditions. */
+#ui[data-layout='experiment'] .pad-area {
+  grid-column: 2;
+  grid-row: 2;
+  position: relative;
+  min-width: 0;
+  border-radius: 10px;
+  border: 1px solid rgba(241, 238, 232, 0.24);
+  background: rgba(255, 255, 255, 0.035);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+  overflow: hidden;
+}
+
+#ui[data-layout='experiment'] .pad-area.is-dragging {
+  cursor: grabbing;
+  border-color: rgba(214, 226, 245, 0.6);
+}
+
+/* Faint lines from the point to the two axes. */
+#ui[data-layout='experiment'] .pad-guide {
+  position: absolute;
+  pointer-events: none;
+  border-color: rgba(241, 238, 232, 0.21);
+  border-style: dashed;
+  border-width: 0;
+}
+
+#ui[data-layout='experiment'] .pad-guide-x {
+  left: calc(14px + var(--px, 0.5) * (100% - 28px));
+  top: calc(14px + (1 - var(--py, 0.5)) * (100% - 28px));
+  bottom: 0;
+  border-left-width: 1px;
+}
+
+#ui[data-layout='experiment'] .pad-guide-y {
+  left: 0;
+  width: calc(14px + var(--px, 0.5) * (100% - 28px));
+  top: calc(14px + (1 - var(--py, 0.5)) * (100% - 28px));
+  border-top-width: 1px;
+}
+
+/* The current point: filled. The point's travel is inset by its radius (14
+   px), the same inset the pointer mapping uses. */
+#ui[data-layout='experiment'] .pad-thumb {
+  position: absolute;
+  left: calc(14px + var(--px, 0.5) * (100% - 28px));
+  top: calc(14px + (1 - var(--py, 0.5)) * (100% - 28px));
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px rgba(22, 21, 19, 0.85);
+  pointer-events: none;
+}
+
+/* Where this experiment started: a hollow ring. Not called normal. */
+#ui[data-layout='experiment'] .pad-start {
+  position: absolute;
+  left: calc(14px + var(--sx, 0.5) * (100% - 28px));
+  top: calc(14px + (1 - var(--sy, 0.5)) * (100% - 28px));
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  border-radius: 50%;
+  border: 2px solid var(--ink-dim);
+  pointer-events: none;
+}
+
+/* ---------- the start state and the intervention: one press away ---------- */
+
+#ui[data-layout='experiment'] .model-controls-advanced > summary {
+  list-style: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(241, 238, 232, 0.18);
+  font-size: 13px;
+  color: var(--ink-dim);
+  white-space: nowrap;
+}
+
+#ui[data-layout='experiment'] .model-controls-advanced > summary::-webkit-details-marker {
+  display: none;
+}
+
+#ui[data-layout='experiment'] .model-controls-advanced > summary::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 160ms ease;
+}
+
+#ui[data-layout='experiment'] .model-controls-advanced[open] > summary {
+  color: var(--ink);
+  border-color: rgba(214, 226, 245, 0.55);
+}
+
+#ui[data-layout='experiment'] .model-controls-advanced[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+#ui[data-layout='experiment'] .model-controls-advanced-body {
+  display: flex;
+  flex-direction: column;
+  margin-top: 8px;
+}
+
+#ui[data-layout='experiment'] .model-controls-advanced-body .model-control-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+#ui[data-layout='experiment'] .model-controls-advanced-note {
+  order: 1;
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink-faint);
+}
+
+/* ---------- the console ----------
+   Two cards the reader opens ("条件を変える", "見え方") and, under them, the
+   notice — one column. The cards and what is in them are at the end of this
+   file. */
+#ui#ui[data-layout='experiment'] .console {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+
+/* The control panel's wrapper holds only the notice now; the notice is a
+   line of the console. */
+#ui[data-layout='experiment'] .console > .controls {
+  display: contents;
+}
+
+#ui#ui[data-layout='experiment'] .console .model-controls.is-primary {
+  max-height: none;
+  overflow: visible;
+}
+
+#ui[data-layout='experiment'] .console .model-controls-head {
+  display: none;
+}
+
+#ui[data-layout='experiment'] .console .button-row > .button-gap {
+  display: none;
+}
+
+#ui[data-layout='experiment'] .console .controls > .disclaimer {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+/* During a lesson the lesson drives the condition; the controls it would
+   override are put away until the lesson hands them back. */
+#ui.is-learning[data-layout='experiment'] .console .model-controls > .model-control-list,
+#ui.is-learning[data-layout='experiment'] .console .model-controls-head {
+  display: none;
+}
+
+/* ---------- the read-out ---------- */
+
+#ui[data-layout='experiment'] .metrics {
+  gap: 0;
+}
+
+/* The first row: from → to, and what that moved. */
+#ui[data-layout='experiment'] .metrics .metric.is-qualitative {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  padding: 0 0 8px;
+  margin: 0 0 4px;
+  border-bottom: 1px solid rgba(241, 238, 232, 0.18);
+}
+
+#ui[data-layout='experiment'] .metrics .metric.is-qualitative .metric-label {
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--ink);
+}
+
+#ui[data-layout='experiment'] .metrics .metric.is-qualitative .metric-figure {
+  justify-content: flex-start;
+  text-align: left;
+}
+
+/* The line under the first row's label is there from the start, empty, so
+   the first press fills it in rather than adding it. */
+#ui[data-layout='experiment'] .metrics .metric.is-qualitative .metric-figure {
+  min-height: 18px;
+}
+
+#ui[data-layout='experiment'] .metrics .metric.is-qualitative .metric-value {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--ink-dim);
+}
+
+/* The arrow: direction in its shape and its words, not in a colour. */
+#ui[data-layout='experiment'] .metrics .metric .metric-change:not(:empty) {
+  display: inline-flex;
+  order: -1;
+  min-width: 0;
+  height: auto;
+  padding: 0 4px 0 0;
+  border: 0;
+  background: none;
+  color: var(--ink-dim);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.12em;
+}
+
+#ui[data-layout='experiment'] .metrics .metric .metric-reference {
+  opacity: 1;
+  color: var(--ink-faint);
+}
+
+#ui[data-layout='experiment'] .metrics .metric .metric-delta {
+  font-weight: 700;
+  color: var(--ink-dim);
+}
+
+/* The figures: the current value, and beside it its difference from the
+   start of the experiment, labelled as such. The start value itself is not
+   drawn as "4.7 →" — it is in the row's accessible name — and no arrow sits
+   in front of the value: the sign of the difference carries the direction. */
+#ui[data-layout='experiment'] .metrics .metric .metric-reference,
+#ui[data-layout='experiment'] .metrics .metric .metric-change {
+  display: none !important;
+}
+
+#ui[data-layout='experiment'] .metrics .metric .metric-delta-label {
+  margin-left: 8px;
+  margin-right: 3px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-faint);
+}
+
+#ui[data-layout='experiment'] .metrics .metric-label-short,
+#ui[data-layout='experiment'] .metrics .metric-value-short {
+  display: none;
+}
+
+/* Before anything has moved: the start value and the change keep their room
+   but are not shown, so the first press fills them in without moving a row. */
+#ui[data-layout='experiment'] .metrics .metric[data-quiet='true'] .metric-delta,
+#ui[data-layout='experiment'] .metrics .metric[data-quiet='true'] .metric-delta-label {
+  visibility: hidden;
+}
+
+#ui[data-layout='experiment'] .metrics .metrics-more {
+  display: block;
+  margin: 6px 0 0;
+  padding: 4px 8px;
+  min-height: 0;
+  border: 0;
+  color: var(--ink-dim);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  background: none;
+}
+
+/* ---------- "More": the tools that are not the experiment ---------- */
+/* Not scoped to the layout: the menu exists whenever a scene declares
+   `meta.console.overflow`, and a menu without these rules is always open. */
+
+.console-more {
+  position: relative;
+}
+
+.console-more-menu {
+  display: none;
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 5;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding: 8px;
+  min-width: 190px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: #191816;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+.console-more.is-open .console-more-menu {
+  display: flex;
+}
+
+.console-more-menu > .btn,
+.console-more-menu > .capture > .btn {
+  width: 100%;
+  justify-content: flex-start;
+}
+
+.console-more-menu > .camera-group {
+  display: flex;
+  justify-content: space-between;
+}
+
+.console-more-menu .capture-menu {
+  left: auto;
+  right: calc(100% + 8px);
+  bottom: 0;
+}
+
+.console-more-menu > .rail-buttons {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+}
+
+/* "More" holds the comparison, the plots and the lessons too, so it is tall.
+   It opens as a sheet above the console, never taller than the room there,
+   and scrolls; the capture choices open inside it rather than beside it,
+   where a scroll box would clip them (L-116). Opened below the console on a
+   desktop it ran past the bottom of the window once the console grew
+   (verify:disease could not press 「学ぶ」). */
+#ui[data-layout='experiment'] .console-more-menu {
+  position: fixed;
+  top: auto;
+  bottom: calc(100dvh - var(--console-top, 480px) + 8px);
+  max-height: calc(var(--console-top, 480px) - 76px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+#ui[data-layout='experiment'] .console-more-menu .capture-menu {
+  position: static;
+  margin-top: 4px;
+}
+
+@media (max-width: 600px) {
+  #ui[data-layout='experiment'] .console-more-menu {
+    left: max(14px, env(safe-area-inset-left));
+    right: max(14px, env(safe-area-inset-right));
+  }
+}
+
+#ui[data-layout='experiment'] .console .button-row .btn {
+  white-space: nowrap;
+}
+
+/* ---------- desktop: the heart on the left, everything else on the right ---------- */
+
+@media (min-width: 900px) and (min-height: 600px) {
+  /* On a wide screen the column does not run to the window's edge: the heart,
+     the press and the figures stay within about 1240 px of each other, and
+     the space beyond is margin rather than a gap between them. */
+  #ui[data-layout='experiment'] {
+    --experiment-column: 440px;
+    --experiment-edge: max(14px, env(safe-area-inset-right), calc((100vw - 1240px) / 2));
+    padding-right: var(--experiment-edge);
+  }
+
+  /* The top bar runs the whole height, so the right-hand column is a band the
+     framing reserves at every window height. */
+  #ui[data-layout='experiment'] .top-bar {
+    flex: 1 1 auto;
+    align-items: stretch;
+  }
+
+  #ui[data-layout='experiment'] .top-left {
+    align-self: flex-start;
+    max-width: var(--experiment-column);
+  }
+
+  #ui[data-layout='experiment'] .title-card {
+    max-width: var(--experiment-column);
+  }
+
+  #ui[data-layout='experiment'] .rail {
+    width: var(--experiment-column);
+    align-items: stretch;
+    max-height: none;
+  }
+
+  #ui[data-layout='experiment'] .rail > .metrics {
+    order: -1;
+    width: 100%;
+    padding: 12px 16px 10px;
+  }
+
+  #ui[data-layout='experiment'] .rail > .legend {
+    margin-top: auto;
+    align-self: flex-end;
+  }
+
+  #ui[data-layout='experiment'] .metrics .metric:not(.is-qualitative) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 0 10px;
+    padding: 7px 0;
+    margin: 0;
+    border: 0;
+    border-top: 1px solid rgba(241, 238, 232, 0.075);
+  }
+
+  #ui[data-layout='experiment'] .metrics .metric.is-qualitative + .metric {
+    border-top: 0;
+  }
+
+  #ui[data-layout='experiment'] .metrics .metric:not(.is-qualitative) .metric-label {
+    font-size: 12.5px;
+    color: var(--ink-dim);
+  }
+
+  #ui[data-layout='experiment'] .metrics .metric.is-key:not(.is-qualitative) .metric-value {
+    font-size: 24px;
+    line-height: 1.1;
+  }
+
+  #ui[data-layout='experiment'] .metrics .metric .metric-unit,
+  #ui[data-layout='experiment'] .metrics .metric .metric-reference {
+    font-size: 12px;
+  }
+
+  #ui[data-layout='experiment'] .metrics .metric .metric-delta {
+    margin-left: 6px;
+    font-size: 13px;
+  }
+
+  #ui[data-layout='experiment'] .metrics .metric:not(.is-key) {
+    display: none;
+  }
+
+  #ui[data-layout='experiment'] .metrics.is-expanded .metric:not(.is-key) {
+    display: grid;
+  }
+
+  #ui[data-layout='experiment'] .metrics .metric:not(.is-key) .metric-value {
+    font-size: 14px;
+  }
+
+  /* The console stands in the right-hand column, under the read-out. `#ui#ui`
+     because `browser-first-release-polish.css` sizes every learning-view
+     console under a (1,8,0) selector. */
+  #ui#ui[data-layout='experiment'] .console {
+    position: fixed;
+    right: var(--experiment-edge);
+    top: calc(var(--metrics-bottom, 480px) + 10px);
+    bottom: auto;
+    width: var(--experiment-column);
+    /* Not a scroll box: "More" opens above its button, and a console that
+       scrolled clipped the menu — its items were under the canvas and the
+       reel could not be pressed (verify:disease). */
+    overflow: visible;
+    margin: 0;
+    padding: 12px 14px 10px;
+    --console-pad-top: 12px;
+    --console-pad-left: 14px;
+    /* No backdrop filter: a filter makes the console the containing block of
+       its `position: fixed` children (L-116). */
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: rgba(21, 20, 18, 0.94);
+  }
+
+
+  /* The pad as tall as the window allows under the read-out and above the
+     console's other rows: the console stands under a read-out of about 270 px,
+     and its other rows take about 270 px more. Without this the console ran
+     past the bottom of a 720 px window. */
+  #ui[data-layout='experiment'] .model-control.is-pad {
+    --pad-h: clamp(90px, calc(100vh - 630px), 180px);
+  }
+
+  #ui[data-layout='experiment'] .console-more-menu {
+    left: auto;
+    right: var(--experiment-edge);
+    width: 280px;
+  }
+
+}
+
+/* ---------- phone: the heart on top, the figures on the controls ---------- */
+
+@media (max-width: 600px) {
+  /* Only the title across the top: one line, the model's name and the way to
+     its sources and limits. */
+  #ui[data-layout='experiment'] .top-bar,
+  #ui[data-layout='experiment'] .top-bar:has(.metrics.has-compact) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    max-height: none !important;
+  }
+
+  #ui[data-layout='experiment'] .top-left {
+    width: 100%;
+    max-width: none;
+    overflow: visible;
+  }
+
+  #ui[data-layout='experiment'] .title-card {
+    max-width: none;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0 12px;
+    padding: 2px 12px;
+  }
+
+  #ui[data-layout='experiment'] .title-card .title-ja {
+    margin: 0;
+    font-size: 17px;
+    white-space: nowrap;
+  }
+
+  #ui[data-layout='experiment'] .title-card > .title-trust-fold[open] {
+    flex-basis: 100%;
+  }
+
+  /* One row on a phone: the trail and the title at the left, "根拠と限界" at
+     the right. */
+  #ui[data-layout='experiment'] .title-card.has-trail {
+    justify-content: flex-start;
+    padding: 0 2px;
+  }
+
+  #ui[data-layout='experiment'] .title-card.has-trail .title,
+  #ui[data-layout='experiment'] .title-card.has-trail .title-ja {
+    font-size: 17px;
+  }
+
+  #ui[data-layout='experiment'] .title-card.has-trail > .title-trust-fold {
+    flex-basis: auto;
+    margin: 0 0 0 auto;
+  }
+
+  /* The read-out stands directly on the console: what moved is read right
+     above the chip that moved it, and the heart has the top of the screen. */
+  #ui[data-layout='experiment'] .rail {
+    position: fixed;
+    left: max(14px, env(safe-area-inset-left));
+    right: max(14px, env(safe-area-inset-right));
+    top: auto;
+    bottom: calc(100dvh - var(--console-top, 480px) + 6px);
+    width: auto;
+    max-height: none;
+    overflow: visible;
+    align-items: stretch;
+  }
+
+  #ui[data-layout='experiment'] .rail > .legend {
+    display: none;
+  }
+
+  #ui[data-layout='experiment'] .metrics.has-compact {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 2px 8px;
+    min-width: 0;
+    padding: 6px 12px;
+  }
+
+  #ui[data-layout='experiment'] .metrics.has-compact .metric.is-qualitative {
+    grid-column: 1 / 4;
+    grid-row: 1;
+    padding-bottom: 4px;
+    margin: 0;
+    border: 0;
+  }
+
+  #ui[data-layout='experiment'] .metrics.has-compact .metric.is-qualitative .metric-label {
+    font-size: 13px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  #ui[data-layout='experiment'] .metrics.has-compact .metric.is-qualitative .metric-figure {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* What was changed, on one fixed line beside its label, at every phone
+     height: the change arriving must not make the strip taller — measured
+     2 px at 390×844 when it sat on a line of its own (verify:disease). */
+  #ui[data-layout='experiment'] .metrics.has-compact .metric.is-qualitative {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 6px;
+    height: 20px;
+    overflow: hidden;
+  }
+
+  #ui[data-layout='experiment'] .metrics.has-compact .metric.is-qualitative .metric-label {
+    flex: none;
+  }
+
+  #ui[data-layout='experiment'] .metrics.has-compact .metric.is-qualitative .metric-figure {
+    min-width: 0;
+    min-height: 0;
+  }
+
+  #ui[data-layout='experiment'] .metrics.has-compact .metrics-more {
+    grid-column: 4;
+    grid-row: 1;
+    justify-self: end;
+    align-self: start;
+    margin: 0;
+  }
+
+  #ui[data-layout='experiment'] .metrics.has-compact .metric:not(.is-qualitative) {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+    padding: 0;
+    margin: 0;
+    border: 0;
+  }
+
+  #ui[data-layout='experiment'] .metrics.has-compact .metric:not(.is-qualitative) .metric-label {
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+
+  /* Two lines per cell: arrow, figure and unit; then where it started and by
+     how much it moved. */
+  /* The second line is reserved even before anything has changed, so the
+     strip does not grow a line — and push into the heart's band — the
+     moment a scenario is pressed. */
+  /* Two lines per cell: the current value and its unit; then its difference
+     from the start, labelled. Nothing is drawn as "start → difference". */
+  #ui[data-layout='experiment'] .metrics.has-compact .metric:not(.is-qualitative) .metric-figure {
+    display: grid;
+    grid-template-rows: auto 16px;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: baseline;
+    column-gap: 3px;
+  }
+
+  #ui[data-layout='experiment'] .metrics.has-compact .metric:not(.is-qualitative) .metric-value { grid-area: 1 / 1; font-size: 17px; line-height: 1.15; }
+  #ui[data-layout='experiment'] .metrics.has-compact .metric:not(.is-qualitative) .metric-unit { grid-area: 1 / 2; font-size: 12px; white-space: nowrap; overflow: hidden; }
+  /* The strip's heading says the second line is the difference from the
+     start, once; each cell then carries only the signed figure. */
+  #ui[data-layout='experiment'] .metrics.has-compact .metric:not(.is-qualitative) .metric-delta-label { display: none; }
+  #ui[data-layout='experiment'] .metrics.has-compact .metric:not(.is-qualitative) .metric-delta { grid-area: 2 / 1 / 3 / 3; margin: 0; font-size: 12px; white-space: nowrap; }
+
+  /* The short names and the short "what changed", where the full ones would
+     be cut or run into the next column. */
+  #ui[data-layout='experiment'] .metrics .metric-label:has(.metric-label-short) > .lang-ja:not(.metric-label-short),
+  #ui[data-layout='experiment'] .metrics .metric.is-qualitative .metric-value.lang-ja:not(.metric-value-short) {
+    display: none;
+  }
+
+  #ui[data-lang='ja'][data-layout='experiment'] .metrics .metric-label-short,
+  #ui[data-lang='both'][data-layout='experiment'] .metrics .metric-label-short,
+  #ui[data-lang='ja'][data-layout='experiment'] .metrics .metric-value-short,
+  #ui[data-lang='both'][data-layout='experiment'] .metrics .metric-value-short {
+    display: inline;
+  }
+
+  /* The console: the two cards and the notice. Not a scroll box — "More"
+     opens above its button and a scrolling console clips it (L-116) — and
+     nothing inside it scrolls either. */
+  #ui#ui[data-layout='experiment'] .console {
+    padding: 8px 12px 6px;
+  }
+
+  #ui[data-layout='experiment'] .console .model-controls > .model-control-list {
+    gap: 6px 8px;
+  }
+
+  /* The pad's height on a phone is what the screen can give after the
+     heart's band — never the other way round
+     (docs/pathology-interaction-principles.md). */
+  #ui[data-layout='experiment'] .model-control.is-pad {
+    --pad-h: clamp(80px, calc(100dvh - 720px), 130px);
+  }
+
+  #ui[data-layout='experiment'] .model-control-undo-long {
+    display: none;
+  }
+
+  #ui[data-layout='experiment'] .model-control-undo-short {
+    display: inline;
+  }
+
+  #ui[data-layout='experiment'] .model-control-undo,
+  #ui[data-layout='experiment'] .model-control-actions .model-control-reset,
+  #ui[data-layout='experiment'] .model-control-actions .model-controls-advanced > summary {
+    padding: 0 9px;
+    font-size: 12px;
+  }
+
+  /* One line for the three actions and "More" (now inside the line, as an
+     icon) at 375 px: measured, the three came to 288 px in a 284 px line and
+     the last wrapped (costing the heart a row). The chevron gives way; the
+     words do not. */
+  #ui[data-layout='experiment'] .model-control-actions {
+    gap: 4px;
+  }
+
+  #ui[data-layout='experiment'] .model-control-actions .model-controls-advanced > summary::before {
+    display: none;
+  }
+
+  /* "More" on a phone: a sheet over the read-out, from the console's top
+     edge up, never taller than the room above the console — it holds the
+     comparison, the plots and the lessons too, and at 390×664 it would have
+     run under the site navigation. It may scroll; so the capture choices
+     open inside it rather than beside it, where a scroll box would clip them
+     (L-116). */
+
+  /* In a menu an icon alone says nothing: the words the phone toolbar drops
+     come back here, in the reader's language (as `.btn.primary` does). */
+  #ui[data-lang='both'][data-layout='experiment'] .console-more-menu .btn-label.lang-en,
+  #ui[data-lang='ja'][data-layout='experiment'] .console-more-menu .btn-label.lang-ja,
+  #ui[data-lang='en'][data-layout='experiment'] .console-more-menu .btn-label.lang-en {
+    display: inline;
+  }
+
+  #ui[data-layout='experiment'] .console-more-menu > .btn,
+  #ui[data-layout='experiment'] .console-more-menu > .capture > .btn {
+    justify-content: flex-start;
+    gap: 10px;
+    min-height: 44px;
+  }
+
+  /* Choosing a start state or an intervention is a separate act: while that
+     menu is open the pads step back, and so do the figures strip and the
+     long note — it is a choice about where to start, not a moment of reading
+     figures, and with them the console left the heart no band at 390×664
+     (verify:disease). The clinical-use notice never goes
+     (tests/medical-caveat.test.js). */
+  #ui[data-layout='experiment']:has(.model-controls-advanced[open]) .rail,
+  #ui[data-layout='experiment'] .model-controls-advanced[open] .model-controls-advanced-note {
+    display: none;
+  }
+}
+
+/* A short phone: the pads a little shorter, and what was changed on one line
+   beside its label rather than under it — what the reader changed stays on
+   screen at every height. */
+@media (max-width: 600px) and (max-height: 760px) {
+}
+
+/* A phone under 600 px of page (an iPhone SE with Safari's toolbars is 553).
+   The pad's first line goes: the y axis's name and value move into the
+   surface's top-left corner — still at the head of the axis they name — and
+   the key gives way (the two marks still differ by shape). Measured, the two
+   pads' console, the read-out and the title left the heart no band here. */
+@media (max-width: 600px) and (max-height: 600px) {
+  #ui[data-layout='experiment'] .model-control.is-pad {
+    grid-template-rows: 0 var(--pad-h) 44px;
+    row-gap: 0;
+  }
+
+  #ui[data-layout='experiment'] .pad-head {
+    position: relative;
+    z-index: 1;
+    height: 0;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  #ui[data-layout='experiment'] .pad-head .pad-axis-label-y {
+    position: absolute;
+    left: 60px;
+    top: 4px;
+  }
+
+  #ui[data-layout='experiment'] .pad-legend {
+    display: none;
+  }
+
+  #ui[data-layout='experiment'] .metrics.has-compact .metric:not(.is-qualitative) .metric-reference {
+    display: none;
+  }
+}
+
+/* ---------- the console as two cards (App.js, ConsoleCards.js) ----------
+   "条件を変える" and "見え方", both closed at first: the first screen is the
+   heart and its numbers. One panel with two rows, not two cards inside a
+   card — the rows are separated by a hairline, and an open row's contents
+   hang under its own heading. One row open at a time. */
+#ui[data-layout='experiment'] .console-cards {
+  display: flex;
+  flex-direction: column;
+}
+
+#ui[data-layout='experiment'] .console-card + .console-card {
+  border-top: 1px solid rgba(241, 238, 232, 0.12);
+}
+
+#ui[data-layout='experiment'] .console-card-head {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 6px 2px;
+  cursor: pointer;
+  border-radius: 8px;
+}
+
+#ui[data-layout='experiment'] .console-card-head::-webkit-details-marker {
+  display: none;
+}
+
+#ui[data-layout='experiment'] .console-card-head:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+#ui[data-layout='experiment'] .console-card-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+#ui[data-layout='experiment'] .console-card-title {
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--ink);
+  line-height: 1.3;
+}
+
+#ui[data-layout='experiment'] .console-card-summary {
+  font-size: 12px;
+  color: var(--ink-dim);
+  line-height: 1.35;
+}
+
+/* The closed line: what the card holds, or — once there is one — its state
+   ("変更中：収縮力↑", "1/4の速さ"). An open card needs neither. */
+#ui[data-layout='experiment'] .console-card-summary-state,
+#ui[data-layout='experiment'] .console-card[data-state] .console-card-summary-default,
+#ui[data-layout='experiment'] .console-card[open] .console-card-summary {
+  display: none;
+}
+
+#ui[data-layout='experiment'] .console-card[data-state] .console-card-summary-state {
+  display: inline;
+}
+
+/* Beside the read-out (desktop), the read-out's first line already names the
+   changed inputs, so the conditions card keeps saying what it holds rather
+   than saying the same thing a second time. On a phone the read-out is only
+   numbers, and the card is where the changed state is said. */
+@media (min-width: 601px) {
+  #ui[data-layout='experiment'] .console-card[data-card='conditions'][data-state] .console-card-summary-default {
+    display: inline;
+  }
+
+  #ui[data-layout='experiment'] .console-card[data-card='conditions'][data-state] .console-card-summary-state {
+    display: none;
+  }
+}
+
+/* A plain chevron: down when closed, up when open. */
+#ui[data-layout='experiment'] .console-card-chevron {
+  flex: 0 0 auto;
+  width: 9px;
+  height: 9px;
+  margin: 0 8px 4px 0;
+  border-right: 1.5px solid var(--ink-dim);
+  border-bottom: 1.5px solid var(--ink-dim);
+  transform: rotate(45deg);
+  transition: transform 160ms ease;
+}
+
+#ui[data-layout='experiment'] .console-card[open] .console-card-chevron {
+  margin-bottom: -4px;
+  transform: rotate(-135deg);
+}
+
+#ui[data-layout='experiment'] .console-card-head:hover .console-card-title {
+  color: var(--accent-hover, var(--accent));
+}
+
+#ui[data-layout='experiment'] .console-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 2px 0 12px;
+}
+
+/* ---------- operating: the four inputs (ExperimentInputs.js) ----------
+   A strip that names all four with their values, one of them adjusted on its
+   own below it, or the pads for two at once. */
+#ui[data-layout='experiment'] .exp-inputs {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#ui[data-layout='experiment'] .exp-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+  gap: 4px;
+}
+
+#ui[data-layout='experiment'] .exp-chip,
+#ui[data-layout='experiment'] .exp-mode {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  min-width: 0;
+  min-height: 44px;
+  padding: 3px 7px;
+  border-radius: 10px;
+  border: 1px solid rgba(241, 238, 232, 0.18);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--ink-dim);
+  text-align: left;
+  cursor: pointer;
+}
+
+#ui[data-layout='experiment'] .exp-chip[aria-pressed='true'],
+#ui[data-layout='experiment'] .exp-mode[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--ink);
+}
+
+#ui[data-layout='experiment'] .exp-chip-name {
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+#ui[data-layout='experiment'] .exp-chip-value {
+  font-size: 12px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+#ui[data-layout='experiment'] .exp-chip.is-moved .exp-chip-value {
+  color: var(--accent);
+}
+
+#ui[data-layout='experiment'] .exp-mode {
+  align-items: center;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+#ui[data-layout='experiment'] .exp-inputs[data-mode='single'] .exp-pair,
+#ui[data-layout='experiment'] .exp-inputs[data-mode='pair'] .exp-single,
+#ui[data-layout='experiment'] .exp-inputs[data-mode='single'] .exp-strip > .pad-switcher,
+#ui[data-layout='experiment'] .exp-inputs[data-mode='pair'] .exp-strip > .exp-chip {
+  display: none;
+}
+
+/* "Two at once": the pairs' switcher in the chips' place, the mode button at
+   the end of the same row. */
+#ui[data-layout='experiment'] .exp-inputs[data-mode='pair'] .exp-strip {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+#ui[data-layout='experiment'] .exp-single {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+#ui[data-layout='experiment'] .exp-single-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 13px;
+}
+
+#ui[data-layout='experiment'] .exp-single-name {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+#ui[data-layout='experiment'] .exp-single-value {
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+#ui[data-layout='experiment'] .exp-single-start {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--ink-faint);
+}
+
+#ui[data-layout='experiment'] .exp-single-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+#ui[data-layout='experiment'] .exp-range {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 44px;
+  accent-color: var(--accent);
+}
+
+#ui[data-layout='experiment'] .exp-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(241, 238, 232, 0.225);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ink);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+#ui[data-layout='experiment'] .exp-step:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* ---------- operating: what the change did (EffectChain.js) ---------- */
+#ui[data-layout='experiment'] .effect-chain {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+#ui[data-layout='experiment'] .effect-empty {
+  margin: 0;
+  color: var(--ink-dim);
+}
+
+#ui[data-layout='experiment'] .effect-step {
+  display: grid;
+  grid-template-columns: 5.6em minmax(0, 1fr);
+  gap: 8px;
+}
+
+#ui[data-layout='experiment'] .effect-step-title {
+  color: var(--ink-faint);
+}
+
+#ui[data-layout='experiment'] .effect-step-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+#ui[data-layout='experiment'] .effect-step.is-results .effect-step-lines {
+  font-weight: 650;
+}
+
+#ui[data-layout='experiment'] .effect-arrow {
+  padding-left: 1.6em;
+  color: var(--accent);
+  line-height: 1;
+}
+
+#ui[data-layout='experiment'] .operate-tools {
+  display: flex;
+  gap: 6px;
+}
+
+#ui[data-layout='experiment'] .operate-tools .btn {
+  min-height: 44px;
+}
+
+/* ---------- the explanation animation (ExplainerPlayer.js) ---------- */
+#ui[data-layout='experiment'] .explainer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#ui[data-layout='experiment'] .explainer-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+#ui[data-layout='experiment'] .explainer-summary,
+#ui[data-layout='experiment'] .explainer-note {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ink-dim);
+}
+
+#ui[data-layout='experiment'] .explainer-note {
+  color: var(--ink-faint);
+}
+
+#ui[data-layout='experiment'] .explainer-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+#ui[data-layout='experiment'] .explainer-play,
+#ui[data-layout='experiment'] .explainer-replay,
+#ui[data-layout='experiment'] .explainer-restore {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(241, 238, 232, 0.225);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ink);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+/* `display: inline-flex` above outranks the user agent's `[hidden]`, so a
+   button the player hides would stay on screen without this. */
+#ui[data-layout='experiment'] .explainer-controls > [hidden] {
+  display: none;
+}
+
+#ui[data-layout='experiment'] .explainer-play {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  font-weight: 650;
+}
+
+#ui[data-layout='experiment'] .explainer-play-icon::before {
+  content: '▶';
+  font-size: 12px;
+}
+
+#ui[data-layout='experiment'] .explainer[data-state='playing'] .explainer-play-icon::before {
+  content: '❚❚';
+  letter-spacing: -2px;
+}
+
+#ui[data-layout='experiment'] .explainer-progress {
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(241, 238, 232, 0.135);
+  overflow: hidden;
+}
+
+#ui[data-layout='experiment'] .explainer-progress-fill {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--accent);
+}
+
+#ui[data-layout='experiment'] .explainer-stages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: stage;
+  font-size: 12px;
+  color: var(--ink-faint);
+}
+
+#ui[data-layout='experiment'] .explainer-stage {
+  counter-increment: stage;
+}
+
+#ui[data-layout='experiment'] .explainer-stage::before {
+  content: counter(stage) '. ';
+}
+
+#ui[data-layout='experiment'] .explainer-stage[data-state='done'] {
+  color: var(--ink-dim);
+}
+
+#ui[data-layout='experiment'] .explainer-stage[data-state='current'] {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+#ui[data-layout='experiment'] .explainer-caption {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 3.6em;
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink);
+}
+
+#ui[data-layout='experiment'] .explainer[data-state='idle'] .explainer-caption {
+  display: none;
+}
+
+#ui[data-layout='experiment'] .explainer-caption-heading {
+  font-size: 12px;
+  color: var(--accent);
+}
+
+#ui[data-layout='experiment'] .explainer-status {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ink-dim);
+}
+
+#ui[data-layout='experiment'] .explainer-status:empty {
+  display: none;
+}
+
+/* ---------- the foot of the console: the notice and "More" ---------- */
+#ui[data-layout='experiment'] .console > .controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#ui[data-layout='experiment'] .console > .controls > .disclaimer {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+#ui[data-layout='experiment'] .console > .controls > .button-row {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 4px;
+}
+
+#ui[data-layout='experiment'] .console > .controls .console-more > .btn {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+/* The console never runs off the bottom of the window: whatever is open, it
+   scrolls inside itself rather than being cut (owner, 2026-09-27: at
+   1440×900 the open card's last rows were under the window's edge). "More"
+   is `position: fixed` in this layout, so a scrolling console does not clip
+   it (L-116). */
+@media (min-width: 900px) and (min-height: 600px) {
+  #ui#ui[data-layout='experiment'] .console {
+    max-height: calc(100vh - var(--metrics-bottom, 480px) - 26px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+/* ---------- phone ---------- */
+@media (max-width: 600px) {
+  #ui[data-layout='experiment'] .console-card-body {
+    padding-bottom: 6px;
+  }
+
+  /* Open, a card's heading drops its second line: the card's contents say
+     the same thing, and the heart's band is what a row costs. */
+  #ui[data-layout='experiment'] .console-card[open] .console-card-summary {
+    display: none;
+  }
+
+  #ui[data-layout='experiment'] .console-card[open] > .console-card-head {
+    min-height: 44px;
+  }
+
+  /* The chain as one flowing paragraph: the short form of each line, the
+     steps joined by arrows. */
+  #ui[data-layout='experiment'] .effect-chain {
+    display: block;
+    padding: 6px 8px;
+  }
+
+  #ui[data-layout='experiment'] .effect-step,
+  #ui[data-layout='experiment'] .effect-step-lines,
+  #ui[data-layout='experiment'] .effect-step-lines li {
+    display: inline;
+  }
+
+  #ui[data-layout='experiment'] .effect-step-title {
+    display: none;
+  }
+
+  #ui[data-layout='experiment'] .effect-step-lines li + li::before {
+    content: '・';
+    color: var(--ink-faint);
+  }
+
+  #ui[data-layout='experiment'] .effect-arrow {
+    padding: 0 4px;
+  }
+
+  #ui[data-layout='experiment'] .effect-line-full {
+    display: none;
+  }
+
+  /* However much is open, the heart keeps its band: the console is capped at
+     what is left under the title, the read-out and a 150 px band for the
+     heart, and scrolls inside itself beyond that — it is never cut and never
+     pushes the heart off the screen (owner, 2026-09-27). */
+  #ui#ui[data-layout='experiment'] .console {
+    /* The title's bottom, the read-out standing on the console (~92 px), the
+       heart's band (~130 px) and the space under the console (a preview's
+       build marker takes ~48 px; `!important` because
+       `browser-first-release-polish.css` sizes learning-view consoles under
+       a (1,8,0) selector). */
+    --console-cap: calc(100dvh - var(--title-bottom, 100px) - 92px - clamp(180px, calc(100dvh - 540px), 320px));
+    max-height: var(--console-cap) !important;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* With a card open the console *is* that height, not at most that height:
+     a console anchored at the bottom that grows when the chain first appears
+     moves every control above it up under the reader's finger (verify:disease
+     measured 3 px on the first press and 20 px on a drag at 430×932). Fixed,
+     what grows grows below the controls, inside the scroll. The heart's band
+     (the clamp) grows with the screen: 180 px on a short phone, up to 320. */
+  #ui#ui[data-layout='experiment'] .console:has(.console-card[open]) {
+    height: var(--console-cap);
+  }
+
+  /* "Two at once": the pairs' values may take two lines — the tabs share the
+     row with the mode button — and the second line is always reserved, so a
+     value that grows a digit moves nothing. */
+  #ui[data-layout='experiment'] .exp-strip > .pad-switcher .pad-switch-summary {
+    white-space: normal;
+    overflow: visible;
+    height: 32px;
+  }
+
+  /* Nothing to say until something changes: the empty chain is a desktop
+     hint, and on a phone its lines are the heart's. */
+  #ui[data-layout='experiment'] .effect-chain[data-state='empty'] {
+    display: none;
+  }
+
+  /* The chain and "before, over now" on one row. */
+  #ui[data-layout='experiment'] .console-card[data-card='conditions'] > .console-card-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 8px 6px;
+  }
+
+  #ui[data-layout='experiment'] .console-card[data-card='conditions'] > .console-card-body > .model-controls {
+    grid-column: 1 / -1;
+  }
+
+  #ui[data-layout='experiment'] .console-card[data-card='conditions'] > .console-card-body > .operate-tools {
+    grid-column: 2;
+  }
+
+  #ui[data-layout='experiment'] .console-card[data-card='conditions'] > .console-card-body > .effect-chain[data-state='empty'] + .operate-tools {
+    grid-column: 1 / -1;
+  }
+
+  #ui[data-layout='experiment'] .operate-tools .btn .btn-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  #ui[data-layout='experiment'] .operate-tools .btn {
+    min-width: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  #ui[data-layout='experiment'] .console > .controls > .disclaimer {
+    font-size: 12px;
+  }
+
+  #ui[data-layout='experiment'] .exp-strip {
+    gap: 3px;
+  }
+
+  #ui[data-layout='experiment'] .exp-chip,
+  #ui[data-layout='experiment'] .exp-mode {
+    padding: 3px 5px;
+  }
+}
+
+@media (min-width: 601px) {
+  #ui[data-layout='experiment'] .effect-line-short {
+    display: none;
+  }
+}
+
+/* Under 360 px even a whole row does not hold both tabs' values at the ends
+   of their ranges (320 px: "収縮 4.00↑ 心拍 110↑" cut). The values wrap to a
+   second line rather than being cut — and the second line is always
+   reserved, so a value that grows a digit never moves the controls under
+   the reader's finger (verify:disease measures them before and after). */
+@media (max-width: 359px) {
+  #ui[data-layout='experiment'] .pad-switch-summary {
+    white-space: normal;
+    overflow: visible;
+    height: 32px;
+  }
+
+  #ui[data-layout='experiment'] .exp-chip-name,
+  #ui[data-layout='experiment'] .exp-chip-value {
+    font-size: 12px;
+  }
+}
+
+/* While the operating card is open its chain says what was changed, first;
+   the read-out's own first line would be the second place saying it, so it
+   steps back (the strip's ↑/↓ is the third — the owner asked for no triple
+   duplication, 2026-09-26). On a phone that line is already the short label. */
+@media (min-width: 601px) {
+  #ui[data-layout='experiment']:has(.console-card[data-card='conditions'][open]) .metrics .metric.is-qualitative {
+    display: none;
+  }
+}
+
+/* Playing on a phone, the stage's sentence is what is read: the summary under
+   the title (which said what the animation is before it started) gives it
+   the room. */
+@media (max-width: 600px) {
+  #ui[data-layout='experiment'] .explainer:not([data-state='idle']) .explainer-summary {
+    display: none;
+  }
+
+  #ui[data-layout='experiment'] .explainer-title {
+    font-size: 14px;
+  }
+}

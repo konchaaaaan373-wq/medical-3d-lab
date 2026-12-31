@@ -7,30 +7,47 @@
  * developed — it is simply answered with "to be updated" instead of being
  * opened.
  *
- * ## Anatomy, and only anatomy
+ * ## Anatomy, and the mechanism scenes named one at a time
  *
- * The beta is the **3D anatomy of the brain and the heart**, and nothing else.
- * Looking at an organ and being able to name what you are looking at is the
- * product being published; the disease and physiology models keep being built
- * behind it.
+ * The beta began as the **3D anatomy** of a few organs and nothing else, and
+ * that is still what most of it is. Looking at an organ and being able to name
+ * what you are looking at is a product in its own right.
  *
- * This replaces the earlier rule, which opened every non-prototype scene under
- * the two organs. That rule reasoned: the heart has no anatomy-grade scene, so
- * opening the heart means opening heart failure, low cardiac output and
- * myocardial ischaemia, numbers included. The decision now is the other way
- * round — **an unfinished heart anatomy is not published as a disease model
- * instead.** If `heart-anatomy` is not registered, or is registered and does
- * not pass, the beta opens one organ and says so. It never substitutes.
+ * **On 2026-09-22 the repository owner decided to stop making it the only
+ * one.** The rule it replaced was "mechanism level `none`, read off the model
+ * profile", and its reason was sound: a disease model is not an anatomy model
+ * wearing the name, and while the heart had no atlas the pressure was to
+ * publish heart failure *instead* of one. That substitution is still refused —
+ * what changed is that a mechanism scene may now be published **in addition**,
+ * named here one at a time, with its own decision record.
+ *
+ * So there are two candidate lists, and they do not share a claim rule:
+ *
+ * - `BETA_ANATOMY_CANDIDATES` keeps the original rule exactly. An entry there
+ *   must claim structure and nothing more, and `anatomyClaimProblems` is
+ *   unchanged, so restoring the old substitution still fails loudly.
+ * - `BETA_MECHANISM_CANDIDATES` is the new one. It allows a mechanism claim and
+ *   nothing else about the gate is relaxed: no patient-specific model, no
+ *   clinical intended use, and — the rule that matters most — **a scene that
+ *   explains a mechanism to a patient still needs a current clinical review**,
+ *   exactly as the next release demands. What may be published without one is a
+ *   scene addressed to a learner, badged with the review state it actually has.
+ *
+ * `docs/architecture/adr-2026-09-22-mechanism-scene-in-beta.md` records the
+ * decision, what it knowingly accepts, and who took it.
  *
  * ## Naming a scene is not opening it
  *
- * `BETA_ANATOMY_CANDIDATES` is a list of *candidates*. Matching a string there
- * grants nothing. A candidate opens only when every one of
+ * Both lists are lists of *candidates*. Matching a string in either grants
+ * nothing. A candidate opens only when every one of
  * `betaPublicationProblems()` is empty:
  *
  *  1. it is registered in the catalogue, with a status the taxonomy knows;
- *  2. it makes an anatomy claim and no pathophysiological or clinical one —
- *     read off the model profile, not off the scene's name;
+ *  2. it makes the claim its list allows and no clinical one — read off the
+ *     model profile, not off the scene's name. For an anatomy candidate that is
+ *     structure and nothing more; for a mechanism candidate it is anything
+ *     short of a patient-specific or clinical claim, and a patient-facing one
+ *     needs a current review;
  *  3. every asset its profile names passes the asset release gate (licence,
  *     obligations, hashes, QA), and it rests on no *candidate* asset — a file
  *     still under examination has no licence decision, no discharged
@@ -94,6 +111,7 @@ import { sceneRevisionPin } from './modelRevisions.js';
 import { PATIENT_GUIDE_SCENE_IDS } from '../data/patientGuideIndex.js';
 import {
   CLINICAL_INTENDED_USES,
+  INTENDED_USE,
   MECHANISM_LEVEL,
   PATIENT_SPECIFIC_PERSONALIZATION,
   modelProfileForScene,
@@ -125,7 +143,7 @@ export const RELEASE_CHANNEL = 'beta';
  * because `tests/beta-release.test.js` runs that old rule against the gate, so
  * that restoring it fails loudly rather than quietly.
  */
-export const BETA_ORGANS = Object.freeze(['brain', 'heart']);
+export const BETA_ORGANS = Object.freeze(['brain', 'heart', 'lungs', 'liver']);
 
 /**
  * The scenes the beta would open **if they pass**.
@@ -135,7 +153,83 @@ export const BETA_ORGANS = Object.freeze(['brain', 'heart']);
  * until the scene is built and its record filed, and nothing is quietly
  * substituted for it in the meantime.
  */
-export const BETA_ANATOMY_CANDIDATES = Object.freeze(['brain-anatomy', 'heart-anatomy']);
+export const BETA_ANATOMY_CANDIDATES = Object.freeze([
+  'brain-anatomy',
+  'heart-anatomy',
+  // Added 2026-09-16, on the repository owner's decision to widen the beta a
+  // few organs at a time rather than all at once. These three are procedural:
+  // no external asset, so no licence obligation and nothing but the scene
+  // revision to pin. Three others were examined in the same pass and are *not*
+  // here — the stomach names three structures of eight from its opening view,
+  // and the shoulder's run reported a real defect. Being gate-clear was never
+  // the bar; see docs/follow-ups.md F-126 and F-127.
+  //
+  // **The kidney's reason has changed, and the old one was wrong.** It was
+  // held here as exposing "only two click-reachable structures", measured by
+  // counting where four tour points happened to land — two of them on the
+  // right kidney, which is deliberately one structure. Swept with a pointer it
+  // names **four**, and `SCENE_POINTS` now pins all four (F-126, resolved
+  // 2026-09-17). What holds it is the one thing left in F-126: what the scene
+  // should show on arrival, which is the owner's composition call and not a
+  // defect. Do not re-reject it for the count.
+  //
+  // **An organ the landing hero cannot draw is not published.** Decided
+  // 2026-09-16, after the knee ran into it: six points naming six distinct
+  // structures, the best-measured scene of the six examined, and no hero model.
+  //
+  // It is a product rule, not a technical limit. The hero is the surface most
+  // visitors meet first, and an organ that cannot appear there would be
+  // published into a place nobody arrives at. `ORGAN_HERO_BUILDERS` therefore
+  // bounds the release: brain, heart, lungs, liver and kidney are the organs
+  // that have a model, four of them are open, and the kidney is held by the
+  // composition question in F-126 rather than by anything it fails.
+  //
+  // `tests/beta-release.test.js` states it once and fails with the remedy in
+  // the message — add a hero model, or do not publish the organ.
+  //
+  // The lung is not here either, and it was in this list until the hero drive
+  // was run against it: at its opening pose the centre of the frame falls in
+  // the gap between the two lungs, so the first Enter on the hero selects
+  // nothing and only works after the reader turns the model. That is the
+  // silent-Enter failure F-121 was about, on the surface most visitors meet
+  // first. F-129 — **fixed**, which is why the lung is here now: Enter walks
+  // outward from the centre when the centre is empty, so the gap between the
+  // two lungs no longer swallows the first press.
+  'lung-anatomy',
+  'liver-anatomy',
+]);
+
+/**
+ * The mechanism scenes the beta opens, named one at a time.
+ *
+ * Empty until 2026-09-22, when the repository owner decided that the beta
+ * should stop being anatomy-only and asked for `cardiac-output` specifically.
+ * It is a separate list rather than a wider rule because "any mechanism scene
+ * whose records are in order" would open a dozen of them on one decision, and
+ * the decision was about one.
+ *
+ * `cardiac-output` is what this list was opened for. What makes it the scene
+ * this was possible with, rather than a general loosening:
+ *
+ * - it declares `general-education` and `medical-education`, and **not**
+ *   `patient-explanation`, so the rule that a patient-facing mechanism needs a
+ *   current clinical review does not apply to it and is not weakened for it;
+ * - `personalization: representative` — it is a model of a circulation, not of
+ *   anybody's;
+ * - it prohibits diagnosis, treatment-selection, dose-selection and prognosis
+ *   in its own profile, and the scope panel says so on screen;
+ * - its boundary refuses an input outside the range it was swept over and
+ *   reports **no figures at all** for a beat that did not settle, so the thing
+ *   a reader is shown is never an unconverged number wearing units.
+ *
+ * **It has no clinical review, and this list does not pretend otherwise.**
+ * The registry records it as `pending`, the scene carries its `alpha` badge and
+ * a "医学レビュー：未完了" chip, and the publication decision below says in its
+ * own words that no clinician has read the model. That is the same footing the
+ * brain atlas is published on, extended — knowingly, by the owner — to a scene
+ * that solves a mechanism. See the ADR.
+ */
+export const BETA_MECHANISM_CANDIDATES = Object.freeze(['cardiac-output']);
 
 /**
  * The next release **adds to** this one rather than replacing it.
@@ -240,26 +334,266 @@ export const DECISION_ROLES = Object.freeze(['engineering', 'anatomy-expert', 'c
  */
 export const BETA_PUBLICATION_DECISIONS = Object.freeze([
   Object.freeze({
+    sceneId: 'lung-anatomy',
+    decidedAt: '2026-09-21',
+    decidedBy: Object.freeze({
+      name:
+        "Repository owner's decision of 2026-09-16 for what this scene names; re-pinned 2026-09-21 by Claude Code (AI engineering agent) after the scene's opening colour mode changed, at the owner's direction",
+      role: 'engineering',
+    }),
+    record: 'docs/beta-publication/lung-anatomy.md',
+    /** Procedural geometry: no external asset, so nothing to pin but the scene. */
+    assetRevisions: Object.freeze({}),
+    sceneRevision: Object.freeze({ cardRevision: 14, modelDigest: '4fc91f9aa37cecc7' }),
+    scope: Object.freeze({
+      // Re-measured 2026-09-16. These four were measured against a safe-area
+      // fit that approximated a perspective camera with an orthographic sum,
+      // and under the exact solve all four were wrong with three hitting
+      // nothing — the run reported `only 1 of 4 click(s) resolved`. The
+      // fourth is still an airway rather than a fourth lobe, for the reason
+      // the original four were chosen: a tour that crosses the tree between
+      // the lungs says more than one that does not. At this framing the
+      // sweep reaches the trachea rather than the left main bronchus.
+      structures: Object.freeze([
+        'Trachea',
+        'Right upper lobe',
+        'Left upper lobe',
+        'Right middle lobe',
+      ]),
+      views: Object.freeze([
+        'six authored viewpoints offered and one applied by the drive: anterior, posterior, right and left lateral, the right lung from its mediastinal surface, and a coronal section',
+        'both colour modes — lobes-and-vessels and natural tissue — neither of which changes the selection',
+      ]),
+      interactions: Object.freeze([
+        'a click names a structure and the panel gives it in both languages with a place in the hierarchy',
+        'the part tree lists 83 structures and selection agrees in both directions',
+        'a drag is not a click, including a drag that ends where it began',
+        'a branch of the tree is hidden and shown again in one press: the pulmonary vessels, 34 structures, go in a single press',
+        'isolation wins over a hide and over a viewpoint',
+        'on the landing hero a keyboard names a structure on the first Enter, without turning the model first — which is what F-129 was about, and what held this scene back',
+      ]),
+    }),
+    evidence: Object.freeze([
+      'scripts/check-anatomy-interaction.mjs',
+      'scripts/check-hero-input.mjs',
+      'tests/organ-anatomy-scenes.test.js',
+      'tests/beta-release.test.js',
+      'tests/landing.test.js',
+      'src/app/anatomyContract.js',
+    ]),
+    unverified: Object.freeze([
+      'no anatomist has judged this geometry, its labels or their Japanese terminology — anatomyExpertReview is pending, the same footing the brain, heart and liver are published on',
+      'no clinician has reviewed this scene; the registry records it as pending',
+      '**the geometry is procedural, not specimen-derived** — the shapes are authored to be recognisable and correctly arranged, and nothing here is measured from a cadaver or a scan, so no dimension, proportion or surface detail is a measurement',
+      'no label appeared on the model from the drive\u2019s angle, so the structure is named in the panel rather than on the mesh (F-40: one anchor point decides for the whole structure)',
+      '79 of the 83 structures were not individually opened',
+      'one browser engine, desktop only: no touch, Safari, Firefox or screen reader',
+    ]),
+  }),
+  Object.freeze({
+    sceneId: 'liver-anatomy',
+    decidedAt: '2026-09-21',
+    decidedBy: Object.freeze({
+      name:
+        "Repository owner's decision of 2026-09-16 for what this scene names; re-pinned 2026-09-21 by Claude Code (AI engineering agent) after the scene's opening colour mode changed, at the owner's direction",
+      role: 'engineering',
+    }),
+    record: 'docs/beta-publication/liver-anatomy.md',
+    assetRevisions: Object.freeze({}),
+    sceneRevision: Object.freeze({ cardRevision: 14, modelDigest: '23d963c1a0bc641a' }),
+    scope: Object.freeze({
+      // Re-measured 2026-09-16, and the tour changed shape rather than just
+      // moving: the safe-area fit stopped approximating a perspective camera,
+      // which moved the model, and of the four this record was taken over two
+      // then hit nothing and a third named its neighbour. The sweep at the
+      // corrected framing finds four Couinaud segments and no gallbladder, so
+      // this scope no longer claims the biliary system.
+      structures: Object.freeze([
+        'Segment VIII \u2014 Right anterior superior',
+        'Segment VII \u2014 Right posterior superior',
+        'Segment II \u2014 Left lateral superior',
+        'Segment IVa \u2014 Left medial superior',
+      ]),
+      views: Object.freeze([
+        'the authored viewpoints offered, one applied by the drive',
+        'both colour modes, neither of which changes the selection',
+      ]),
+      interactions: Object.freeze([
+        'a click names a structure and the panel gives it in both languages with a place in the hierarchy',
+        'the part tree lists 27 structures and selection agrees in both directions',
+        'a drag is not a click, including a drag that ends where it began',
+        'a branch of the tree is hidden and shown again in one press',
+        'isolation wins over a hide and over a viewpoint',
+      ]),
+    }),
+    evidence: Object.freeze([
+      'scripts/check-anatomy-interaction.mjs',
+      'tests/organ-anatomy-scenes.test.js',
+      'tests/beta-release.test.js',
+      'src/app/anatomyContract.js',
+    ]),
+    unverified: Object.freeze([
+      'no anatomist has judged this geometry, its labels or their Japanese terminology — anatomyExpertReview is pending',
+      'no clinician has reviewed this scene; the registry records it as pending',
+      '**the geometry is procedural, not specimen-derived** — the Couinaud segments are drawn as separable volumes in the right arrangement, not reconstructed from a specimen, so segment boundaries carry no measured accuracy',
+      '**a Couinaud segment is a vascular territory, not a visible surface** — the divisions this model draws are a teaching convention; a real liver shows no such lines',
+      '23 of the 27 structures were not individually opened',
+      'one browser engine, desktop only: no touch, Safari, Firefox or screen reader',
+    ]),
+  }),
+  Object.freeze({
+    sceneId: 'heart-anatomy',
+    decidedAt: '2026-10-01',
+    decidedBy: Object.freeze({
+      name:
+        "Repository owner's approval of 2026-09-15 for what this scene names; re-pinned 2026-09-21 by Claude Code (AI engineering agent) after the scene's opening colour mode changed, and again 2026-09-24 after both files were Draco-compressed, each at the owner's direction. Re-pinned 2026-09-29/30 and 2026-10-01 by Claude Code on the branch claude/dreamy-fermi-2ddpth — the new vessel-file hash and scene digest — first as a technical alignment only, then, after review fixes, at the owner's direction of 2026-10-01 to merge the branch (which publishes this form). That direction is the owner's publication decision; it is not an anatomical or clinical review, and neither has been done (docs/beta-publication/heart-anatomy.md, 2026-10-01)",
+      role: 'engineering',
+    }),
+    record: 'docs/beta-publication/heart-anatomy.md',
+    /**
+     * Two files, and **neither hash is the publisher's**.
+     *
+     * Both sources fail glTF validation on degenerate vertex normals, and the
+     * format gate takes zero errors at every scene status — so what is pinned
+     * here is the derivative that repairs them and changes nothing else. The
+     * adoption decision is docs/decisions/HEART-ASSET-ADOPTION.md and the
+     * change is measured in docs/asset-qa/measurements/normal-repair.json.
+     *
+     * Since 2026-09-24 the pinned files are those derivatives Draco-compressed
+     * (6.9 MB → 0.85 MB, for the time a reader waits): vertices quantized by at
+     * most 12.2 µm, and names, hierarchy, closedness and printed volumes
+     * unchanged — docs/asset-qa/measurements/draco-compression.json.
+     */
+    assetRevisions: Object.freeze({
+      'hubmap-vh-m-heart': '994a86380bd30bc9744c08edd9812825ab22b340339665a422be6ba545fbbf8a',
+      'hubmap-vh-m-blood-vasculature': 'f03a50620a66c3d7b6987806b9025eb12742ca57377b243f8cea6f2bcfbb231a',
+    }),
+    sceneRevision: Object.freeze({ cardRevision: 28, modelDigest: '110895884470177e' }),
+    scope: Object.freeze({
+      // The authored tour in `SCENE_POINTS`, not whatever a run measured: four
+      // named parts at four recorded points, crossing both adopted files —
+      // three great vessels from the vasculature file and a chamber from the
+      // heart one, which the drive prints as their places in the hierarchy.
+      //
+      // Re-measured 2026-09-22, with the brain's and for the same reason: the
+      // opening framing stopped being discarded (F-133), so the model moved.
+      // The old fourth point named the left ventricle where it was authored
+      // for the artery that runs across it.
+      //
+      // Re-measured 2026-09-29: the scene now opens on the heart **and its
+      // aorta**, a column with the heart at its top, so every point moved.
+      // Two points in each file, and the descending aorta is the proof that
+      // the opening view draws the aorta.
+      structures: Object.freeze([
+        'Right atrium',
+        'Right ventricle',
+        'Descending aorta',
+        'Inferior vena cava',
+      ]),
+      views: Object.freeze([
+        'six authored viewpoints offered and one applied by the drive: anterior, posterior, left and right lateral, from the base, from the apex',
+        'both colour modes, neither of which changes the selection',
+      ]),
+      interactions: Object.freeze([
+        'a click names a structure and the panel gives it in both languages with a place in the hierarchy',
+        'the part tree lists 55 structures, in reading order, and selection agrees in both directions',
+        'on a phone the Detail tab shows the selected structure\'s description across the sheet',
+        'a drag is not a click, including a drag that ends where it began',
+        'a branch of the tree is hidden and shown again in one press, and by V on the focused branch',
+        'the two brachiocephalic veins the scene opens with hidden come back with the branch, as Unhide all returns them',
+        'one switch shows the heart on its own: what it takes away is deselected and stops taking clicks, the heart fills the frame and turns about itself, switching back returns the opening frame with no drift over repeated switching, the reader\'s direction is kept, and Reset display returns the aorta — driven at 1280x800 and 390x844',
+        'isolation wins over a hide and over a viewpoint, so isolating a hidden structure shows it rather than blanking the model',
+        'the two files were measured to share one coordinate frame; one offset and one uniform scale are applied to the pair',
+        'the landing hero reaches this scene with a keyboard: Tab focuses the model, Enter names the structure in front of it, Escape lets go, Enter after turning names a different one, and the card hands that structure to the full model — driven on the heart by verify:hero-input, which was taught the same day to repeat its keyboard pass for every published organ rather than only the first in the rotation',
+      ]),
+    }),
+    evidence: Object.freeze([
+      'scripts/check-anatomy-interaction.mjs',
+      'scripts/check-hero-input.mjs',
+      'scripts/repair-candidate-gltf.mjs',
+      'docs/asset-qa/measurements/normal-repair.json',
+      'scripts/compress-heart-assets.mjs',
+      'docs/asset-qa/measurements/draco-compression.json',
+      'docs/asset-qa/heart-hubmap-vh-m-heart.md',
+      'docs/asset-qa/heart-hubmap-vh-m-blood-vasculature.md',
+      'docs/decisions/HEART-ASSET-ADOPTION.md',
+      'public/assets/heart/ATTRIBUTION.md',
+      'tests/heart-anatomy.test.js',
+      'tests/heart-display-range.test.js',
+      'tests/anatomy-scope-switch.test.js',
+      'tests/organ-anatomy-scenes.test.js',
+      'src/app/anatomyContract.js',
+    ]),
+    /** Stated, not implied. An empty list here would itself be a claim. */
+    unverified: Object.freeze([
+      'no anatomist has judged this geometry, its labels or their Japanese terminology — anatomyExpertReview is pending, the same footing the brain is published on',
+      'no clinician has reviewed this scene; the registry records it as pending',
+      '51 of the 55 structures were not individually opened',
+      'one browser engine, desktop only: no touch, Safari, Firefox or screen reader',
+      'the underlying Visible Human Male terms were read through secondary sources only — nlm.nih.gov was unreachable, so the NLM acknowledgment is given rather than reasoned away',
+      'the source has no myocardial free wall as a named part, so no wall thickness is claimed',
+      'whether a chamber surface stands for the cavity or for the wall around it is not established by the file',
+      'VH_M_left_anterior_descending_artery carries FMA:8636, which names a pulmonary branch; it is surfaced to the reader rather than relabelled',
+      'the owner has not confirmed the 2026-09-29/30 re-pin: it aligns the vessel-file hash and the scene digest and approves nothing',
+      'the two renal arteries are shown under the names their position gives them, not the source\'s; a mirrored file was ruled out by measurement, but no anatomist has confirmed the reading',
+      'four arterial segments (right common carotid, right subclavian, both common iliac) are schematic: where they start is measured and where they arise is checked against one textbook; their length, angle and course are the drawing\'s',
+      'the descriptions of the aorta and its branches were checked against one opened textbook (OpenStax Anatomy and Physiology 2e, §20.5) and keep only what it says; no anatomist has read them, and the Japanese terms were not checked against an anatomical terminology source; the heart\'s own parts still describe only their provenance',
+      'on a phone held sideways, selecting a structure moves the model under the left-hand card (the same on main; docs/follow-ups.md F-237)',
+      'the phone size was driven in desktop Chromium with touch emulation, not on a phone',
+    ]),
+  }),
+  Object.freeze({
     sceneId: 'brain-anatomy',
-    decidedAt: '2026-09-14',
+    decidedAt: '2026-09-19',
     /** Who, and in what capacity. A role is a claim, and it is checked. */
-    decidedBy: Object.freeze({ name: 'Claude Opus 5, acting as B4 implementer', role: 'engineering' }),
+    decidedBy: Object.freeze({
+      name: 'Claude Code (AI engineering agent), re-taken for a deeper green parietal lobe and the red it is read against',
+      role: 'engineering',
+    }),
     record: 'docs/beta-publication/brain-anatomy.md',
     assetRevisions: Object.freeze({
       'brain-atlas-glb': '76a49ea4526a4880613aec7a02756bd7301b0b9d0680d7cae33e197b672c5453',
     }),
-    sceneRevision: Object.freeze({ cardRevision: 18, modelDigest: 'a6f983478785382e' }),
+    sceneRevision: Object.freeze({ cardRevision: 33, modelDigest: 'd62c3881d2d2905a' }),
     /** What was actually exercised. Not a plan — a list of what was done. */
     scope: Object.freeze({
+      // Re-measured on 2026-09-15 and corrected. The first two of the four
+      // recorded here were wrong: the tour's points are canvas fractions, the
+      // layout moved under them over the week after they were written, and one
+      // point had come off the model entirely. `SCENE_POINTS` now names these
+      // four and `verify:anatomy` fails if a point names anything else — see
+      // docs/beta-publication/brain-anatomy.md, which states what was wrong
+      // rather than quietly showing the new values.
+      // Re-measured 2026-09-16, the second time this scene's tour has gone
+      // stale. The first was layout drift found a week late; this one is the
+      // safe-area fit being corrected from an orthographic sum to an exact
+      // perspective solve, which moved every model and was caught on the
+      // first run. Three of the four points were wrong and two of those had
+      // come to name the same structure, so the scope below would have
+      // claimed four distinct parts that a run could only show three of.
+      // Re-measured 2026-09-22, the third time. Same cause as the second and
+      // the opposite direction: the scene had gone back to opening at a
+      // framing it abandons the moment anything re-frames it (F-133), and
+      // fixing that moved the model again — this time towards filling the
+      // frame. The fourth point had been naming "Orbital gyri" where it is
+      // authored for its neighbour, under both framings, because it was last
+      // measured three framing changes ago.
       structures: Object.freeze([
-        'Opercular part of inferior frontal gyrus',
+        'Middle frontal gyrus',
+        'Superior parietal lobule',
+        'Inferior frontal sulcus',
         'Supramarginal gyrus',
-        'Middle temporal gyrus',
-        'Superior temporal sulcus',
       ]),
       views: Object.freeze([
         'left-lateral (applied by the interaction drive)',
         'all eight named viewpoints rendered in both colour modes at one camera each; the six that existed before this work were rendered before and after it (docs/screenshots/b3-1/)',
+        'for the 2026-09-19 colour re-take: all eight viewpoints re-rendered in colour-map mode and read, with superior and left-lateral also rendered on the previous palette to compare; natural-anatomy mode was not re-rendered because its shades did not change',
+        'for the 2026-09-20 colour-vision re-take: the eight viewpoints re-rendered again, and left-lateral and superior also written out as a deuteranope and a protanope see them (shots:anatomy --cvd) — a simulation, not a reader',
+        'for the 2026-09-20 rebalance: the eight viewpoints re-rendered once more, each also written out under deuteranopia and protanopia, after a reader reported that the parietal lobe edge had stopped reading',
+        'for the 2026-09-21 restoration of red and green: the eight viewpoints re-rendered again with their dichromacy simulations, after a reader reported that the map had lost its colour',
+        'for the 2026-09-21 LCh redesign: the eight viewpoints re-rendered once more with their dichromacy simulations, after a reader reported that the set did not read as one palette',
+        'for the 2026-09-21 red frontal lobe: the eight viewpoints re-rendered again with their dichromacy simulations, the central sulcus being a red-against-green boundary and therefore carried by lightness',
+        'for the 2026-09-21 deeper green: the eight viewpoints re-rendered once more, after a reader read the parietal lobe as mint rather than green; how far the green could be taken was decided by where the central sulcus collapses under simulated protanopia',
       ]),
       interactions: Object.freeze([
         'click pins a structure and the panel names it in both languages',
@@ -284,10 +618,12 @@ export const BETA_PUBLICATION_DECISIONS = Object.freeze([
         'a structure can be found by either of its names and selected from the result, by the same id the tree and the model use',
         'the search returns every match and says how many matched; the results answer the keyboard and mark the pinned structure',
         'the search index is rebuilt when the atlas arrives or is replaced, and on a phone the first Escape clears the search rather than closing the sheet',
-        'the pinned structure is named on the model as well as in the panel, under the same occlusion rule and a per-frame limit',
+        'the pinned structure is named on the model as well as in the panel — anchored on the exact point a tap hit, or, for a selection made without one, the first of the structure\'s ranked candidate points the live camera can see; exempt from the per-frame label limit; and a landmark that names the same structure steps aside instead of duplicating it',
         'going to a structure, bringing it into view and hiding it are three separate actions; each reports what it changed and offers the way back',
         'a hidden structure stays hidden through a colour change, a viewpoint and a layer move, leaves the picker and stops occluding a label, and stays selected',
         'a hidden structure\'s own label goes with it rather than being held over what is behind it',
+        'a whole branch of the tree is hidden and shown again in one press, and by V on the focused branch, writing to the same hidden set one structure\'s Hide writes to',
+        'hiding the isolated structure announces the isolation as over, and a hide the reader made themselves withdraws the reveal\'s way back rather than offering to undo their own change',
       ]),
     }),
     evidence: Object.freeze([
@@ -301,6 +637,15 @@ export const BETA_PUBLICATION_DECISIONS = Object.freeze([
       'tests/anatomy-contract.test.js',
       'tests/brain-anatomy.test.js',
       'tests/anatomy-colour-ui.test.js',
+      // The selection label's cap exemption, its muted-landmark styling and its
+      // landmark-merge rule — see docs/verification-lessons.md L-46. Also
+      // guards the three defects a review found in that fix: an unchanged id
+      // discarding a changed anchor, the cap not counting the selection, and
+      // a captured anchor not reanchoring once occluded.
+      'tests/label-layer.test.js',
+      // The scene-side half of the same three guards: a re-tap's new point,
+      // and `reanchor()` swapping in a visible candidate for an occluded one.
+      'tests/brain-anatomy-selection-label.test.js',
       'docs/asset-qa/brain-atlas-glb.md',
       'public/assets/brain/ATTRIBUTION.md',
       'docs/screenshots/b3-1/README.md',
@@ -318,6 +663,132 @@ export const BETA_PUBLICATION_DECISIONS = Object.freeze([
       'the anatomy/CG quality bar for the beta (B3) is measured only for what the fixed views show; nothing here is an anatomical judgement',
       'whether the cerebellum should show folia was not settled — it is a question about the source mesh (F-38)',
       'the posterior and inferior viewpoints were rendered and read by an engineer; no anatomist has confirmed what they show',
+      'no reader with colour-vision deficiency has used this scene — the palette clears floors measured against a simulation of dichromacy, which is a model of what someone sees rather than a report from one, and those floors are a deliberate partial measure (ΔE 4-5) chosen over higher ones that cost the central sulcus',
+      'inside one colour family the structures are separated by lightness and saturation, which dichromacy compresses: that separation is not claimed for those readers, and anomalous trichromacy at partial severity and monochromacy are unmeasured',
+    ]),
+  }),
+
+  /**
+   * The first mechanism scene the beta opens, and the first decision that has
+   * to say so in its own words.
+   *
+   * The role is `engineering`, which here means what it has always meant: the
+   * software puts on screen what the model solved, and every surface reads the
+   * same solved beat. It is **not** a statement that the physiology is right
+   * for teaching, and the record says so at the top rather than at the bottom.
+   */
+  Object.freeze({
+    sceneId: 'cardiac-output',
+    decidedAt: '2026-09-22',
+    decidedBy: Object.freeze({
+      name:
+        "Repository owner's decision of 2026-09-22 to publish this scene and to stop the beta being anatomy-only; " +
+        'carried out and recorded by Claude Code (AI engineering agent)',
+      role: 'engineering',
+    }),
+    record: 'docs/beta-publication/cardiac-output.md',
+    /** Procedural geometry: no external asset, so nothing to pin but the scene. */
+    assetRevisions: Object.freeze({}),
+    // Re-pinned twice on 2026-09-22, both times after the gate closed on the
+    // old pin — which is the mechanism working: it cannot tell a new
+    // measurement from a changed model, so it stops and asks.
+    //
+    // Revision 6 added diagnostics only (a per-compartment flow balance, and
+    // the same balance over a twenty-fourth of the beat, which is what catches
+    // a mis-wired loop). Every figure was bit-identical.
+    //
+    // **Revisions 7–9 changed a displayed number**, and that is why this
+    // comment is longer than the last one. End-diastolic pressure is now read
+    // at mitral-valve closure instead of at the sample of highest volume. The
+    // old definition was ill-conditioned where it is used — volume on a
+    // plateau, pressure on the isovolumic upstroke — and did not converge:
+    // 17.67 / 16.25 / 15.69 / 15.46 mmHg at 240 / 480 / 960 / 1920 steps per
+    // beat at one corner, still moving. Read at closure the same four give
+    // 15.275 to 15.295.
+    //
+    // What moved, re-aggregated over every number the shared fixture stores
+    // rather than a field picked by hand: one field of 32, in all 30 cases,
+    // 29 of them lower and **one higher**; largest 2.186 mmHg. At this scene's
+    // own reference condition, 7.2120 → 7.2108. The figures are in
+    // `docs/model-evidence/cardiac-output-measurements.json`, which
+    // `tests/cardiac-output-claims.test.js` holds the documents to.
+    //
+    // An earlier version of this comment said "up to 1.4 mmHg … nothing else
+    // moved", from an intermediate definition and a partial comparison. The
+    // count is right; the size was not, and one case rises.
+    //
+    // This is a correction to a figure a reader is shown, not a presentation
+    // change, so the decision record says what moved and by how much rather
+    // than reporting a pin that happened to pass.
+    //
+    // **Revision 10 (2026-09-29) changed what the route opens on.** The
+    // owner's brief of that day (Issue #166) made `#/cardiac-output` an
+    // introductory lesson — one question, the vasoconstrictor action of a
+    // vasopressor added to a low-output circulation, and a different
+    // circulation beside it — with the full model unchanged at
+    // `?view=detail`. The model gained one intervention (resistance ×1.5,
+    // lesson only) and the lesson's conditions joined the pinned sources;
+    // nothing already solved moved. Re-taken rather than re-pinned: what the
+    // lesson puts on screen was driven in a browser at three windows, and the
+    // record says what was not checked (`docs/beta-publication/cardiac-output.md`).
+    // It takes effect when the owner merges the change that carries it.
+    //
+    // **Revision 11 (2026-09-30)**: the same intervention joins the full
+    // model's menu (F-262, the owner's decision). Only the menu's list moved;
+    // the full model's drive presses it and reads back that the resistance
+    // alone moved. The site still opens on anatomy — this route is reached
+    // from the disease models.
+    sceneRevision: Object.freeze({ cardRevision: 11, modelDigest: '774fbda2f939e076' }),
+    scope: Object.freeze({
+      structures: Object.freeze([
+        'the left ventricle, built from the solved end-diastolic and end-systolic volumes rather than posed',
+        'the mitral and aortic valves, opening on the solved cycle',
+        'ejected and residual blood, drawn from the same beat',
+        'the systemic circuit — an explicitly schematic loop, with the arteriolar resistance marked as a zone and one node standing for the right heart and the lungs',
+      ]),
+      views: Object.freeze([
+        'the introductory lesson the route opens on: its first screen, each of the five scenes of its explanation, and the reader\'s buttons with C beside B, at 1440×900, 390×844 and 375×667',
+        'the 3D scene at its opening pose and under comparison, where the baseline heart is drawn beside the current one',
+        'the Data view, with the pressure-volume loop and the pressure waveform both drawn',
+        'the metric read-out, including the reference rows comparison adds',
+        'the 15-second sequence, recorded through the consent screen and played back from the written file',
+      ]),
+      interactions: Object.freeze([
+        'the lesson\'s explanation played, paused, stepped back and forward and restarted; left for the buttons half way through the change; the vasoconstrictor action added and taken away; C shown and hidden; start over',
+        'each of the four controls moved across its declared range and reset',
+        'both presets, and all three interventions (the vasoconstrictor action pressed in the menu and read back), including clearing one',
+        'the lesson walked end to end, with its before/after table read on screen',
+        'model reset returning the scene to the state it opened in',
+      ]),
+    }),
+    evidence: Object.freeze([
+      'docs/model-cards/cardiac-output.md',
+      'docs/model-evidence/cardiac-output.md',
+      'docs/beta-publication/cardiac-output.md',
+      'docs/architecture/adr-2026-09-22-mechanism-scene-in-beta.md',
+      'scripts/sweep-cardiac-output.mjs',
+      'scripts/check-disease-interaction.mjs',
+      'tests/cardiac-output-model.test.js',
+      'tests/cardiac-output-physiology.test.js',
+      'tests/cardiac-output-scene.test.js',
+      'tests/cardiac-output-interventions.test.js',
+      'tests/cardiac-output-learning.test.js',
+    ]),
+    /** Stated, not implied. An empty list here would itself be a claim. */
+    unverified: Object.freeze([
+      'no clinical review — the registry records this scene as pending, and no clinician has read the model, its reference condition, its presets, its intervention magnitudes or its wording',
+      'no physiologist has read it either; nothing here is an external validation',
+      'the reference condition is a calibration chosen so a healthy case lands where textbooks put it, not a measurement',
+      'the reduced-contractility preset and both intervention magnitudes are illustrative; the cited dobutamine study\'s effect sizes are not transferable to this model\'s parameters and are not claimed',
+      'the dobutamine source was read as its published abstract only — the full text was not read',
+      'no reflex regulation is modelled, so "change one thing" is the model\'s response and not a person\'s',
+      'whether the edges of the declared domain are sensible teaching, as opposed to merely solvable, is open (F-180)',
+      'one browser engine on a desktop viewport: no real iPhone Safari, and no Firefox or WebKit recording (F-184)',
+      'on a phone the 3D sits under the console, the same way heart-failure does (F-188)',
+      'no reader has been observed using it; whether four controls at once is the right number to hand somebody is unanswered',
+      'the introductory lesson has not been seen by a first-time reader — the owner\'s completion condition for it (F-239)',
+      'no clinician has read the lesson\'s three conditions, its naming of the vasoconstrictor action or its wording (F-240); the ×1.5 is illustrative',
+      'the lesson was driven in headless Chromium only, and recorded frame by frame; no real device (F-238)',
     ]),
   }),
 ]);
@@ -435,6 +906,59 @@ export function anatomyClaimProblems(scene, { profiles } = {}) {
 }
 
 /**
+ * A scene that may solve a mechanism, and still may not do the other things.
+ *
+ * This is `anatomyClaimProblems` with exactly one line removed — the one that
+ * refuses a mechanism claim — and one added, which is the reason removing it is
+ * safe. Everything else is the same object, checked the same way, off the same
+ * registry.
+ *
+ * **The added line is the load-bearing one.** A scene addressed to a patient is
+ * a scene somebody may read about their own illness, and the next release
+ * already refuses to publish one of those on a review that is not current. That
+ * rule does not get a hole cut in it here: a mechanism candidate that declares
+ * `patient-explanation`, or that ships a patient view, needs the same current
+ * review it would need there. What the beta may now publish without one is a
+ * mechanism addressed to a learner, badged with the review state it has.
+ *
+ * Note what is *not* here: `scene.disease`. A disease model is not refused by
+ * name any more — it is refused by the two lists, because it is not on one.
+ *
+ * @param {object|null} scene a catalogue entry
+ * @param {{profiles?: object[], hasReview?: (scene:object) => boolean,
+ *   resolveReview?: (scene:object) => object|null}} [options]
+ * @returns {string[]} the reasons this scene may not be published as a mechanism
+ */
+export function mechanismClaimProblems(scene, {
+  profiles,
+  hasReview = hasCurrentClinicalReviewState,
+  resolveReview = clinicalReviewStateForScene,
+} = {}) {
+  const problems = [];
+  const profile = profiles ? modelProfileForScene(scene, profiles) : modelProfileForScene(scene);
+  if (!profile) {
+    problems.push('has no model profile, so what it claims is not written down anywhere a test can read');
+    return problems;
+  }
+  if (PATIENT_SPECIFIC_PERSONALIZATION.includes(profile.personalization)) {
+    problems.push(`is personalised (${profile.personalization}); the beta publishes representative models only`);
+  }
+  for (const use of profile.intendedUses ?? []) {
+    if (CLINICAL_INTENDED_USES.includes(use)) problems.push(`declares the clinical use "${use}"`);
+  }
+
+  const forPatients = (profile.intendedUses ?? []).includes(INTENDED_USE.PATIENT_EXPLANATION) || scene?.patient === true;
+  if (forPatients && !hasReview(scene)) {
+    const state = resolveReview(scene)?.reviewStatus ?? 'no record';
+    problems.push(
+      `its clinical review is "${state}", and it explains a mechanism to a patient, ` +
+        'which a scene cannot do on a review that is not current'
+    );
+  }
+  return problems;
+}
+
+/**
  * Everything standing between a scene and the beta, as readable lines.
  *
  * Returned rather than thrown so the tests, the handoff and a dev-mode console
@@ -459,7 +983,35 @@ export function anatomyClaimProblems(scene, { profiles } = {}) {
  *   taken at its word, which is all a browser can do.
  * @returns {string[]}
  */
-export function betaPublicationProblems(candidate, {
+export function betaPublicationProblems(candidate, options = {}) {
+  const id = typeof candidate === 'string' ? candidate : candidate?.id;
+
+  // Membership is checked here and nowhere else, and there is no option that
+  // relaxes it. `betaPublicationGap` below reports on scenes that are *not*
+  // members, and it does so by calling the same body with this line prepended
+  // rather than by asking for it to be skipped — so nothing can ever ask this
+  // module whether a scene would be open if only it were listed and receive an
+  // empty answer.
+  if (!BETA_ANATOMY_CANDIDATES.includes(id) && !BETA_MECHANISM_CANDIDATES.includes(id)) {
+    return [`"${id ?? '(no id)'}" is not one of the scenes this release opens`];
+  }
+
+  return publicationRecordProblems(id, options);
+}
+
+/**
+ * The gate minus the one line that says whether the scene is on the list.
+ *
+ * Split out for `betaPublicationGap`, which needs to ask "and what else?" of a
+ * scene the release does not open. It is not exported: answering that question
+ * without the membership line attached is exactly the answer this module must
+ * not hand out.
+ *
+ * @param {string} id
+ * @param {object} [options] as `betaPublicationProblems`
+ * @returns {string[]}
+ */
+function publicationRecordProblems(id, {
   fileExists,
   profiles,
   resolveScene = sceneById,
@@ -469,12 +1021,7 @@ export function betaPublicationProblems(candidate, {
   hasReview = hasCurrentClinicalReviewState,
   decisions = BETA_PUBLICATION_DECISIONS,
 } = {}) {
-  const id = typeof candidate === 'string' ? candidate : candidate?.id;
   const problems = [];
-
-  if (!BETA_ANATOMY_CANDIDATES.includes(id)) {
-    return [`"${id ?? '(no id)'}" is not one of the scenes this release opens`];
-  }
 
   const scene = resolveScene(id);
   if (!scene) return [`"${id}" is not registered in the catalogue`];
@@ -485,7 +1032,16 @@ export function betaPublicationProblems(candidate, {
     problems.push("is a Prototype, whose shape and motion are provisional by definition");
   }
 
-  problems.push(...anatomyClaimProblems(scene, { profiles }));
+  // Which claim rule applies is decided by which list the scene is on, and by
+  // nothing else — not by its organ, not by its name, and not by what its
+  // profile happens to say. A scene that drifted from structure to mechanism
+  // while staying on the anatomy list must close the gate, which is what makes
+  // `anatomyClaimProblems` worth keeping unchanged.
+  problems.push(
+    ...(BETA_MECHANISM_CANDIDATES.includes(id)
+      ? mechanismClaimProblems(scene, { profiles, hasReview, resolveReview })
+      : anatomyClaimProblems(scene, { profiles }))
+  );
 
   const profile = profiles ? modelProfileForScene(scene, profiles) : modelProfileForScene(scene);
   const assetIds = profile?.assets ?? [];
@@ -563,6 +1119,90 @@ export function betaPublicationProblems(candidate, {
 
   return problems;
 }
+
+/**
+ * The finished organ models the beta does not open, and what is left for each.
+ *
+ * **The number this exists to print: the beta publishes two organs, and it is
+ * not because the others are unfinished.** Thirty-seven scenes make an
+ * anatomy-only claim, all are `alpha`, and none rests on an external asset —
+ * so for most of them the entire distance to the public build is a record
+ * nobody has written, not geometry nobody has built. Read off
+ * `BETA_ANATOMY_CANDIDATES` alone that is invisible: a short list looks like a
+ * short list of *ready* scenes. This is the same move `anatomyGap()` makes for
+ * the A-scale — the gap is a number the test suite prints rather than a
+ * paragraph somebody has to remember.
+ *
+ * **Nothing here publishes anything, and nothing here reports a scene as
+ * ready.** Every row keeps the membership line, because being on the list is
+ * itself the decision: opening an organ to the public is a judgement about what
+ * this product claims, and it is taken by editing `BETA_ANATOMY_CANDIDATES`
+ * and filing a record under `docs/beta-publication/`, never by a survey
+ * concluding that the paperwork is the only thing missing. So `remaining`
+ * counts what is left *besides* that decision, and `decisionIsAllThatIsLeft`
+ * says only that — not that the decision should be taken.
+ *
+ * A scene qualifies for a row by making an anatomy claim and no more, read off
+ * its model profile exactly as the gate reads it. Nothing is matched by name:
+ * "it is called `…-anatomy`" is not a claim about what a scene asserts.
+ *
+ * @param {object} [options] as `betaPublicationProblems`
+ * @returns {Array<{sceneId: string, status: string, problems: string[],
+ *   remaining: string[], decisionIsAllThatIsLeft: boolean}>}
+ */
+export function betaPublicationGap(options = {}) {
+  const { scenes = SCENES } = options;
+  // A supplied catalogue has to be the one the gate is asked about too.
+  //
+  // It was not: rows were filtered and labelled from `scenes` while
+  // `publicationRecordProblems` resolved the id through the global catalogue.
+  // Hand it a clone of `lung-anatomy` marked `prototype` and the row said
+  // `status: 'prototype'` and `decisionIsAllThatIsLeft: true` — the prototype
+  // refusal missing, because the gate had been asked about the real alpha
+  // scene. A survey whose own injection point disagrees with its answers is
+  // worse than one that has none.
+  //
+  // `resolveScene` passed by the caller still wins; this only supplies the
+  // default that matches `scenes`.
+  const supplied = new Map(scenes.map((scene) => [scene.id, scene]));
+  const resolveScene =
+    options.resolveScene ?? ((id) => supplied.get(id) ?? sceneById(id));
+  return scenes
+    .filter((scene) => !BETA_ANATOMY_CANDIDATES.includes(scene.id))
+    .filter((scene) => anatomyClaimProblems(scene, options).length === 0)
+    .map((scene) => {
+      const remaining = publicationRecordProblems(scene.id, { ...options, resolveScene });
+      return {
+        sceneId: scene.id,
+        status: scene.status,
+        problems: [notOnTheListLine(scene.id), ...remaining],
+        remaining,
+        // `[].every()` is true, and an empty `remaining` means the opposite
+        // of what this field would then say: the record is already filed and
+        // the list edit is the whole distance. That cannot happen today —
+        // every decision on file is for a scene on the list — so it is guarded
+        // rather than described, and `problems` still carries the real answer.
+        decisionIsAllThatIsLeft:
+          remaining.length > 0 && remaining.every(isMissingDecisionLine),
+      };
+    });
+}
+
+/** The one line every gap row carries, worded as the gate words it. */
+const notOnTheListLine = (id) => `"${id}" is not one of the scenes this release opens`;
+
+/**
+ * Whether a remaining line is only "no decision has been taken".
+ *
+ * Matched against what `publicationDecisionProblems` says for a missing
+ * record rather than by a substring guess, so that rewording the gate cannot
+ * quietly turn some other failure into "just paperwork".
+ */
+const MISSING_DECISION_LINES = Object.freeze(
+  publicationDecisionProblems(null, { id: '(none)', status: 'alpha' })
+);
+const isMissingDecisionLine = (line) => MISSING_DECISION_LINES.includes(line);
+
 
 /**
  * Why this scene is not open on the **next** release. Empty means open.
@@ -789,8 +1429,15 @@ export const LOCKED_SCENES = SCENES.filter((scene) => !isSceneReleased(scene));
  * each deducing it.
  */
 export const BETA_CANDIDATE_STATUS = Object.freeze(
-  BETA_ANATOMY_CANDIDATES.map((id) =>
-    Object.freeze({ sceneId: id, open: isSceneReleased(sceneById(id)), problems: Object.freeze(betaPublicationProblems(id)) })
+  [...BETA_ANATOMY_CANDIDATES, ...BETA_MECHANISM_CANDIDATES].map((id) =>
+    Object.freeze({
+      sceneId: id,
+      // Which list it came from, so a reader of this status does not have to
+      // infer from the scene's name which claim rule it was held to.
+      claim: BETA_MECHANISM_CANDIDATES.includes(id) ? 'mechanism' : 'anatomy',
+      open: isSceneReleased(sceneById(id)),
+      problems: Object.freeze(betaPublicationProblems(id)),
+    })
   )
 );
 
@@ -834,7 +1481,7 @@ export const CRAWLABLE_SCENES = SCENES.filter(
  * prototype the beta is holding back. It stays reachable to a developer through
  * the unlock below.
  */
-const RELEASED_ROUTE_KINDS = new Set(['landing', 'explorer', 'trust', 'legal']);
+const RELEASED_ROUTE_KINDS = new Set(['landing', 'explorer', 'pathology', 'about', 'patient', 'trust', 'legal']);
 
 /**
  * @param {{kind:string, sceneId?:string}} route a `resolveRoute` result

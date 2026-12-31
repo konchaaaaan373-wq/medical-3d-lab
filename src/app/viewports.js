@@ -41,6 +41,13 @@ export const VIEWPORTS = [
   // run of this matrix are about the same width.
   { id: 'phone-390', label: 'iPhone 13', width: 390, height: 844 },
   { id: 'phone-430', label: 'Large phone', width: 430, height: 932 },
+  // The gap between the phone layouts and the tablet one, which this matrix
+  // used to jump straight over — 430 to 768. F-137's fix first kept a
+  // horizontal scroll alive in exactly that band, and a green run could not
+  // have told anyone, because no viewport was standing in it. A split-screen
+  // tablet or a half-width desktop window lives here, and so does every
+  // layout rule whose two branches meet somewhere inside it.
+  { id: 'tablet-500', label: 'Split view', width: 500, height: 800 },
   { id: 'phone-landscape', label: 'Phone, landscape', width: 932, height: 430, short: true },
   { id: 'tablet-768', label: 'Tablet', width: 768, height: 1024 },
   { id: 'desktop-1280', label: 'Desktop', width: 1280, height: 800 },
@@ -65,8 +72,23 @@ export const VIEWPORTS = [
  */
 export const SURFACES = [
   { id: 'landing', route: '#/', label: 'Landing' },
-  { id: 'explorer', route: '#/organs', label: 'Explorer' },
+  // BYOKI MOTION's "Models" (ADR 2026-09-30): disease models, then the anatomy
+  // shelf. Where a disease model's breadcrumb 「病態モデル」 goes back to.
+  { id: 'models', route: '#/models', label: 'Models' },
+  // What the product is, the model rule, and the operator.
+  { id: 'about', route: '#/about', label: 'About' },
+  // The anatomy shelf: the organ chooser with one live organ. `#/organs` was
+  // corrected to the landing page until the landing page stopped being that
+  // chooser (2026-09-30); now it is the page, and it had never been measured.
+  { id: 'explorer', route: '#/organs', label: 'Anatomy (organ chooser)' },
   { id: 'lab', route: '#/lab', label: 'Lab', locked: true },
+  // The disease list's old address, kept in the matrix because it has been
+  // shipped and shared: it must arrive at `#/models` at every width. See
+  // `src/app/routeRedirects.js`.
+  { id: 'pathology', route: '#/pathology', redirectsTo: '#/models', label: 'Disease models (redirected)' },
+  // The patient-explanation entrance. In a release with no reviewed patient
+  // explanation it is the page that says so; `verify:purpose` drives the rest.
+  { id: 'patient', route: '#/patient', label: 'Patient explanation' },
   { id: 'trust', route: '#/trust', label: 'Trust' },
   { id: 'terms', route: '#/terms', label: 'Terms' },
   { id: 'privacy', route: '#/privacy', label: 'Privacy' },
@@ -74,6 +96,22 @@ export const SURFACES = [
   { id: 'support', route: '#/support', label: 'Support' },
   { id: 'locked', route: '#/copd', label: 'To be updated', locked: true },
   { id: 'scene', route: '#/brain-anatomy', label: 'Scene', needsRenderer: true },
+  // An organ with more than one layer, so the header's second row — the
+  // organ's layers — is measured at every width. With only the brain here the
+  // matrix never saw it: its links shipped at 36–40 px, under the phone floor,
+  // with every run green.
+  { id: 'scene-layers', route: '#/heart-anatomy', label: 'Scene (organ with layers)', needsRenderer: true },
+  // A disease model — the product's centre since 2026-09-30: the model shell's
+  // header (mark, name, Models · About), its title line, 「このモデルについて」,
+  // 「解剖を確認」 and the two console cards, at every width. On cardiac-output
+  // that shell is the full model, one view in (`?view=detail`): the bare route
+  // opens the introductory lesson, measured on its own below.
+  { id: 'scene-disease', route: '#/cardiac-output?view=detail', label: 'Disease model', needsRenderer: true },
+  // The introductory lesson (`layout: 'lesson'`): a figure between a question
+  // and its buttons, with nothing over it — so no "hide controls" to measure
+  // (`scripts/check-viewports.mjs` says why in its note) — and everything
+  // else every scene owes, at every width.
+  { id: 'scene-lesson', route: '#/cardiac-output', label: 'Disease model, introductory lesson', needsRenderer: true },
 ];
 
 /**

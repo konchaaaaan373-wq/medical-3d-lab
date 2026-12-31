@@ -6,6 +6,7 @@ import { PUBLIC_SCENES, SCENES, sceneById } from '../src/catalog/index.js';
 import { DEFAULT_SCENE_ID } from '../src/catalog/index.js';
 import {
   BETA_ANATOMY_CANDIDATES,
+  BETA_MECHANISM_CANDIDATES,
   BETA_CANDIDATE_STATUS,
   BETA_ORGANS,
   BETA_PUBLICATION_DECISIONS,
@@ -18,6 +19,8 @@ import {
   DECISION_ROLES,
   RELEASE_POLICIES,
   anatomyClaimProblems,
+  mechanismClaimProblems,
+  betaPublicationGap,
   betaPublicationProblems,
   publicationDecisionProblems,
   sceneReleaseProblems,
@@ -32,6 +35,8 @@ import {
 } from '../src/catalog/publicManifest.js';
 import { assetById } from '../src/catalog/assetManifest.js';
 import { sceneRevisionPin } from '../src/catalog/modelRevisions.js';
+import { hasOrganModel } from '../src/app/organModels.js';
+import { HERO_ROTATION } from '../src/data/landingHero.js';
 import { modelProfileForScene } from '../src/catalog/modelProfiles.js';
 import { createLockedSurface } from '../src/app/LockedSurface.js';
 import { createSceneFailureFallback } from '../src/app/SceneFailureFallback.js';
@@ -47,9 +52,13 @@ const fileExists = (path) => existsSync(new URL(`../${path}`, import.meta.url));
 /** The brain scene's catalogue entry, cloned so a test can spoil one field. */
 const brain = () => ({ ...sceneById('brain-anatomy') });
 
-test('beta release: the beta is anatomy, and it is not a list of organs', () => {
+test('beta release: two lists, two claim rules, and neither is a list of organs', () => {
   assert.equal(RELEASE_CHANNEL, 'beta');
-  assert.deepEqual([...BETA_ANATOMY_CANDIDATES], ['brain-anatomy', 'heart-anatomy']);
+  assert.deepEqual([...BETA_ANATOMY_CANDIDATES], ['brain-anatomy', 'heart-anatomy', 'lung-anatomy', 'liver-anatomy']);
+  // One name, added by the owner's decision of 2026-09-22
+  // (`docs/architecture/adr-2026-09-22-mechanism-scene-in-beta.md`). A list
+  // rather than a rule, so a second mechanism scene is a deliberate edit here.
+  assert.deepEqual([...BETA_MECHANISM_CANDIDATES], ['cardiac-output']);
   assert.equal(RELEASED_SCENES.length + LOCKED_SCENES.length, SCENES.length);
   assert.equal(
     new Set([...RELEASED_SCENES, ...LOCKED_SCENES].map((scene) => scene.id)).size,
@@ -57,49 +66,76 @@ test('beta release: the beta is anatomy, and it is not a list of organs', () => 
     'a scene is either open or locked, never both and never neither'
   );
 
-  // Every open scene is a named candidate that passed. Both halves are asserted
-  // because either one alone is the bug: a candidate that was never checked, or
-  // a scene that passed a check nobody meant to run on it.
+  // Every open scene is a named candidate that passed, and it passed the rule
+  // of the list it is on. Both halves are asserted because either one alone is
+  // the bug: a candidate that was never checked, or a scene that passed a check
+  // nobody meant to run on it.
   for (const scene of RELEASED_SCENES) {
-    assert.ok(BETA_ANATOMY_CANDIDATES.includes(scene.id), `${scene.id} is open but was never a candidate`);
+    const anatomy = BETA_ANATOMY_CANDIDATES.includes(scene.id);
+    const mechanism = BETA_MECHANISM_CANDIDATES.includes(scene.id);
+    assert.ok(anatomy || mechanism, `${scene.id} is open but was never a candidate`);
+    assert.ok(!(anatomy && mechanism), `${scene.id} is on both lists, so which rule it passed is ambiguous`);
     assert.deepEqual(betaPublicationProblems(scene), [], `${scene.id} is open with problems outstanding`);
-    assert.deepEqual(anatomyClaimProblems(scene), [], `${scene.id} is open and is not an anatomy scene`);
-    assert.equal(scene.disease, null);
-    assert.equal(modelProfileForScene(scene).mechanismLevel, 'none');
+
+    if (anatomy) {
+      // Unchanged, and that is the point: widening the beta did not widen this.
+      assert.deepEqual(anatomyClaimProblems(scene), [], `${scene.id} is on the anatomy list and is not an anatomy scene`);
+      assert.equal(scene.disease, null);
+      assert.equal(modelProfileForScene(scene).mechanismLevel, 'none');
+    } else {
+      assert.deepEqual(mechanismClaimProblems(scene), [], `${scene.id} is on the mechanism list and does not qualify`);
+      // The rule that was not relaxed. A mechanism addressed to a patient still
+      // needs a current clinical review, and this one is not addressed to one.
+      const profile = modelProfileForScene(scene);
+      assert.ok(
+        !profile.intendedUses.includes('patient-explanation'),
+        `${scene.id} explains a mechanism to a patient and is published without a current review`
+      );
+      assert.equal(scene.patient ?? false, false);
+      // And the rest of the gate is still the rest of the gate.
+      assert.equal(profile.personalization, 'representative');
+      for (const use of ['diagnosis', 'treatment-selection', 'dose-selection']) {
+        assert.ok(profile.prohibitedUses.includes(use), `${scene.id} does not prohibit ${use}`);
+      }
+    }
   }
 
   // What the beta actually ships today. Named so that opening or closing one is
   // a deliberate edit to the gate rather than a side effect of adding a scene.
-  assert.deepEqual(RELEASED_SCENES.map((scene) => scene.id), ['brain-anatomy']);
-  assert.deepEqual([...PUBLIC_MANIFEST.organs], ['brain']);
+  // The heart joined on 2026-09-15, which is what the whole gate was built to
+  // make hard: an adopted asset, a discharged licence, and a publication
+  // decision pinned to both hashes and to the scene revision. The lung and the
+  // liver joined on 2026-09-16 — procedural, so no asset and no licence, and
+  // the pin is the scene revision alone. `cardiac-output` joined on 2026-09-22,
+  // and is the first that is not an atlas.
+  assert.deepEqual(
+    RELEASED_SCENES.map((scene) => scene.id),
+    ['brain-anatomy', 'heart-anatomy', 'cardiac-output', 'lung-anatomy', 'liver-anatomy']
+  );
+  // Unchanged: the mechanism scene is the heart's, and publishing it adds no
+  // organ to the beta.
+  assert.deepEqual([...PUBLIC_MANIFEST.organs], ['brain', 'heart', 'lungs', 'liver']);
 });
 
-test('beta release: an unfinished heart is not published as a disease model instead', () => {
-  // The decision this release exists to record. `heart-anatomy` now exists as a
-  // scene — built against a candidate asset, with the great vessels missing —
-  // and existing is not the same as being open. Nothing stands in for it.
+test('beta release: the heart that opened is the anatomy scene, and only that one', () => {
+  // This test used to assert that the heart was closed, and it was right to:
+  // the scene existed, drew a candidate asset, and being registered opened
+  // nothing. It opened on 2026-09-15 by going through the gate rather than
+  // around it. What has *not* changed is the thing this test was really for —
+  // no disease model stands in for an anatomy model, whatever the organ.
   const scene = sceneById('heart-anatomy');
   assert.ok(scene, 'the scene is registered in the catalogue');
   assert.equal(scene.disease, null, 'it is an anatomy scene, not a disease model wearing the name');
-  assert.equal(isSceneReleased(scene), false, 'and being registered opens nothing');
+  assert.equal(isSceneReleased(scene), true, 'and it went through the gate');
 
   const heart = BETA_CANDIDATE_STATUS.find((entry) => entry.sceneId === 'heart-anatomy');
-  assert.equal(heart.open, false);
-  assert.ok(heart.problems.length > 0, 'a candidate that is not open says why');
-  // The two reasons, stated separately: the file it draws has passed no asset
-  // release gate, and no publication decision has been taken about it. Either
-  // one alone closes the gate.
-  assert.ok(
-    heart.problems.some((line) => /candidate asset "hubmap-vh-m-heart"/.test(line)),
-    'the candidate asset is named as a reason'
-  );
-  assert.ok(
-    heart.problems.some((line) => /publication decision/.test(line)),
-    'and so is the absence of a publication decision'
-  );
+  assert.equal(heart.open, true);
+  assert.deepEqual(heart.problems, [], 'an open candidate has nothing left to say');
 
-  for (const scene of SCENES.filter((entry) => entry.organ === 'heart')) {
-    assert.equal(isSceneReleased(scene), false, `${scene.id} is a heart scene and the beta has no heart model`);
+  // The rule that has not moved: the heart's *disease* scenes stay shut. An
+  // anatomy model opening is not a licence for the pathology built on it.
+  for (const entry of SCENES.filter((scene) => scene.organ === 'heart' && scene.disease)) {
+    assert.equal(isSceneReleased(entry), false, `${entry.id} is a disease model and the beta is anatomy only`);
   }
 
   // The old rule, run again here so that restoring it fails loudly. It opened
@@ -317,12 +353,21 @@ test('beta release: the public manifest is the projection of the gate, not a sec
     RELEASED_SCENES.map((scene) => scene.id)
   );
 
-  // No placeholder rows. The heart is absent, not present-and-disabled.
+  // No placeholder rows. Every row is a model the gate actually opens — which
+  // was worth asserting when the heart was absent and is worth asserting now
+  // that it is present, because the failure it guards against is a row that is
+  // listed and shut rather than a row that is missing.
   for (const model of PUBLIC_MANIFEST.models) {
     assert.equal(isSceneReleased(sceneById(model.sceneId)), true);
     assert.equal(isRouteReleased(resolveRoute(model.route)), true, model.route);
   }
-  assert.equal(PUBLIC_MANIFEST.models.some((model) => model.organId === 'heart'), false);
+  // Two, since 2026-09-22: the anatomy atlas and one mechanism scene. The
+  // rule this used to state — that a disease model never stands in for the
+  // atlas — is now stated where it belongs, as "the atlas is published too",
+  // rather than as a count that a second scene breaks.
+  const heart = PUBLIC_MANIFEST.models.filter((model) => model.organId === 'heart');
+  assert.deepEqual(heart.map((model) => model.sceneId), ['heart-anatomy', 'cardiac-output']);
+  assert.equal(isSceneReleased(sceneById('heart-anatomy')), true, 'the atlas is never substituted for');
   assert.match(PUBLIC_MANIFEST.revision, /^[0-9a-f]{8}$/);
 
   // The manifest is the only public model list. Nobody re-derives it.
@@ -342,7 +387,10 @@ test('release channel: a channel is a name for a policy, and a name alone opens 
   // and that a registered-but-unselected policy publishes nothing by existing.
   assert.equal(RELEASE_CHANNEL, 'beta');
   assert.ok(Object.keys(RELEASE_POLICIES).includes('beta'));
-  assert.deepEqual(RELEASED_SCENES.map((scene) => scene.id), ['brain-anatomy']);
+  assert.deepEqual(
+    RELEASED_SCENES.map((scene) => scene.id),
+    ['brain-anatomy', 'heart-anatomy', 'cardiac-output', 'lung-anatomy', 'liver-anatomy']
+  );
 
   const brain = sceneById('brain-anatomy');
   const disease = sceneById('heart-failure');
@@ -404,13 +452,14 @@ test('beta release: a mistyped URL lands on an open model, not on a withheld one
   assert.equal(isRouteReleased(fallback), true);
   assert.equal(sceneById(DEFAULT_SCENE_ID).disease, null, 'and it is not a disease model');
 
-  // `#/heart-anatomy` is a real scene now, so it is not a typo any more — it
-  // resolves to itself. What it must not do is open: the release answers it
-  // with "to be updated", and never with a heart disease model dressed up as
-  // the heart.
+  // `#/heart-anatomy` resolves to itself and now opens. The half of this that
+  // has not changed is the half that mattered: the heart's *disease* routes
+  // stay shut, so no heart disease model is ever dressed up as the heart.
   const heartLink = resolveRoute('#/heart-anatomy');
   assert.equal(heartLink.sceneId, 'heart-anatomy');
-  assert.equal(isRouteReleased(heartLink), false, 'it resolves, and it does not open');
+  assert.equal(isRouteReleased(heartLink), true, 'it resolves, and the gate opened it');
+  assert.equal(isRouteReleased(resolveRoute('#/heart-failure')), false);
+  assert.equal(isRouteReleased(resolveRoute('#/myocardial-ischemia')), false);
 });
 
 test('beta release: a production build has no unlock at all', () => {
@@ -514,14 +563,31 @@ test('beta release: a locked deep link still answers as a page', () => {
       assert.equal(isRouteReleased(resolveRoute(href)), true, href);
     }
 
-    // One way out, plus home, plus the brand. The page used to offer the
-    // Explorer, "Home" and a list headed "Open now" — three controls reaching
-    // two destinations, one of them via a catalogue of a single entry.
+    // One way out, plus home. The card used to offer the Explorer, "Home" and
+    // a list headed "Open now" — three controls reaching two destinations, one
+    // of them via a catalogue of a single entry.
+    //
+    // Measured on the card rather than on the page, because the page now wears
+    // the same shell header as every other surface. That header is the fix for
+    // a different fault (this page had no way back to anywhere except by
+    // guessing the wordmark was a link) and its destinations are the product's
+    // top level, not this page's own offer. The rule the original guard was
+    // holding — that a locked page never offers a route the release will not
+    // honour — is asserted over *every* link above, header included.
+    const card = findByClass(surface.element, 'locked-card')[0];
+    assert.ok(card, 'the locked card');
     assert.deepEqual(
-      [...new Set(hrefs)].sort(),
+      [...new Set(links(card))].sort(),
       [openModelDestination().route, '#/'].sort(),
       'exactly one model destination and home'
     );
+
+    // And the header is the shared one, so this surface cannot drift into
+    // having a fifth navigation of its own.
+    assert.equal(findByClass(surface.element, 'shell-header').length, 1);
+    // Never the gated destination: `#/lab` is locked during the beta, and the
+    // loop above would catch it, but naming it here says why it is absent.
+    assert.equal(hrefs.includes('#/lab'), false, 'a locked page must not offer a locked route');
   } finally {
     restoreDocument();
   }
@@ -544,29 +610,59 @@ test('beta release: the locked route names the surface even when it is not a sce
 
 test('beta release: a locked route never downloads the scene it is refusing to show', () => {
   const main = read('src/main.js');
-  const gate = main.indexOf('if (!open) {');
+  const surfaces = read('src/app/documentSurfaces.js');
+
+  // `open` is computed from the route before anything is imported to render
+  // it, and it is what sends a gated route to the locked surface instead of
+  // its own.
+  const gate = main.indexOf('const open = routeOpen(route);');
   assert.ok(gate > 0, 'main.js has to decide before it routes');
   assert.ok(gate < main.indexOf("import('./app/App.js')"), 'the gate runs before the scene app loads');
-  assert.ok(gate < main.indexOf("import('./app/Landing.js')"));
+  // `shellNavigation.js` is the single import that pulls in the mount table and,
+  // through it, every surface module. Nothing may be fetched before `open` is
+  // known.
+  assert.ok(gate < main.indexOf("import('./app/shellNavigation.js')"), 'and before any surface loads');
+  assert.doesNotMatch(
+    main,
+    /import\('\.\/app\/documentSurfaces\.js'\)/,
+    'the mount table is reached through the shell, not fetched separately in front of it'
+  );
   assert.match(main, /if \(open && route\.kind === 'scene'\) recordSceneVisit/);
+  // A gated route is rendered as `locked`, whatever it was going to be.
+  assert.match(main, /isDocumentSurface\(open \? route : \{ kind: 'locked' \}\)/);
 
-  // The locked branch imports the plain-DOM surface and nothing heavier.
-  const branch = main.slice(gate, main.indexOf("if (route.kind === 'landing')"));
-  assert.match(branch, /import\('\.\/app\/LockedSurface\.js'\)/);
+  // And the locked branch of the mount table imports the plain-DOM surface and
+  // nothing heavier. Measured on the branch, not on the file: the table also
+  // imports the landing page a few lines down, and a check over the whole file
+  // would pass for the wrong reason.
+  const branchStart = surfaces.indexOf('if (locked) {');
+  assert.ok(branchStart > 0, 'the mount table decides `locked` first');
+  const branch = surfaces.slice(branchStart, surfaces.indexOf("} else if (kind === 'landing')"));
+  assert.match(branch, /import\('\.\/LockedSurface\.js'\)/);
   assert.doesNotMatch(branch, /App\.js|loadScene|Viewer/);
+  // Nothing in the whole table reaches the scene app — that is `main.js`'s
+  // other branch, and it is only reached when the route is not a document.
+  assert.doesNotMatch(surfaces, /App\.js|loadScene|from 'three'/);
 });
 
 test('beta release: an already-paying customer keeps their account, whatever the models do', () => {
   // Closing models must never close the door on somebody's own subscription.
   // The account control is mounted on every surface, the locked one included,
   // so a customer can always reach billing, invoices and cancellation.
+  // The mount table hands the same button to every surface it builds, so
+  // "every surface" is one place to check rather than five call sites.
   const main = read('src/main.js');
-  assert.match(main, /createLockedSurface\(\{ ui, route, accountButton: access\.accountButton \}\)/);
-  for (const surface of ['Landing', 'Trust', 'Legal']) {
-    assert.match(main, new RegExp(`create${surface}\\(\\{[\\s\\S]{0,200}accountButton`), surface);
+  const surfaces = read('src/app/documentSurfaces.js');
+  assert.match(main, /accountButton: access\.accountButton/, 'the shell owns the one button');
+  assert.match(surfaces, /createLockedSurface\(\{ ui, route, accountButton \}\)/);
+  for (const surface of ['Landing', 'Trust', 'Legal', 'Explorer']) {
+    assert.match(surfaces, new RegExp(`create${surface}\\(\\{[\\s\\S]{0,240}accountButton`), surface);
   }
   const locked = read('src/app/LockedSurface.js');
   assert.match(locked, /accountButton/);
+  // And it is not rebuilt per surface: a second account button would be a
+  // second account state, and signing in on one page would not show on the next.
+  assert.doesNotMatch(surfaces, /createAccessManager/);
 
   // And the legal and support documents stay reachable without a model.
   for (const route of ['#/terms', '#/privacy', '#/commerce', '#/support']) {
@@ -579,9 +675,24 @@ test('beta release: the catalogue surfaces read the same gate rather than their 
   const landing = read('src/app/Landing.js');
   const locked = read('src/app/LockedSurface.js');
 
-  for (const source of [explorer, landing]) {
-    assert.match(source, /from '\.\.\/catalog\/release\.js'|from '\.\/releaseGate\.js'/);
+  // Three ways a surface may learn what is open, and no fourth. The manifest
+  // counts because it is a projection of the same decision and nothing can be
+  // added to it by hand (`publicManifest.js` says so, and
+  // `tests/public-manifest.test.js` holds it) — the landing page reads that
+  // rather than the gate directly, which is the stricter of the two.
+  const readsTheGate =
+    /from '\.\.\/catalog\/release\.js'|from '\.\/releaseGate\.js'|from '\.\.\/catalog\/publicManifest\.js'/;
+  for (const [name, source] of [['Explorer.js', explorer], ['Landing.js', landing]]) {
+    assert.match(source, readsTheGate, name);
   }
+  // And the header those surfaces now share, which decides whether the
+  // Experimental destination is offered at all. It moved there when the four
+  // hand-rolled headers became one, and a header that guessed would offer a
+  // locked route from every page at once.
+  const header = read('src/components/ShellHeader.js');
+  assert.match(header, /from '\.\.\/app\/releaseGate\.js'/);
+  assert.match(header, /gated: true/, 'the Experimental destination is marked as gated');
+  assert.match(header, /item\.gated \|\| showLab/, 'and is filtered on that mark');
   // The public index is what is open, not what is open plus a roadmap.
   assert.match(explorer, /beta \? RELEASED_SCENES : PUBLIC_SCENES/);
   assert.doesNotMatch(landing, /landing-locked-row|landing-locked-list/);
@@ -764,4 +875,256 @@ test('beta release: the crawlable set is what is open AND what is public, in bot
     openedUp.every((scene) => scene.status !== 'prototype'),
     'and it never contains a Prototype, whatever the channel'
   );
+});
+
+/**
+ * The gap survey, and the thing it must never become.
+ *
+ * `betaPublicationGap()` exists to say that the beta publishes two organs while
+ * thirty-seven finished ones wait on a record nobody wrote. That is a useful
+ * number and a dangerous one: a survey that can answer "this scene would be
+ * open if only it were listed" is one careless caller away from being the
+ * thing that decides publication. So the survey is held to reporting, and the
+ * gate is held to having no way to be talked out of the membership check.
+ */
+test('beta gap: the survey reports distance and never opens anything', () => {
+  const rows = betaPublicationGap();
+  assert.ok(rows.length > 0, 'there are finished anatomy scenes the beta does not open');
+
+  for (const row of rows) {
+    // Nothing on the list appears in the gap.
+    assert.ok(
+      !BETA_ANATOMY_CANDIDATES.includes(row.sceneId),
+      `${row.sceneId}: a published candidate is not a gap`
+    );
+
+    // Every row keeps the membership line, worded exactly as the gate words
+    // it, so the two can never drift into describing different refusals.
+    const fromTheGate = betaPublicationProblems(row.sceneId);
+    assert.ok(fromTheGate.length > 0, `${row.sceneId}: the gate opened a scene the survey calls a gap`);
+    assert.equal(
+      row.problems[0],
+      fromTheGate[0],
+      `${row.sceneId}: the survey and the gate word the membership refusal differently`
+    );
+
+    // A row is never empty: "nothing stands between this and publication" is
+    // not an answer this function is allowed to give.
+    assert.ok(row.problems.length > 0, `${row.sceneId}: the survey reported a scene as clear`);
+  }
+});
+
+test('beta gap: no option talks the gate out of the candidate list', () => {
+  // The survey needed the gate's body without its first line. The way that was
+  // *not* done is an injectable candidate list — `betaPublicationProblems(id,
+  // { candidates: [id] })` returning `[]` would be this module handing out the
+  // one answer it must never hand out.
+  //
+  // **The first version of this test could not fail.** It passed unrecognised
+  // options and asserted the answer was non-empty — but every scene in the gap
+  // is missing its decision record, so the gate refuses it twice over and a
+  // relaxed membership check is invisible behind the second refusal. Proved by
+  // giving the gate an injectable `candidates` list: the test stayed green
+  // while the hazard was present.
+  //
+  // So the scene is first given everything else it would need — a complete
+  // decision, pinned to its real scene revision — and the assertion is that
+  // membership alone still refuses it. Now the only thing holding the answer
+  // up is the line this test is about.
+  const subject = betaPublicationGap().find((row) => row.decisionIsAllThatIsLeft);
+  assert.ok(subject, 'a scene whose only remaining problem is the decision');
+
+  const scene = sceneById(subject.sceneId);
+  const decisions = [
+    {
+      sceneId: subject.sceneId,
+      decidedAt: '2026-09-15',
+      decidedBy: { name: 'a test', role: 'engineering' },
+      record: 'docs/beta-publication/heart-anatomy.md',
+      assetRevisions: {},
+      sceneRevision: sceneRevisionPin(scene),
+      scope: {
+        structures: ['a structure'],
+        views: ['a view'],
+        interactions: ['an interaction'],
+      },
+      evidence: ['tests/beta-release.test.js'],
+      unverified: ['everything; this decision is a test fixture'],
+    },
+  ];
+
+  // The fixture is only worth something if it satisfies the rest of the gate,
+  // so that is checked rather than assumed.
+  assert.deepEqual(
+    publicationDecisionProblems(decisions[0], scene, { fileExists: () => true }),
+    [],
+    'the fixture decision does not satisfy the decision check, so this test proves nothing'
+  );
+
+  for (const attempt of [
+    { candidates: [subject.sceneId] },
+    { BETA_ANATOMY_CANDIDATES: [subject.sceneId] },
+    { candidateList: [subject.sceneId] },
+    { scenes: [scene] },
+  ]) {
+    const problems = betaPublicationProblems(subject.sceneId, {
+      ...attempt,
+      decisions,
+      fileExists: () => true,
+    });
+    assert.deepEqual(
+      problems,
+      [`"${subject.sceneId}" is not one of the scenes this release opens`],
+      `${subject.sceneId} was opened by passing ${JSON.stringify(attempt)}`
+    );
+  }
+});
+
+test('beta gap: what is left is read from the gate, not guessed from a substring', () => {
+  const rows = betaPublicationGap();
+  for (const row of rows) {
+    if (!row.decisionIsAllThatIsLeft) continue;
+    // The claim is specific: the only thing the gate still says about this
+    // scene, once membership is set aside, is that nobody has decided. If some
+    // other failure were being folded into "just paperwork" this would catch
+    // it, because the expected line is generated by the decision check itself.
+    assert.deepEqual(
+      row.remaining,
+      publicationDecisionProblems(null, sceneById(row.sceneId)),
+      `${row.sceneId}: "the decision is all that is left" covers something else as well`
+    );
+  }
+
+  // And the survey is not vacuously optimistic: a row with nothing remaining
+  // must not report the decision as the only thing missing.
+  assert.ok(
+    rows.every((row) => !row.decisionIsAllThatIsLeft || row.remaining.length > 0),
+    'a row with no remaining problems claimed the decision is what is missing'
+  );
+});
+
+test("a decision's scope names exactly what the browser drive is held to", () => {
+  // Three times on 2026-09-15 a publication record was corrected while the
+  // matching `scope.structures` in BETA_PUBLICATION_DECISIONS was left behind,
+  // still asserting structures a browser run had just disproved. The claim
+  // lives in two places, so the two are tied together here.
+  //
+  // **Not to the record's prose.** The first version of this test asked that
+  // every scope entry appear somewhere in the decision's markdown, and it could
+  // not fail: the corrected record *quotes the old names* while explaining that
+  // they were wrong, so the stale scope matched it word for word. Proved by
+  // restoring the stale scope — the test stayed green.
+  //
+  // So it ties to `SCENE_POINTS` instead, the authored tour that
+  // `verify:anatomy` holds the drive to: a named point fails the run if it
+  // names anything else. That makes this the same claim checked in a browser,
+  // rather than a second copy of it in prose. The script opens a browser at
+  // import, so its source is read as text — the same shape
+  // `tests/derived-asset-pipeline.test.js` uses for the repair script.
+  const source = readFileSync('scripts/check-anatomy-interaction.mjs', 'utf8');
+
+  /** The names authored for one scene's tour, or null when it has none. */
+  const tourNames = (sceneId) => {
+    const open = source.indexOf(`'${sceneId}': [`);
+    if (open === -1) return null;
+    const block = source.slice(open, source.indexOf('\n  ],', open));
+    const names = [...block.matchAll(/\[\s*[\d.]+\s*,\s*[\d.]+\s*,\s*'([^']+)'/g)].map((m) => m[1]);
+    return names.length ? names : null;
+  };
+
+  let tied = 0;
+  for (const decision of BETA_PUBLICATION_DECISIONS) {
+    const names = tourNames(decision.sceneId);
+    // A scene with no named tour is exactly the gap F-123 records; it is not
+    // asserted here, because there is nothing machine-checked to assert against.
+    if (!names) continue;
+    tied += 1;
+    assert.deepEqual(
+      [...(decision.scope?.structures ?? [])].sort(),
+      [...names].sort(),
+      `${decision.sceneId}: the publication decision's scope and the tour verify:anatomy holds ` +
+        'the drive to name different structures'
+    );
+  }
+  assert.ok(tied > 0, 'no published scene has a named tour to tie the scope to');
+});
+
+test('beta gap: a supplied catalogue is the one the gate is asked about', () => {
+  // The bug: rows were filtered and labelled from `scenes`, but the gate
+  // resolved the id through the global catalogue. So a scene supplied as a
+  // prototype was labelled `prototype` in the row and judged as the real alpha
+  // scene in the same row — the prototype refusal missing, and "the decision is
+  // all that is left" reported for something that is also a prototype.
+  const real = sceneById(betaPublicationGap()[0].sceneId);
+  const [row] = betaPublicationGap({ scenes: [{ ...real, status: 'prototype' }] });
+
+  assert.equal(row.status, 'prototype', 'the row is labelled from the supplied scene');
+  assert.ok(
+    row.remaining.some((line) => /Prototype/.test(line)),
+    `the supplied prototype status did not reach the gate: ${JSON.stringify(row.remaining)}`
+  );
+  assert.equal(
+    row.decisionIsAllThatIsLeft,
+    false,
+    'a prototype was reported as needing only a decision'
+  );
+
+  // And the injection is a default, not an override: an explicit resolveScene
+  // still decides, which is what the gate's other tests rely on.
+  const [explicit] = betaPublicationGap({
+    scenes: [{ ...real, status: 'prototype' }],
+    resolveScene: () => real,
+  });
+  assert.ok(
+    !explicit.remaining.some((line) => /Prototype/.test(line)),
+    'an explicitly supplied resolveScene was ignored'
+  );
+});
+
+test('a published organ is one the hero can show', () => {
+  // Decided on 2026-09-16: an organ the landing hero cannot draw is not
+  // published, and the beta stays at the four organs that have a hero model.
+  //
+  // The rule already held, but only as a consequence of two tests that are
+  // about other things — the chooser drawing one control per published organ,
+  // and every rotation entry naming an organ with a builder. Between them a
+  // published organ without a builder fails, but neither says why, and a
+  // reader looking for the rule finds it in neither. It cost the knee its
+  // publication (F-128: six points, six distinct structures, no hero model),
+  // so it is worth stating once, where the release is decided.
+  //
+  // This is a *product* rule, not a technical limit. The hero is the surface
+  // most visitors meet first; an organ that cannot appear there is published
+  // into a place nobody arrives at.
+  //
+  // **Reaching the hero takes two things, and neither implies the other.** The
+  // first version of this test asked only for geometry, and review caught that
+  // it would pass for an organ that never appears: the kidney has had a builder
+  // throughout and no `HERO_ORGANS` entry, so publishing it would have left it
+  // off the hero with this rule still green — falling back to the indirect
+  // chooser-count failure this test exists to replace.
+  const shown = new Set(HERO_ROTATION.map((entry) => entry.organ));
+  for (const organId of PUBLIC_MANIFEST.organs) {
+    // 1. Geometry: something for the hero to draw.
+    assert.equal(
+      hasOrganModel(organId),
+      true,
+      `"${organId}" is published and the hero has no model for it — either add one to ` +
+        'ORGAN_HERO_BUILDERS or do not publish the organ'
+    );
+    // 2. Declaration: `heroOrgansForModels` keeps only the candidates listed in
+    //    HERO_ORGANS, so an organ missing from it is silently absent from the
+    //    rotation however good its geometry is.
+    assert.equal(
+      shown.has(organId),
+      true,
+      `"${organId}" is published and the hero never shows it — add an entry to ` +
+        'HERO_ORGANS in src/data/landingHero.js, or do not publish the organ'
+    );
+  }
+
+  // And the other direction is deliberately *not* asserted: a hero model for an
+  // organ the beta does not open is fine — the kidney has one and is held back
+  // by F-126 rather than by anything here.
+  assert.ok(hasOrganModel('kidney'), 'the kidney still has its hero model, unpublished');
 });

@@ -73,6 +73,13 @@ No dimension here is a measurement.
 
 ## 6. Presentation choices
 
+- **The scene opens in Natural** (2026-09-21). It used to open in **Regions**,
+  because that mode is first in the list and the list is ordered by what the
+  scene is for. A reader looking at the landing hero said the heart did not
+  look like an organ, and they were right: colour that carries no anatomical
+  claim is still the first claim a picture makes. Regions is one press away
+  and nothing about it changed. The brain is the exception and still opens
+  colour-coded — 147 parcels cannot be told apart in tissue colour.
 - **The slider fades the bones**, because everything a reader is here for is
   behind one. Nothing is moved to be seen: the cruciates stay inside the notch
   and are reached by making the condyles transparent.
@@ -90,6 +97,53 @@ No dimension here is a measurement.
 - **Screen-left is the patient's right** (`docs/architecture-rules.md` rule 5),
   so in this right knee the medial side is `+x` and the fibula is at `−x`. Every
   side in the builder is derived from one `MEDIAL` constant.
+- **The frame follows the viewpoint.** The camera fits the organ into the part
+  of the window nothing is covering — the parts panel is an overlay over the
+  canvas, not a narrower canvas — and a viewpoint that hides a side or cuts the
+  organ open is framed on what it leaves rather than on the whole model.
+- **The shafts are drawn and are not framed to.** The femur, the tibia and the
+  fibula run out of the scene, and fitting the whole of them pushed the camera
+  back far enough that the structures a reader can click crowded into a single
+  column. They are tagged as context, so the camera measures itself against the
+  joint — condyles, plateaus, patella, menisci, ligaments and the extensor
+  mechanism — and the bones still run off the edges as they should: a reader
+  tells a knee from an elbow partly by which way its bones go. **Nothing is
+  hidden and nothing is shortened**; only the box the camera fits to is
+  narrower. Measured: a click tour that could name three structures, all in one
+  column, now names four across three columns and three rows.
+  This scene is a **tall** subject and is framed as one — it reaches across 8 of
+  9 evenly spaced rows where the published organs reach 4 or 5, and its widest
+  point is 0.16 of the frame against their 0.28–0.32. That is a shape, not a defect;
+  F-134 was closed on it.
+- **A cut draws the face it leaves, where there is one to draw.** For a solid
+  part the cross-section is computed from the triangles the plane crosses and
+  drawn in that part's own colour, so a cut segment reads as tissue with a
+  surface rather than as a shell seen from the inside. For a hollow one — a
+  stomach, a duct, a loop of bowel — the cut opens it instead: the wall here is
+  a surface with no thickness, and facing it would draw a lumen as a lump of
+  tissue. Which a part is, is declared by the scene rather than guessed.
+- **Isolating a structure shows it solid.** "Show me only this" used to leave
+  the part at the opacity it has in place, which is right for the opaque ones
+  and useless for the see-through ones — and a structure you cannot see in
+  place is exactly the one a reader isolates. Nothing else is drawn, so there
+  is nothing left for it to be transparent against.
+- **Taking a structure out of the way is the reader's own way in.** The layer
+  slider, and where this scene has them the cuts and the viewpoints, are its
+  *authored* ways of showing what is inside; hiding is the one the reader
+  chooses — one structure, or a whole branch of the part tree in a single
+  press. It asserts nothing anatomical and moves nothing: a hidden structure is
+  still there, still listed, still findable by name, and **Unhide all** brings
+  every one of them back. While it is off screen it also leaves the picker, so
+  a ray cannot select what the reader cannot see. Hiding the structure that is
+  currently isolated ends the isolation, because "only this one" and "not this
+  one" cannot both be true, and that ending is announced rather than left for a
+  panel to notice. In the other order — isolating something already hidden, by
+  the reader or by the viewpoint — **isolation wins outright**: it is a
+  temporary override that writes nothing down, so clearing it hands back the
+  viewpoint and the hidden set exactly as they were. Resolving the three as an
+  order rather than as one "or" is what keeps a model on screen at all; OR'd,
+  isolating a structure the viewpoint was already hiding hid every structure in
+  the scene.
 
 ## 7. What it must never be used for
 

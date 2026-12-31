@@ -261,7 +261,8 @@ function measureInPage({ tolerance, floor, intent, exemptions, inlineLinks, inte
   function englishOnlyAttributes() {
     if (document.getElementById('ui')?.dataset?.lang !== 'ja') return [];
     // Proper nouns and file formats are the same word in both languages.
-    const SAME_IN_BOTH = /^(PNG|JPEG|JPG|SVG|WebP|GLB|CSV|Medical 3D Lab)$/i;
+    // The product's name is one of them (`src/data/brand.js`).
+    const SAME_IN_BOTH = /^(PNG|JPEG|JPG|SVG|WebP|GLB|CSV|BYOKI MOTION)$/i;
     const found = [];
     const seen = new Set();
     for (const element of document.querySelectorAll('[aria-label], [title], [placeholder]')) {
@@ -451,6 +452,37 @@ function measureInPage({ tolerance, floor, intent, exemptions, inlineLinks, inte
   const covered = [];
   const coveredByTransient = [];
   const scrolledOut = [];
+
+  /**
+   * The product's own chrome, against whatever is painted behind it.
+   *
+   * Narrow on purpose. This is not a contrast audit of the product — the
+   * surfaces carry pre-existing findings that are somebody else's to decide on,
+   * and a check that goes red on them would be switched off within a week.
+   *
+   * What is in this list is the chrome whose ink is written in one file and
+   * whose ground is decided in another, which is a mistake that can only be
+   * made once per context and has now been made three times:
+   *
+   * - `.shell-header` is shared by five surfaces and takes its colours from
+   *   custom properties resolved per route. The locked page kept
+   *   `locked.css`'s dark ground and was given the pale ground's dark ink, so
+   *   the wordmark shipped at 1.44:1 and the nav at 3.26:1.
+   * - `.title-card` was a dark card when `clinical-review.css` was written;
+   *   the anatomy scenes later moved it to a pale ground, and the ink did not
+   *   follow. The one link to a model's medical basis, and the badge saying
+   *   its clinical review is not complete, were both near-white on near-white
+   *   on every published model.
+   * - `.global-scene-nav` is the fixed header over a renderer whose background
+   *   changes with the inspection mode, so its ink is declared locally — which
+   *   is right, and is the arrangement that has to keep being true.
+   *
+   * These three are the ones this change set made shared. Adding a fourth is
+   * cheap; what is not cheap is the thing all three have in common, which is
+   * that every other check on the page passed while they were unreadable.
+   */
+  const CONTRAST_CHROME = ['.shell-header', '.title-card', '.global-scene-nav'];
+  const shellContrast = [];
   // Links are counted apart from the rest. Safari does not move focus to a link
   // on Tab unless full keyboard access is on, so on a WebKit run "no link was
   // ever focused" is a fact about the engine, while "this button was never
@@ -487,6 +519,119 @@ function measureInPage({ tolerance, floor, intent, exemptions, inlineLinks, inte
     else if (smallest + 0.5 < intent) belowIntent.push(size);
   }
 
+  {
+    const channel = (v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+    const luminance = ([r, g, b]) => 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+    /**
+     * A computed background or text colour, as 0–255 channels plus alpha.
+     *
+     * Two serialisations, because a browser uses both. `rgb()` / `rgba()` is
+     * the familiar one. `color(srgb r g b / a)`, with channels as 0–1 floats,
+     * is what Chromium returns for a `color-mix()` — and this product paints
+     * the scene's title card with `color-mix(in srgb, var(--panel-strong) 82%,
+     * transparent)`.
+     *
+     * Reading only the first form did not fail loudly: it returned null, the
+     * card was skipped as if it painted nothing, and the badge on it was
+     * measured against the page two layers further back. That reported the
+     * model's clinical-review caveat at 3.16:1 on one viewport out of eight —
+     * a finding that looks exactly like a real one and is a parser gap.
+     */
+    const rgba = (value) => {
+      const text = String(value);
+      const modern = text.match(/color\(srgb\s+([^)]+)\)/);
+      if (modern) {
+        const [channels, alpha = '1'] = modern[1].split('/');
+        const parts = channels.trim().split(/\s+/).map((one) => Number.parseFloat(one));
+        if (parts.length < 3 || parts.some(Number.isNaN)) return null;
+        return { rgb: parts.slice(0, 3).map((one) => one * 255), alpha: Number.parseFloat(alpha) };
+      }
+      const found = text.match(/rgba?\(([^)]+)\)/);
+      if (!found) return null;
+      const parts = found[1].split(',').map((one) => Number.parseFloat(one));
+      return { rgb: parts.slice(0, 3), alpha: parts[3] === undefined ? 1 : parts[3] };
+    };
+    /**
+     * What is actually behind the text.
+     *
+     * Not "the nearest opaque ancestor", which is what this was: it skipped
+     * every translucent card on the way and measured the text against whatever
+     * was under *them*. On a 3D scene that is the body's grey, and the scene's
+     * title card is `rgba(250, 251, 249, 0.78)` over it — so a label that
+     * measures 5.0:1 against the card it is printed on was reported at 3.31:1
+     * against a colour the reader never sees through it.
+     *
+     * So the translucent layers are composited, innermost last, exactly as the
+     * browser paints them. The walk still ends at the first fully opaque
+     * ancestor, because nothing behind that one contributes.
+     *
+     * What it still cannot see is a `<canvas>`: a WebGL backdrop has no CSS
+     * colour, and chrome that floats over one is measured against the body
+     * beneath it. That is the right approximation here — this product's pale
+     * inspection backdrop and its body grey are close — and it is an
+     * approximation, so a finding on scene chrome is worth confirming in a
+     * screenshot before acting on it.
+     */
+    const behind = (element) => {
+      const layers = [];
+      let base = null;
+      for (let node = element; node && node !== document.documentElement; node = node.parentElement) {
+        const colour = rgba(getComputedStyle(node).backgroundColor);
+        if (!colour || colour.alpha === 0) continue;
+        if (colour.alpha > 0.99) { base = colour.rgb; break; }
+        layers.push(colour);
+      }
+      if (!base) {
+        const root = rgba(getComputedStyle(document.documentElement).backgroundColor);
+        base = root && root.alpha > 0 ? root.rgb : [255, 255, 255];
+      }
+      // Outermost first: `layers` was filled walking *up*, so painting it in
+      // reverse puts the innermost card on top, which is what the eye sees.
+      let ground = base;
+      for (const layer of layers.reverse()) {
+        ground = layer.rgb.map((v, i) => v * layer.alpha + ground[i] * (1 - layer.alpha));
+      }
+      return ground;
+    };
+    const chrome = CONTRAST_CHROME.flatMap((selector) => [...document.querySelectorAll(selector)]);
+    for (const element of chrome.flatMap((root) => [...root.querySelectorAll('span,a,button')])) {
+      const text = [...element.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join('');
+      if (!text) continue;
+      const style = getComputedStyle(element);
+      if (style.display === 'none' || style.visibility === 'hidden') continue;
+      // Inside a collapsed disclosure is not on screen — and Chromium still
+      // gives it a box. Measured: the scene's "情報・設定" details is closed at
+      // 390px, and every span in it returned a 48×14 rect, an `offsetParent`
+      // and a ground of the page behind the card, so six pieces of text
+      // nobody can see were reported at 3.31:1 — while the one real finding
+      // on that viewport had to be picked out from among them.
+      //
+      // `visible()` and the tab walk above both already ask this question.
+      // This loop is the one that did not.
+      if (element.closest('details:not([open])')) continue;
+      const box = element.getBoundingClientRect();
+      if (!box.width || !box.height) continue;
+      const ink = rgba(style.color);
+      if (!ink) continue;
+      const ground = behind(element);
+      const blended = ink.alpha >= 1 ? ink.rgb : ink.rgb.map((v, i) => v * ink.alpha + ground[i] * (1 - ink.alpha));
+      const a = luminance(blended);
+      const b = luminance(ground);
+      const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+      const size = Number.parseFloat(style.fontSize);
+      const large = size >= 24 || (size >= 18.66 && Number.parseInt(style.fontWeight, 10) >= 700);
+      const needed = large ? 3 : 4.5;
+      // The 0.05 slack is rounding, not tolerance: a computed colour can come
+      // back a hair under the value the stylesheet declared.
+      if (ratio + 0.05 < needed) {
+        shellContrast.push(
+          `${describe(element)} "${text.slice(0, 20)}" is ${Math.round(ratio * 100) / 100}:1 ` +
+            `at ${Math.round(size)}px (WCAG 1.4.3 AA needs ${needed}:1)`,
+        );
+      }
+    }
+  }
+
   return {
     overflowPx,
     overflowing,
@@ -499,10 +644,13 @@ function measureInPage({ tolerance, floor, intent, exemptions, inlineLinks, inte
     engineSkipsLinks: linksPresent > 0 && linksReached === 0 && controlsReached > 0,
     covered,
     coveredByTransient,
+    shellContrast,
     scrolledOut,
     interactiveCount: [...document.querySelectorAll(INTERACTIVE)].filter(visible).length,
     scrollHeight: doc.scrollHeight,
     hasCanvas: Boolean(document.querySelector('canvas')),
+    // A lesson makes no renderer (`App.js`), so it has no canvas by design.
+    layout: document.getElementById('ui')?.dataset.layout ?? null,
     englishOnlyAttributes: englishOnlyAttributes(),
   };
 }
@@ -587,7 +735,39 @@ function measurePhoneLayoutInPage({ phoneWidth, target, interactiveSelector, exe
     }
     const rowBox = row.getBoundingClientRect();
     if (row.scrollWidth > row.clientWidth + 1) {
-      problems.push(`the control bar scrolls sideways (${row.scrollWidth}px of content in ${Math.round(rowBox.width)}px)`);
+      // Name where the width went, not only that it ran out. The row is
+      // `overflow-x: auto` with its scrollbar hidden on an anatomy scene, so
+      // what a reader meets is a control that is simply not there — and the
+      // engine that reported this first had the *same* content width as the
+      // one that passed, and a narrower box (F-137). A message carrying only
+      // the two totals sends the next reader to the buttons, which are fine.
+      //
+      // The siblings matter as much as the ancestors, and this is the part a
+      // first draft left out: the box around the row is `width: fit-content`,
+      // so what sets it is whatever else is in it. Walking parents alone
+      // prints the same narrow number four times and names nothing.
+      const of = (node) => {
+        const style = getComputedStyle(node);
+        return (
+          `${describe(node)} ${Math.round(node.getBoundingClientRect().width)}px` +
+          ` (content ${node.scrollWidth}, max-width ${style.maxWidth}, min-width ${style.minWidth},` +
+          ` overflow-x ${style.overflowX}, flex ${style.flex}, padding ${style.paddingLeft}+${style.paddingRight})`
+        );
+      };
+      // Bounded at `#ui`: everything that decides this layout is inside it,
+      // and walking on to `body` only adds the canvas and the loading veil.
+      const chain = [];
+      for (let node = row; node; node = node.parentElement) {
+        chain.push(of(node));
+        if (node.id === 'ui') break;
+        for (const sibling of node.parentElement?.children ?? []) {
+          if (sibling !== node) chain.push(`  beside it: ${of(sibling)}`);
+        }
+      }
+      problems.push(
+        `the control bar scrolls sideways (${row.scrollWidth}px of content in ` +
+          `${Math.round(rowBox.width)}px)\n    ${chain.join('\n    ')}`,
+      );
     }
   }
 
@@ -649,6 +829,359 @@ const resetFocus = (page) =>
     document.body.focus();
     document.body.removeAttribute('tabindex');
   });
+
+/**
+ * Does the interface come back?
+ *
+ * "Hide UI" empties the frame for a screen capture, and the button that did it
+ * is the only thing on screen that says how to undo it — the H shortcut is
+ * written in a code comment, not anywhere a reader can see. So that one button
+ * has to survive the state it creates.
+ *
+ * It did not, and the way it failed is one nothing else here would catch. The
+ * rule that clears the frame exempted `.ui-toggle`, but as a *child* of `#ui`,
+ * and the button lives three levels down in `.top-bar > .rail > .rail-buttons`
+ * — so the exemption matched nothing and the button faded out with the panels
+ * around it. `opacity: 0` keeps an element laid out and hit-testable, which is
+ * why Playwright's own `isVisible()` answers yes on a button no one can see:
+ * the question has to be asked of the boxes above it, not only of the button.
+ *
+ * The frame it leaves has to be clean, too — that is the whole feature. For a
+ * while the answer to both was a fade, and this checked four things about it.
+ * It is three now, because the fade is gone (L-51): the way back is there the
+ * moment the controls go, it is **still** there after seconds of nobody doing
+ * anything, and pressing it brings the controls back. An empty frame belongs
+ * to `is-capture`, which only a script sets.
+ *
+ * The first of those is asked immediately after the click, before this moves
+ * the mouse or the focus, so that a timer put back into `App.js` cannot fire
+ * in the gap and be reported as the hide rule's doing. How long that gap
+ * actually was is measured in the page and carried into the message, because
+ * on a stalled software-GL thread it is not always small (L-34).
+ *
+ * Measured only where the control is offered to begin with, so a viewport that
+ * does not show it is not failed for not showing it.
+ */
+/**
+ * Is this control on screen, in the browser's own terms?
+ *
+ * Source text, not a function, so the same measurement can be handed to
+ * Playwright and installed inside the page (see `look` and `armAtHide`).
+ * Playwright evaluates a string that reads as a function expression, and the
+ * page builds the same one for its own observer.
+ */
+const SEEN_SOURCE = `(node) => {
+  const name = (element) => {
+    if (!element) return 'nothing';
+    const classes = String(element.className ?? '').trim().split(/\\s+/).filter(Boolean);
+    return element.tagName.toLowerCase() + (classes.length ? '.' + classes.join('.') : '');
+  };
+  const box = node.getBoundingClientRect();
+  if (box.width < 1 || box.height < 1) return { seen: false, why: 'it has no box' };
+  // Its own \`visibility\`, not its ancestors': the whole point of the property
+  // is that a descendant may turn it back on, and the computed value here
+  // already accounts for whatever the boxes above it said.
+  const own = getComputedStyle(node);
+  if (own.visibility !== 'visible') return { seen: false, why: 'its visibility is ' + own.visibility };
+  // \`opacity\` is the opposite case. It composites down the tree and no
+  // descendant can undo it, so every box above this one has to be asked.
+  let opacity = 1;
+  for (let element = node; element; element = element.parentElement) {
+    opacity *= Number(getComputedStyle(element).opacity);
+  }
+  if (opacity < 0.1) {
+    return { seen: false, why: 'the boxes above it multiply out to opacity ' + opacity.toFixed(2) };
+  }
+  const at = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+  if (!(at === node || node.contains(at))) {
+    return { seen: false, why: 'a click at its centre would land on ' + name(at) };
+  }
+  return { seen: true };
+}`;
+
+/**
+ * The site menu, opened and measured on every surface.
+ *
+ * Every screen's header ends in the same menu (`src/components/SiteMenu.js`),
+ * and the three ways it failed when it was built were all geometry, which is
+ * why a unit test never saw them: on the landing page at 390 px the panel
+ * opened 30 px off the left edge (the header sits inside the page's margins),
+ * the organ viewport caption painted straight across it (a later sibling with
+ * stacking of its own), and on the 3D header it hung from the button and
+ * covered the organ's layer row beneath it. So: open it, and ask the page.
+ *
+ * - it is inside the viewport,
+ * - it starts below the whole header, not inside it,
+ * - nothing else is painted over it (sampled with `elementFromPoint`),
+ * - focus went into it, and Escape brings focus back to the button.
+ *
+ * @returns {Promise<string[]>} problems, empty when the menu is sound
+ */
+async function checkSiteMenu(page) {
+  const problems = [];
+  const trigger = page.locator('.site-menu-trigger').first();
+  if (!(await trigger.count()) || !(await trigger.isVisible())) {
+    return ['no site menu button in the header'];
+  }
+  await trigger.click();
+  const opened = await page
+    .waitForFunction(() => document.querySelector('.site-menu-panel:not([hidden])'), null, { timeout: 3000 })
+    .then(() => true, () => false);
+  if (!opened) return ['the site menu button did not open the menu'];
+
+  const measured = await page.evaluate(() => {
+    const panel = document.querySelector('.site-menu-panel:not([hidden])');
+    const host = panel.closest('.has-site-menu');
+    const box = panel.getBoundingClientRect();
+    const hostBox = host?.getBoundingClientRect() ?? null;
+    // A grid, not a handful of points, and with every element made hittable
+    // for the length of the probe. The first version sampled four points and
+    // asked `elementFromPoint`, which skips `pointer-events: none` — and the
+    // landing hero's caption and gesture hint, painted straight across the
+    // open menu, are exactly that. A mutation that brought the overlap back
+    // stayed green until both were fixed.
+    //
+    // And with `inert` lifted for the same moment. The open menu makes the rest
+    // of the page inert, and inert content is skipped by hit testing — so the
+    // hero caption (z-index 4, over the panel's 3) was invisible to this probe
+    // even with pointer events forced on. The probe was blind to exactly the
+    // content it exists to find.
+    const probe = document.createElement('style');
+    probe.textContent = '* { pointer-events: auto !important; }';
+    document.head.append(probe);
+    const inert = [...document.querySelectorAll('[inert]')];
+    for (const node of inert) node.inert = false;
+    const step = 24;
+    // Inset by the corner radius: a point in the rounded-off corner is outside
+    // the panel's shape, and the page behind it is not painted *over* it.
+    const inset = Math.max(step / 2, (Number.parseFloat(getComputedStyle(panel).borderTopLeftRadius) || 0) + 2);
+    const covered = new Map();
+    try {
+      for (let y = box.top + inset; y < Math.min(box.bottom - inset, innerHeight); y += step) {
+        for (let x = box.left + inset; x < Math.min(box.right - inset, innerWidth); x += step) {
+          if (x < 0 || y < 0) continue;
+          const hit = document.elementFromPoint(x, y);
+          if (!hit || panel.contains(hit)) continue;
+          const name = `${hit.tagName.toLowerCase()}${hit.className ? `.${String(hit.className).split(' ')[0]}` : ''}`;
+          // Which stacking context put it there, because "a span is over the
+          // menu" is not something anyone can act on.
+          let layer = '';
+          for (let node = hit; node && node !== document.body; node = node.parentElement) {
+            const style = getComputedStyle(node);
+            if (style.zIndex !== 'auto') {
+              layer = ` in ${node.tagName.toLowerCase()}.${String(node.className).split(' ')[0]}` +
+                ` (z-index ${style.zIndex}, ${style.position})`;
+              break;
+            }
+          }
+          if (!covered.has(name)) covered.set(name, `(${Math.round(x)}, ${Math.round(y)}) is ${name}${layer}`);
+        }
+      }
+    } finally {
+      probe.remove();
+      for (const node of inert) node.inert = true;
+    }
+    return {
+      box: { left: box.left, right: box.right, top: box.top, bottom: box.bottom },
+      hostBottom: hostBox?.bottom ?? null,
+      viewport: { width: innerWidth, height: innerHeight },
+      covered: [...covered.values()],
+      focusInside: panel.contains(document.activeElement),
+    };
+  });
+  const { box, viewport } = measured;
+  if (box.left < -1 || box.right > viewport.width + 1 || box.top < -1 || box.bottom > viewport.height + 1) {
+    problems.push(
+      `the site menu is not inside the viewport (${Math.round(box.left)}…${Math.round(box.right)} × ` +
+        `${Math.round(box.top)}…${Math.round(box.bottom)} of ${viewport.width}×${viewport.height})`,
+    );
+  }
+  if (measured.hostBottom !== null && box.top < measured.hostBottom - 1) {
+    problems.push(
+      `the site menu opens over its own header (top ${Math.round(box.top)}, header ends at ${Math.round(measured.hostBottom)})`,
+    );
+  }
+  if (measured.covered.length) {
+    problems.push(`something is painted over the open site menu: ${measured.covered.join('; ')}`);
+  }
+  if (!measured.focusInside) problems.push('opening the site menu did not move focus into it');
+
+  await page.keyboard.press('Escape');
+  // Five seconds, not two: once in a full-matrix run the 768 px scene reported
+  // the menu still open after 2 s, and four targeted runs of the same cell did
+  // not reproduce it — the software-GL render loop can hold the main thread
+  // that long under load. What this asks is whether Escape closes the menu,
+  // not how fast a starved runner delivers the key; if it recurs, the message
+  // below names what held focus and what else was open.
+  const closed = await page
+    .waitForFunction(() => !document.querySelector('.site-menu-panel:not([hidden])'), null, { timeout: 5000 })
+    .then(() => true, () => false);
+  if (!closed) {
+    // Say what had the key instead: another modal (the parts sheet has its own
+    // capture-phase Escape) or focus that had left the menu.
+    const state = await page.evaluate(() => {
+      const active = document.activeElement;
+      const modals = [...document.querySelectorAll('[aria-modal="true"]')]
+        .filter((node) => !node.classList.contains('site-menu-panel') && node.getClientRects().length)
+        .map((node) => node.className || node.tagName.toLowerCase());
+      return { active: active ? `${active.tagName.toLowerCase()}.${String(active.className).split(' ')[0]}` : 'none', modals };
+    });
+    problems.push(
+      `Escape did not close the site menu (focus on ${state.active}` +
+        `${state.modals.length ? `; also open: ${state.modals.join(', ')}` : ''})`,
+    );
+    // Closed by its own button, so the rest of this surface is measured as a
+    // reader would leave it.
+    await page.locator('.site-menu-close').first().click().catch(() => {});
+  }
+  else {
+    const focusBack = await page.evaluate(() => document.activeElement?.classList.contains('site-menu-trigger'));
+    if (!focusBack) problems.push('closing the site menu did not give focus back to its button');
+  }
+  return problems;
+}
+
+async function hideUiRoundTrip(page, { measureStillness = false } = {}) {
+  const toggle = page.locator('#ui [data-control="hideUi"]');
+  if ((await toggle.count()) !== 1) return { control: false };
+
+  /**
+   * Wait for a class on `#ui`, on a timer rather than on frames.
+   *
+   * `waitForFunction` polls on `requestAnimationFrame` by default, and this
+   * runner draws the brain atlas on software GL: on `desktop-1280` — the
+   * largest canvas, and the only viewport this failed on — frames come far
+   * enough apart that a five-second bound is three or four polls. The check
+   * then reported "the interface did not come back" about a page that had
+   * already come back. An interval poll and a bound as generous as the rest of
+   * this file's asks the page, not the renderer.
+   */
+  const hasClass = (name, want, timeout = 15_000) =>
+    page
+      .waitForFunction(
+        ([className, expected]) =>
+          document.getElementById('ui')?.classList.contains(className) === expected,
+        [name, want],
+        { timeout, polling: 250 },
+      )
+      .then(() => true, () => false);
+  const uiHidden = (want) => hasClass('is-hidden', want);
+
+  // What a person would see, in the browser's own terms.
+  //
+  // Kept as source text rather than a function literal because it is needed in
+  // two places that cannot share a closure: called from here, and installed
+  // *inside* the page so the moment the controls are hidden can be measured by
+  // the page itself. One copy, so the two answers cannot drift apart.
+  // Built in the page from the same source the observer below uses. Handing
+  // the string straight to `evaluate` does not work: Playwright evaluates it
+  // as an expression and hands back the function itself, which serialises to
+  // `undefined` — the first draft did that and every look answered nothing.
+  const look = () => toggle.evaluate((node, source) => (0, eval)(source)(node), SEEN_SOURCE);
+
+  /**
+   * Leave the page the way this found it, whatever happened in between.
+   *
+   * Everything after this measures the same page — the Tab walk, the target
+   * sizes, the overflow — so an interface left hidden turns one finding into
+   * a screenful of them. The shortcut first, because it is the product's own
+   * path; but focus is on the button that was just clicked, and a keydown from
+   * a control inside `#ui` is stopped before it reaches the window shortcut
+   * (`installUiShortcutGuard` in `src/app/sceneShellBridge.js`), so focus has
+   * to leave first. The class comes off by hand only if both fail: a check
+   * that cannot restore the page must not also hide the rest of the run.
+   */
+  const restore = async () => {
+    if (await uiHidden(false)) return;
+    await resetFocus(page);
+    await page.keyboard.press('h');
+    if (await uiHidden(false)) return;
+    await page.evaluate(() => document.getElementById('ui')?.classList.remove('is-hidden'));
+  };
+
+  /**
+   * And it is still there when nobody is doing anything.
+   *
+   * This is the one measurement in this file that waits on a duration rather
+   * than on a state, and it is the case L-14 does not cover: the contract is
+   * that **nothing happens** — no timer takes the way back off the screen —
+   * and there is no state to wait for when the correct answer is "unchanged".
+   * The wait is longer than the 2.2 s timer this replaced, so the exact
+   * regression it guards against (a fade put back) fails here.
+   *
+   * Measured on one viewport per run, not all nineteen. That is sampling, and
+   * L-44 says not to sample — but what that lesson is about is a dimension the
+   * behaviour varies over, like the five separate event listeners it was
+   * written for. A timer in `App.js` or a rule in `base.css` does not vary by
+   * viewport width, and nineteen waits would add a minute to every run to
+   * re-measure the same stylesheet.
+   */
+  const STILLNESS_MS = 3200;
+  const stillThere = async () => {
+    await page.waitForTimeout(STILLNESS_MS);
+    return look();
+  };
+
+  const before = await look();
+  if (!before.seen) return { control: true, offered: false, why: before.why };
+
+  /**
+   * Have the page measure the way back for itself, the instant it is hidden.
+   *
+   * Asking from here cannot answer this. The click and the look are separate
+   * round trips, and this runner draws a brain atlas on software GL: measured,
+   * the gap between them reaches **four seconds**, which is long enough for a
+   * timer in `App.js` to fire in between. The check would then see a way back
+   * that was already gone and report the hide rule for it — a true failure
+   * with the wrong cause on it, which is the shape L-29 is about.
+   *
+   * A `MutationObserver` callback runs as a microtask, in the same turn as the
+   * class change that triggered it, so nothing on a timer can have run yet.
+   * `getComputedStyle` inside it flushes style on demand, so the values are
+   * the ones the class just produced — and no `requestAnimationFrame` is
+   * involved, which on this renderer is the difference between a measurement
+   * and a guess (L-35).
+   */
+  await toggle.evaluate((node, source) => {
+    const seen = (0, eval)(source);
+    const ui = document.getElementById('ui');
+    delete window.__hideUiAtHide;
+    const observer = new MutationObserver(() => {
+      if (!ui.classList.contains('is-hidden')) return;
+      observer.disconnect();
+      window.__hideUiAtHide = { at: performance.now(), look: seen(node) };
+    });
+    observer.observe(ui, { attributes: true, attributeFilter: ['class'] });
+  }, SEEN_SOURCE);
+  await toggle.click({ noWaitAfter: true });
+  const hid = await uiHidden(true);
+  // The page's own answer if the observer caught the change; a look from here
+  // only if it did not, with the gap named so nobody reads a stale measurement
+  // as a fresh one.
+  const atHide = await page.evaluate(() => {
+    const record = window.__hideUiAtHide;
+    return record ? { ...record, since: Math.round(performance.now() - record.at) } : null;
+  });
+  const hidden = atHide?.look ?? (await look());
+  const sinceHide = atHide ? 0 : null;
+  await page.mouse.move(4, 4);
+  await resetFocus(page);
+  const settled = hid && hidden.seen && measureStillness ? await stillThere() : null;
+
+  // Bounded, and a refusal is an answer rather than an exception: a button the
+  // reader cannot press is exactly one of the failures this is here to name,
+  // and letting Playwright's 30-second default surface it as `locator.click:
+  // Timeout` buries which of them it was.
+  let back = null;
+  if (hid && hidden.seen) {
+    const pressed = await toggle
+      .click({ noWaitAfter: true, timeout: 15_000 })
+      .then(() => true, () => false);
+    back = pressed ? await uiHidden(false) : 'refused';
+  }
+  await restore();
+  return { control: true, offered: true, hid, hidden, sinceHide, settled, back };
+}
 
 /**
  * Walk the whole focus ring with the Tab key, marking every stop.
@@ -1278,6 +1811,15 @@ const RENDERER_CONSOLE = [
 let engineRendererNote = false;
 const problems = [];
 const notes = [];
+/**
+ * Whether the "it does not go away on its own" wait has been paid once.
+ *
+ * A stylesheet rule and a `setTimeout` in `App.js` do not vary by viewport
+ * width, and the wait is three seconds — see `stillThere` in
+ * `hideUiRoundTrip`, which explains why this is the one duration this file
+ * waits on and why once per run is the right number of times to wait it.
+ */
+let stillnessMeasured = false;
 // Set when an engine turned out not to tab to links at all, so the summary can
 // say which coverage this run did not have rather than implying it did.
 let engineLinkNote = false;
@@ -1295,6 +1837,19 @@ try {
       deviceScaleFactor: 1,
       reducedMotion: 'reduce',
     });
+    // Every scene's first-visit introduction is marked seen before any page
+    // loads: this matrix measures the screen a returning reader works in,
+    // and the introduction is `verify:disease`'s to measure. A state, not a
+    // wait — the first version waited 1.5 s for it to open, and at 1280 px
+    // the renderer took longer, so the introduction opened after the check had
+    // moved on and covered 22 controls (L-156).
+    await context.addInitScript((ids) => {
+      try {
+        for (const id of ids) localStorage.setItem(`m3l:intro-seen:${id}`, '1');
+      } catch {
+        /* storage unavailable: the fallback below closes it */
+      }
+    }, surfaces.filter((surface) => surface.needsRenderer).map((surface) => surface.route.replace(/^#\/?/, '').split('?')[0]));
     const page = await context.newPage();
     const lifecycleTrace = createLifecycleTrace(page, viewport);
     const fullTabWalk = viewport.width === narrowest || viewport.width === widest;
@@ -1365,7 +1920,30 @@ try {
             .catch(() => notes.push(`${where}: the loading veil never cleared`));
         }
         await page.waitForTimeout(surface.needsRenderer ? 800 : 300);
+        // A first-visit introduction makes everything behind it inert until it
+        // is closed (`SceneIntro`). It is marked seen above; one that opens
+        // anyway is a problem with that marking, closed the way a reader
+        // closes it so the rest of the surface is still measured.
+        if (surface.needsRenderer && (await page.locator('.scene-intro:not([hidden])').count())) {
+          problems.push(`${where}: the first-visit introduction opened although it was marked seen`);
+          await page.locator('.scene-intro-skip').first().click({ timeout: 5_000 }).catch(() => {});
+        }
         await lifecycleTrace?.snapshot('surface-ready-for-measurement');
+
+        // A route that declares a correction has to have made it, in the
+        // address bar, by the time anything is measured. A redirect that
+        // renders the right page under the wrong hash is the state that leaves
+        // the shell's own Home link looking inert, and it is invisible in a
+        // screenshot.
+        if (surface.redirectsTo) {
+          const landed = await page.evaluate(() => location.hash);
+          if (landed !== surface.redirectsTo) {
+            problems.push(
+              `${where}: ${surface.route} was expected to correct to ` +
+                `"${surface.redirectsTo}" and the address bar says "${landed}"`,
+            );
+          }
+        }
 
         if (lifecycleTrace && diagnosticsWaitDetail && surface.id === 'explorer') {
           await page.waitForFunction(() => {
@@ -1389,6 +1967,57 @@ try {
         });
 
         const kind = surface.needsRenderer ? 'scene' : 'reading';
+
+        // Before anything else opens a panel: the frame has to be the one a
+        // reader arrives at, and this check leaves it exactly as it found it.
+        if (surface.needsRenderer) {
+          const hideUi = await hideUiRoundTrip(page, { measureStillness: !stillnessMeasured });
+          if (hideUi.settled) stillnessMeasured = true;
+          if (!hideUi.control) {
+            // An engine with no WebGL2 gets the renderer fallback, which has no
+            // scene chrome to hide. That is the runner talking, and the rest of
+            // this file is careful to record it as a note rather than a defect.
+            const missing = `${where}: a scene surface with no "hide controls" control`;
+            // A lesson (`layout: 'lesson'`) draws no 3D for the controls to
+            // stand over: its figure sits between the question and the
+            // buttons, and the note on what the experiment is must stay on
+            // screen for a reader who only presses buttons (owner's review,
+            // 2026-10-01). Hiding it is not something the lesson offers.
+            const layout = await page.evaluate(() => document.getElementById('ui')?.dataset.layout ?? null);
+            if (rendererDown()) notes.push(`${missing} — the renderer did not start on this engine`);
+            else if (layout === 'lesson') notes.push(`${missing} — a lesson: nothing stands over its figure, and its caveat stays on screen`);
+            else problems.push(missing);
+          } else if (!hideUi.offered) {
+            notes.push(`${where}: the "hide controls" control is not offered here — ${hideUi.why}`);
+          } else if (!hideUi.hid) {
+            problems.push(`${where}: pressing "hide controls" did not hide the controls`);
+          } else if (!hideUi.hidden?.seen) {
+            // The gap is in the message on purpose. A few milliseconds means
+            // the hide rule itself took the way back; hundreds mean something
+            // on a timer could have, and the next reader should not have to
+            // guess which (L-34).
+            problems.push(
+              `${where}: hiding the controls hid the only control that brings them back — ` +
+                `${hideUi.hidden?.why}` +
+                (hideUi.sinceHide === 0
+                  ? ' (measured by the page in the same turn the controls went)'
+                  : ' (measured from here, after the fact — a timer could have done this)'),
+            );
+          } else if (hideUi.settled && !hideUi.settled.seen) {
+            // The way back is not on a timer. It was once, and a reader
+            // reported the interface as unrecoverable because of it: a control
+            // that goes away on its own reads as one that is gone, and nothing
+            // on screen says that moving the mouse brings it back.
+            problems.push(
+              `${where}: the way back left the screen on its own after a few seconds of stillness — ` +
+                `${hideUi.settled.why}`,
+            );
+          } else if (hideUi.back === 'refused') {
+            problems.push(`${where}: the way back could not be pressed while the controls were hidden`);
+          } else if (hideUi.back === false) {
+            problems.push(`${where}: the controls did not come back when the way back was pressed`);
+          }
+        }
 
         // The inspection surface ships closed, so nothing inside it was ever
         // measured: its controls were untappable on a phone for a whole
@@ -1462,7 +2091,13 @@ try {
                 problems.push(`${where}: activating the skip link navigated away`);
               }
               const stillHere = await page.evaluate(() => location.hash);
-              if (surface.route !== '#/' && stillHere !== surface.route) {
+              // A surface that declares a redirect is expected to have moved
+              // before this runs: the correction happens at boot, long before
+              // the skip link. Compared against the declared destination
+              // rather than exempted, so a redirect landing somewhere other
+              // than where it says it lands is still a failure.
+              const expected = surface.redirectsTo ?? surface.route;
+              if (expected !== '#/' && stillHere !== expected) {
                 problems.push(
                   `${where}: the route became "${stillHere}" when the skip link was used`,
                 );
@@ -1527,6 +2162,12 @@ try {
               `\n    ${measured.covered.slice(0, 6).join('\n    ')}`,
           );
         }
+        if (measured.shellContrast?.length) {
+          problems.push(
+            `${where}: ${measured.shellContrast.length} piece(s) of chrome text below WCAG 1.4.3 AA` +
+              `\n    ${measured.shellContrast.slice(0, 6).join('\n    ')}`,
+          );
+        }
         if (measured.coveredByTransient.length) {
           // Not a failure, and not silent either: a one-time notice over part
           // of a page is ordinary, but how much of it it covers is worth being
@@ -1583,7 +2224,11 @@ try {
           });
         }
 
-        if (surface.needsRenderer && !measured.hasCanvas) {
+        // Last of the interactions, because it moves focus and opens a modal:
+        // everything above has already measured the page as a reader finds it.
+        for (const problem of await checkSiteMenu(page)) problems.push(`${where}: ${problem}`);
+
+        if (surface.needsRenderer && !measured.hasCanvas && measured.layout !== 'lesson') {
           // Not a failure: a headless browser may have no GPU, and the product
           // is designed to stay usable without one. It is recorded, because a
           // scene check that silently measured the fallback every time would

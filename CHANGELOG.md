@@ -14,6 +14,150 @@ Not yet tagged. Gate 0 and most of Gate 1 are complete; the remaining blockers
 are branch protection on `main`, and the parts of device testing that need a
 person: Safari, Firefox, touch and a screen reader.
 
+### Patient explanation and medical education, as two ways into one model
+
+- **Two purposes, named as uses.** A model that has a reviewed patient
+  explanation can be opened for 患者説明 (patient explanation) or 医学教育
+  (medical education). It is the same model and the same solved state; what
+  changes is the wording, the guide, what is shown first and which controls are
+  offered. The header says which purpose you are in — 「患者説明 › the question」
+  or 「医学教育 › system › organ › model」 — and switches between them without
+  reloading the model or moving your view. The purpose is in the address, so a
+  shared link, a reload and Back agree.
+- **Found by the question.** 患者説明 has its own list, `#/patient`, of the
+  questions each explanation answers. It lists only explanations that are
+  published and clinically reviewed; in this release there are none, so it says
+  so and no screen offers a way to it.
+- **Nothing from education leaks into an explanation.** Conditions changed in
+  medical education go back to where the model starts when you switch to
+  patient explanation, and a notice says that they did.
+- **Guides beside the model, not over it.** The teaching guide used to grow the
+  controls up over the heart it was asking about; on a desktop it now sits
+  beside the model.
+- **Cardiac output's two cards are named for what they do**: 「実際に操作する」
+  changes the model and its results, 「アニメーションと表示」 only changes how
+  it is shown.
+- The disease-model list shows a model's maturity and review state under the
+  model rather than above its name.
+
+### One header on every screen, and the models by organ, then layer
+
+- **The same header everywhere.** The front page, the publication record, the
+  legal pages and every 3D model now share one structure: the Medical 3D Lab
+  mark (the way home), the navigation that screen needs, language and sign-in,
+  and a menu (☰) at the end. The 3D models used to wear a different mark and
+  put the language switch and feedback under the parts list.
+- **Organs first, then layers.** Inside a model the row is the organs that are
+  open — brain, heart, lungs, liver — and, for an organ with more than one
+  model, a second row naming its layers: the heart's anatomy, and cardiac
+  output under disease models — the same word as the page's own breadcrumb. It used to mix organ names with a full model title
+  in one row, and on a phone the lungs and the liver fell off its end.
+- **One icon.** The product has an icon now — a cube — in the browser tab and
+  as the way home on a 3D model, where the header used to read
+  `← M/3 Medical 3D Lab | ホーム`. Signed out, the account button says
+  ログイン; signed in, it shows your initial.
+- **The publication ledger is no longer a destination.** 「公開とレビュー」 — the
+  status and review state of every model — was the product's own working
+  record and has left the header, the menu and the top page. Each model's own
+  sources and limits are still linked from that model.
+- **The menu holds the rest, in layers.** Models (organ, then layer) where the
+  row does not already show them; language and account
+  when the screen is too narrow to show them in the row; feedback, the terms,
+  privacy and support — which a 3D model had no route to at all.
+
+### A disease sequence can now be taken away as a video file
+
+- **The 15-second sequence saves as a video.** On every scene that has one —
+  COPD, asthma, heart failure, portal hypertension, hepatorenal syndrome and
+  higher cortical function — the sequence's controls now carry a download. The
+  file is made in the browser from the frames your own machine drew; nothing is
+  uploaded, and there is no audio.
+- **The captions are in the picture, not over it.** The recording composites
+  the model and the sequence's own captions and figures, and adds a footer to
+  every frame naming the model and the sentence that bounds it — the same
+  disclaimer the console shows. A video of a disease model with its caveats
+  left behind is the one thing this product will not hand out.
+- **It asks first, every time.** The terms are assembled from the model's own
+  record: what it is, what it may not be used for, that the burnt-in caption
+  stays in view, and any credit the geometry's licence asks for — which is why
+  the brain's sequence asks for one thing more than the lung's, without anybody
+  writing it a screen. Nothing is
+  stored and nothing is remembered — a second file from a second model is a
+  second agreement, because the two models forbid different things.
+- **Anatomy is not affected.** An atlas makes no mechanism claim and has no
+  motion to export, so the published models offer no download at all.
+- **Leaving the sequence now actually leaves it.** Its caption layer and its
+  control row were added on the first entry and never removed, so exiting left
+  the last frame's numbers, a caption and a row of controls drawn over the
+  interactive scene. Both come off the page with the sequence.
+- **The sequence's four frame shapes each export as themselves.** A 16:9 file
+  used to carry the 9:16 layout — bigger figures, in different places, than the
+  ones on screen.
+- **The sequence's controls go quiet while it records.** Changing the frame
+  shape part-way through stretched the rest of the take into the old one and
+  named the file after a shape it was not.
+- **The file is the size the frame shape says it is** — 1080×1920 for 9:16 and
+  so on, rather than whatever size the browser window gave the canvas. A
+  machine that cannot draw that fast records at its own size instead: measured,
+  asking a software renderer for 1080×1920 took the sequence to 2.4 frames a
+  second, and a smaller file that moves is worth more than a larger one that
+  does not.
+- **The sequence's controls are 44px on a phone**, like every other control in
+  the product. They were 25 — nothing had ever measured that surface.
+- **Nothing is downloaded for the export until somebody asks for one.** Every
+  visit was paying 3.5 kB for a recorder, a frame painter and a consent screen
+  that the published models cannot use.
+
+### Higher cortical function, as the route a lesion cut
+
+- **A new model and scene: `higher-brain-function`.** A right-handed brain, and
+  every clinical task — understanding, repeating, speaking, naming, reading,
+  writing, using a tool with either hand, attending to either side of space,
+  laying down a memory — declared as the named structures it passes through. A
+  lesion damages structures and connections; which tasks survive, where the
+  signal stops and what the pattern is called are all **solved** from those
+  routes. No syndrome is stored anywhere: cut the arcuate fasciculus and
+  repetition fails while comprehension and fluency do not, because repetition is
+  the one task whose route uses it.
+- **Handedness is an input, and only the right-handed case is answered.** The
+  model refuses any other value rather than mirroring the brain, because left
+  handedness is not the mirror image of right: most left-handers are also
+  left-dominant for language. Spatial attention is deliberately not filed with
+  language, which is why one parietal lobe is not the mirror of the other.
+- **The atlas's tract meshes are on screen for the first time.** The brain file
+  has carried fifty-four of them — the arcuate fasciculus among them — and no
+  scene had ever drawn one. A disconnection now lights the bundle it cuts.
+- **Executive function is in it, as the frontal–subcortical circuits.** Three
+  closed loops — dorsolateral, orbitofrontal, medial — each running cortex →
+  striatum → pallidum → thalamus → back to the same cortex. Cut one anywhere and
+  the behaviour goes: a caudate infarct reads as a frontal syndrome, and a
+  capsular lesion takes all three while the frontal cortex is untouched.
+- **Touch a structure in an anatomy scene and it says what that structure is
+  for**: which tasks run through it, and what is lost if it alone is destroyed —
+  solved from the same model, not a list kept beside it. One hippocampus carries
+  memory and takes none of it away when it goes, and the panel says both. It
+  appears only where the function model itself is released, so the published
+  atlas is unchanged until that model has been reviewed.
+- **It plays.** A run of the examination repeats on screen — the task is asked
+  at the end it enters by, carried along its route, and either answered or not —
+  and there is a fifteen-second sequence built on it: a word asked twice, either
+  side of one cut bundle. It arrives, it is understood, and it stops on the way
+  out, while comprehension and fluency do not move. The order is the claim; the
+  seconds are a rhythm, and the sequence says so on screen. The cut arcuate
+  fasciculus is drawn in front of the cortex, because a bundle under the surface
+  is a cut nobody can see.
+- Review fixes, each with the guard that was missing: the reading is reached
+  through the scene's own loader, so a production build no longer carries a
+  withheld model inside the application chunk; the cut corpus callosum and
+  fornix are drawn where they can be seen, as the arcuate already was; the
+  travelling signal goes dark where it stops rather than for the whole journey;
+  and the closing frame of the sequence no longer prints its emphasis marks.
+- **Not a lesion localiser**, and it says so on the screen: one normal specimen,
+  whole named structures, no imaging, no course over time, and no statement
+  about anybody. Medical review is not yet recorded.
+- A read-out row whose value is a phrase now wraps instead of widening the
+  panel, which is what had pushed it off the side of a phone.
+
 ### Every vessel in the product was drawn inside out
 
 - **Tubes were wound the wrong way, and had no ends.** All 42 of them, plus the

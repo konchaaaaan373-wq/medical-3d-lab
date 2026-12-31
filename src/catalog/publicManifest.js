@@ -22,8 +22,10 @@
  *
  * Pure data derived from pure data: no DOM, no `three`, no filesystem.
  */
-import { EXPLORER_ROUTE, SCENES, sceneRoute } from './index.js';
+import { MODELS_ROUTE, SCENES, sceneRoute } from './index.js';
 import { modelCardForScene } from './clinicalReview.js';
+import { MECHANISM_LEVEL, modelProfileForScene } from './modelProfiles.js';
+import { PATHOLOGY_CATEGORY } from './pathologyModels.js';
 import { RELEASE_CHANNEL, RELEASED_SCENES } from './release.js';
 import { organById } from './taxonomy.js';
 
@@ -64,16 +66,66 @@ function revisionOf(models) {
 }
 
 /**
+ * The product's layers, as a reader sees them in navigation.
+ *
+ * CLAUDE.md defines the product as two layers — anatomy, and what sits on it —
+ * and the beta publishes a mechanism scene beside the anatomy of the same
+ * organ. A header that listed `脳 / 触れて学ぶ心臓の解剖 / 心拍出量 / 肺 / 肝臓`
+ * in one row put organs and models on the same level, because nothing told it
+ * which was which. This does: organ first, then the layer within it.
+ *
+ * `mechanism` and `pathology` are separate on purpose. A scene that explains
+ * how a normal organ works (cardiac output) is not a disease model, and calling
+ * it 病態 would be the navigation making a claim the model profile does not.
+ */
+export const MODEL_LAYERS = Object.freeze({
+  anatomy: Object.freeze({ id: 'anatomy', en: 'Anatomy', ja: '解剖' }),
+  // Named by `PATHOLOGY_CATEGORY` — the category #160 put on the same scenes,
+  // by the same rule (a mechanism level above `none`). This said 機序 and the
+  // breadcrumb under it said 病態モデル, so one model had two names on one
+  // screen. One word, owned in `pathologyModels.js`; whether it is the right
+  // word for cardiac output is F-217.
+  mechanism: Object.freeze({ id: 'mechanism', en: PATHOLOGY_CATEGORY.en, ja: PATHOLOGY_CATEGORY.ja }),
+  pathology: Object.freeze({ id: 'pathology', en: 'Disease', ja: '病態' }),
+});
+
+/**
+ * Which layer a scene belongs to, read from what it claims.
+ *
+ * A disease scene is pathology. Otherwise the model profile's mechanism level
+ * decides: `none` is the anatomy claim, and anything above it explains a
+ * mechanism. A scene with no profile falls to anatomy — the lowest claim, which
+ * is the direction the provenance contract says an unclear case goes. The
+ * release gate refuses to open such a scene anyway.
+ *
+ * @param {object} scene
+ * @returns {'anatomy'|'mechanism'|'pathology'}
+ */
+export function layerOfScene(scene) {
+  if (scene?.disease) return 'pathology';
+  const level = modelProfileForScene(scene)?.mechanismLevel;
+  return !level || level === MECHANISM_LEVEL.NONE ? 'anatomy' : 'mechanism';
+}
+
+/**
  * @typedef {object} PublicModel
  * @property {string} sceneId       catalogue id, stable, appears in the URL
  * @property {string} organId       the organ it is filed under
+ * @property {string} organLabel    the organ's English name, from the taxonomy
  * @property {string} organLabelJa  the organ's Japanese name, from the taxonomy
  * @property {string} titleJa       the model's Japanese name
  * @property {string} titleEn       the model's English name
+ * @property {'anatomy'|'mechanism'|'pathology'} layer  which product layer it
+ *   belongs to — see `MODEL_LAYERS`
  * @property {string} route         where a link must actually go: `#/<slug>`
  * @property {string|null} posterPath  build-relative link-preview image
  * @property {'link-preview-card'} posterKind  what that image actually is
- * @property {string} modelInfoRoute   in-app route for sources and review state
+ * @property {string} modelInfoRoute   in-app route for **this model's** sources
+ *   and review state. It carries `?model=<slug>`, which opens that model's own
+ *   record rather than the top of a page with seventy on it. It used to be the
+ *   bare route for every model, which is how a link labelled "model
+ *   information", followed from a model, arrived somewhere that said nothing
+ *   about it.
  * @property {string|null} modelCard   repository-relative model card, if one exists
  */
 
@@ -83,13 +135,19 @@ const rowFor = (scene) => {
   return Object.freeze({
     sceneId: scene.id,
     organId: scene.organ,
+    // Both languages, because every surface that shows one shows the other:
+    // the row carried only the Japanese name, so a bilingual control built
+    // from the manifest rendered an empty English span and the page silently
+    // lost half its labels at the `lang-en` breakpoint.
+    organLabel: organ?.label ?? scene.organ,
     organLabelJa: organ?.labelJa ?? scene.organ,
     titleJa: scene.titleJa,
     titleEn: scene.titleEn,
+    layer: layerOfScene(scene),
     route: sceneRoute(scene),
     posterPath: posterPathFor(scene),
     posterKind: 'link-preview-card',
-    modelInfoRoute: MODEL_INFO_ROUTE,
+    modelInfoRoute: `${MODEL_INFO_ROUTE}?model=${scene.slug}`,
     modelCard: modelCardForScene(scene) ?? scene.modelCard ?? null,
   });
 };
@@ -119,12 +177,13 @@ export const PUBLIC_MANIFEST = Object.freeze({
 /**
  * Where "show me a model that is open" has to go, and what to call it.
  *
- * The Explorer is the natural answer and is the wrong one while the release
- * opens a single model: a list of one is a page whose only job is to be passed
- * through, and a visitor who has just been told "not this one, but something
- * is" should arrive at the something. So one open model links straight to it,
- * named by its organ; two or more and the choice is real, so it goes to the
- * Explorer.
+ * The model index (`#/models`) is the natural answer and is the wrong one while
+ * the release opens a single model: a list of one is a page whose only job is
+ * to be passed through, and a visitor who has just been told "not this one, but
+ * something is" should arrive at the something. So one open model links
+ * straight to it, named by its organ; two or more and the choice is real, so it
+ * goes to the index. Not to `#/organs`: since the BYOKI MOTION rebrand that is
+ * the anatomy shelf, and it does not list the disease models that are open.
  *
  * Derived, never written down. The day `heart-anatomy` opens, this becomes the
  * Explorer on its own and no surface is edited — which is the point, because
@@ -138,7 +197,7 @@ export const PUBLIC_MANIFEST = Object.freeze({
 export function openModelDestination(manifest = PUBLIC_MANIFEST) {
   const [only] = manifest.models;
   if (manifest.count !== 1 || !only) {
-    return { route: EXPLORER_ROUTE, en: 'See the models that are open', ja: '公開中のモデルを見る' };
+    return { route: MODELS_ROUTE, en: 'See the models that are open', ja: '公開中のモデルを見る' };
   }
   const organ = organById(only.organId);
   return {

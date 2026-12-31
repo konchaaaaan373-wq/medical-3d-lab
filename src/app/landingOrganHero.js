@@ -1,3 +1,4 @@
+import { MODEL_INFO_ROUTE } from '../catalog/publicManifest.js';
 import { organById, sceneById, sceneRoute } from '../catalog/index.js';
 import { HERO_ROTATION, featuredHeroOrgan } from '../data/landingHero.js';
 import { el } from '../utils/dom.js';
@@ -63,6 +64,19 @@ export function createLandingOrganHero({
       ? 'landing-demo-link landing-cta'
       : 'landing-button primary landing-cta landing-model-action',
     href: '#/',
+  });
+  /**
+   * The record for the organ the hero is *currently* showing.
+   *
+   * It follows the selection for the same reason `openLink` does. The landing
+   * page used to sit a fixed "model information" link beside a hero the reader
+   * could change: select the heart, press it, and arrive at the brain's record
+   * — or, before the manifest carried the model, at the top of a page listing
+   * seventy of them. A link beside a model has to be about that model.
+   */
+  const infoLink = el('a', {
+    class: 'landing-demo-info landing-model-info-link',
+    href: MODEL_INFO_ROUTE,
   });
 
   /**
@@ -171,9 +185,9 @@ export function createLandingOrganHero({
   }, [
     el('p', { class: 'landing-sr-only', id: 'landing-demo-viewport-instructions' }, dual(
       'Use arrow keys to rotate, plus and minus to zoom, and Home to reset the view. '
-        + 'Press Enter to name the structure at the centre of the view, and Escape to clear it.',
+        + 'Press Enter to name the structure nearest the centre of the view, and Escape to clear it.',
       '矢印キーで回転、+／−で拡大縮小、Homeで初期視点に戻します。'
-        + 'Enterキーで画面中央の部位の名称を表示し、Escapeキーで解除します。'
+        + 'Enterキーで画面中央にいちばん近い部位の名称を表示し、Escapeキーで解除します。'
     )),
   ]);
 
@@ -225,13 +239,17 @@ export function createLandingOrganHero({
   let announced = '';
 
   const STRUCTURE_HINT = Object.freeze({
+    // Not "a coloured structure": organs other than the brain now open in
+    // tissue colour, so there is nothing colour-coded to aim at and the
+    // instruction would be describing a different screen than the one in front
+    // of the reader. What they do is the same either way — press a part.
     coarse: Object.freeze([
-      'Tap a coloured structure to see its anatomical name.',
-      '色分けされた部位をタップすると、解剖学的な名称が表示されます。',
+      'Tap a structure to see its anatomical name.',
+      '部位をタップすると、解剖学的な名称が表示されます。',
     ]),
     fine: Object.freeze([
-      'Click a coloured structure to see its anatomical name.',
-      '色分けされた部位をクリックすると、解剖学的な名称が表示されます。',
+      'Click a structure to see its anatomical name.',
+      '部位をクリックすると、解剖学的な名称が表示されます。',
     ]),
   });
 
@@ -493,6 +511,16 @@ export function createLandingOrganHero({
       `${nameJa}を見る`
     ));
 
+    const infoSlug = scene?.slug ?? selected.sceneId ?? null;
+    infoLink.setAttribute(
+      'href',
+      infoSlug ? `${MODEL_INFO_ROUTE}?model=${infoSlug}` : MODEL_INFO_ROUTE
+    );
+    infoLink.replaceChildren(...dual(
+      `How the ${nameEn.toLowerCase()} model was made`,
+      `${nameJa}モデルの根拠と限界`
+    ));
+
     for (const [organId, button] of buttons) {
       const isSelected = organId === selected.organ;
       button.setAttribute('aria-pressed', String(isSelected));
@@ -605,6 +633,7 @@ export function createLandingOrganHero({
       return selected.organ;
     },
     actionElement: openLink,
+    infoElement: infoLink,
     setOrgan: select,
     mount,
     destroy() {

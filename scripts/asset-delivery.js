@@ -110,6 +110,23 @@ export const SITE_SURFACE_PATHS = Object.freeze([
     reason: 'Deploy header configuration for the static host. Checked by tests/security-headers.test.js.',
   }),
   Object.freeze({
+    path: 'favicon.svg',
+    reason:
+      'The product icon, drawn by us. Byte-for-byte the markup in src/components/brandIcon.js, which ' +
+      'tests/brand-icon.test.js holds, so the tab and the header cannot drift apart.',
+  }),
+  Object.freeze({
+    path: 'apple-touch-icon.png',
+    reason: 'The same icon rendered at 180 px on its own ground, for home screens that do not take SVG.',
+  }),
+  Object.freeze({
+    path: 'posters/',
+    reason:
+      'Model-card pictures: screenshots of our own built models, taken by scripts/capture-model-posters.mjs ' +
+      '(`npm run posters`). Named in src/data/modelShowcase.js; tests/model-showcase.test.js fails when one it ' +
+      'names is missing. No third-party content — the render is of assets already recorded in the manifest.',
+  }),
+  Object.freeze({
     path: '.gitkeep',
     reason:
       'Keeps public/ in git when it would otherwise be empty. Zero bytes, and it ships — which is how this ' +
@@ -165,6 +182,19 @@ export function assetDeliveryProblems({
     // renames its notice does not silently start shipping an unaccounted file.
     const notice = deliveryPathOf(asset.license?.decisionRecord);
     if (notice) accounted.set(notice, asset);
+
+    // So does a notice that discharges an obligation. The brain names the same
+    // file in both places, so for a while `decisionRecord` alone looked like
+    // the whole rule — but the two answer different questions. The decision
+    // record says why redistribution was judged allowed, and may well be a
+    // document that never ships; `satisfiedBy` is the thing a reader has to be
+    // *given*, and an obligation discharged by a file in `public/` is
+    // accounted for by exactly that file. The heart records the decision under
+    // docs/ and serves its attribution, which is the shape this missed.
+    for (const obligation of Array.isArray(asset.license?.obligations) ? asset.license.obligations : []) {
+      const served = deliveryPathOf(obligation?.satisfiedBy);
+      if (served) accounted.set(served, asset);
+    }
 
     const present = shipped.has(delivery);
     if (required.has(asset.assetId) && !present) {

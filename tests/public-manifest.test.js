@@ -14,7 +14,7 @@ import {
 } from '../src/catalog/publicManifest.js';
 import { RELEASED_SCENES, isSceneReleased } from '../src/catalog/release.js';
 import { SCENES, sceneById } from '../src/catalog/index.js';
-import { resolveRoute } from '../src/app/router.js';
+import { resolveRoute, trustFocusOf } from '../src/app/router.js';
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const fileExists = (path) => existsSync(new URL(`../${path}`, import.meta.url));
@@ -41,9 +41,11 @@ test('public manifest: the row shape is the contract, and it is fixed', () => {
   assert.ok(PUBLIC_MODELS.length > 0, 'a manifest with no models means the product is closed');
   for (const model of PUBLIC_MODELS) {
     assert.deepEqual(Object.keys(model).sort(), [
+      'layer',
       'modelCard',
       'modelInfoRoute',
       'organId',
+      'organLabel',
       'organLabelJa',
       'posterKind',
       'posterPath',
@@ -52,11 +54,28 @@ test('public manifest: the row shape is the contract, and it is fixed', () => {
       'titleEn',
       'titleJa',
     ]);
-    for (const key of ['sceneId', 'organId', 'organLabelJa', 'titleJa', 'titleEn', 'route']) {
+    // `organLabel` is in this list, not only in the key set above. A bilingual
+    // control reads both names and renders an empty span for a missing one —
+    // which is how the scene header's model strip shipped with no English
+    // labels at all while every structural check stayed green.
+    for (const key of [
+      'sceneId',
+      'organId',
+      'organLabel',
+      'organLabelJa',
+      'titleJa',
+      'titleEn',
+      'route',
+    ]) {
       assert.equal(typeof model[key], 'string', `${model.sceneId}.${key}`);
       assert.ok(model[key].trim(), `${model.sceneId}.${key} is empty`);
     }
-    assert.equal(model.modelInfoRoute, MODEL_INFO_ROUTE);
+    // The record route names its own model. It was the bare `MODEL_INFO_ROUTE`
+    // for every row, which is how a link labelled "model information",
+    // followed from one model, arrived at the top of a page listing seventy.
+    assert.equal(model.modelInfoRoute, `${MODEL_INFO_ROUTE}?model=${model.sceneId}`);
+    assert.equal(trustFocusOf(model.modelInfoRoute), model.sceneId, 'and the router reads it back');
+    assert.equal(resolveRoute(model.modelInfoRoute).kind, 'trust', 'and it is still the trust route');
     assert.equal(model.posterKind, 'link-preview-card');
     assert.match(model.route, /^#\/[a-z0-9-]+$/);
     assert.ok(model.modelCard === null || model.modelCard.startsWith('docs/'));
@@ -89,10 +108,21 @@ test('public manifest: it publishes what is open and cannot publish anything els
 
   // No "ready: false" row, no placeholder for work in progress. An organ with
   // nothing finished is absent, and `organIsPublished` is the honest test for
-  // "may I offer this organ" — the question the landing hero asks.
-  assert.equal(organIsPublished('heart'), false);
-  assert.deepEqual(publicModelsForOrgan('heart'), []);
+  // "may I offer this organ" — the question the landing hero asks. The heart
+  // was the absent case until 2026-09-15; it is present now because a model
+  // was finished, and the rule that produced both answers is the same one.
   assert.equal(organIsPublished('brain'), true);
+  assert.equal(organIsPublished('heart'), true);
+  // Two since 2026-09-22 — the atlas and one mechanism scene. `organIsPublished`
+  // answers about the organ; this answers about its models, and the two are
+  // different questions as soon as an organ has more than one.
+  assert.deepEqual(
+    publicModelsForOrgan('heart').map((model) => model.sceneId),
+    ['heart-anatomy', 'cardiac-output']
+  );
+  // An organ with nothing published is still absent, and still answers no.
+  assert.equal(organIsPublished('lung'), false);
+  assert.deepEqual(publicModelsForOrgan('lung'), []);
   const source = read('src/catalog/publicManifest.js');
   const code = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
   assert.doesNotMatch(code, /ready:\s*(true|false)|comingSoon|placeholder:/);

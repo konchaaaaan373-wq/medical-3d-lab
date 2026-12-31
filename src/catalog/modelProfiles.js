@@ -212,6 +212,25 @@ export const MODEL_PROFILES = Object.freeze([
       'The review registry forbids diagnosis, lesion localisation, operative planning and navigation.',
   },
   {
+    profileId: 'higher-brain-function-route-network',
+    schemaVersion: 1,
+    geometryBasis: GEOMETRY_BASIS.REFERENCE_ATLAS,
+    mechanismLevel: MECHANISM_LEVEL.MECHANISTIC,
+    personalization: PERSONALIZATION.REPRESENTATIVE,
+    intendedUses: [INTENDED_USE.GENERAL_EDUCATION, INTENDED_USE.MEDICAL_EDUCATION],
+    prohibitedUses: [...CORE_PROHIBITED_USES, PROHIBITED_USE.PROGNOSIS, PROHIBITED_USE.PROCEDURE_PLANNING],
+    assets: ['brain-atlas-glb'],
+    validationRecords: [],
+    basis:
+      'The same atlas as the brain anatomy scene, carrying a causal model on top of it: each clinical task is declared '
+      + 'as a route through named structures, and which tasks survive a lesion is solved from those routes rather than '
+      + 'looked up — internal consistency is tested, and the syndrome names are readings of the solved pattern. '
+      + 'Mechanistic and no further: the transmission it computes is a dimensionless ordering with two chosen '
+      + 'thresholds, no parameter is calibrated to a dataset, and there is no time course, recovery or plasticity in it. '
+      + 'A representative right-handed brain and one normal specimen, so lesion localisation, procedure planning and '
+      + 'any statement about what will recover are prohibited.',
+  },
+  {
     profileId: 'lung-anatomy-procedural-atlas',
     schemaVersion: 1,
     geometryBasis: GEOMETRY_BASIS.PROCEDURAL,
@@ -473,7 +492,7 @@ export const MODEL_PROFILES = Object.freeze([
     assets: [],
     validationRecords: [],
     basis:
-      'Built in code as a block of skin with its sides cut, so the section is what the model is rather than a viewpoint on it. Three slabs share their boundary surfaces by construction: one `reteWave` is both the floor of the epidermis and the roof of the dermis, so the interlocking junction cannot drift apart. Fat is drawn as lobules inside the subcutaneous compartment so that the compartment and its contents can each be pointed at. A hair follicle runs from the surface down into the fat with the hair it makes, a sebaceous gland opens into it, a sweat gland coil sends a spiral duct to open on the surface instead, and an arteriole, a venule and a sensory nerve run in the dermis. No state and no mechanism: nothing moves and nothing grows. **The layers are deliberately not to scale** (`LAYER_DISPLAY_THICKNESS`) — the epidermis is drawn at about a quarter of the dermis where in life it is about a twentieth — so no thickness or ratio may be read off the model. The epidermal layers, the arrector muscle, the named receptors, the lymphatics, the septa between fat lobules and regional differences in skin are not drawn.',
+      'Built in code as a block of skin with its sides cut, so the section is what the model is rather than a viewpoint on it. Three slabs share their boundary surfaces by construction: one `reteWave` is both the floor of the epidermis and the roof of the dermis, so the interlocking junction cannot drift apart. Fat is drawn as lobules inside the subcutaneous compartment so that the compartment and its contents can each be pointed at. A hair follicle runs from the surface down into the fat with the hair it makes, a sebaceous gland opens into it, a sweat gland coil sends a spiral duct to open on the surface instead, and an arteriole, a venule and a sensory nerve run in the dermis. The arteriole and the venule are drawn apart across the block, the venous side deeper, so that each can be seen and selected: **the distance between them is a display value and no distance may be read off it**, only that the two run together. No state and no mechanism: nothing moves and nothing grows. **The layers are deliberately not to scale** (`LAYER_DISPLAY_THICKNESS`) — the epidermis is drawn at about a quarter of the dermis where in life it is about a twentieth — so no thickness or ratio may be read off the model. The epidermal layers, the arrector muscle, the named receptors, the lymphatics, the septa between fat lobules and regional differences in skin are not drawn.',
   },
   {
     profileId: 'lymph-node-anatomy-procedural-atlas',
@@ -744,16 +763,18 @@ export const MODEL_PROFILES = Object.freeze([
     personalization: PERSONALIZATION.REPRESENTATIVE,
     intendedUses: [INTENDED_USE.GENERAL_EDUCATION, INTENDED_USE.MEDICAL_EDUCATION],
     prohibitedUses: [...CORE_PROHIBITED_USES, PROHIBITED_USE.PROGNOSIS, PROHIBITED_USE.PROCEDURE_PLANNING],
-    assets: [],
     // Both files the scene loads, because credit has to cover everything drawn:
     // listing only the heart left the vasculature geometry uncredited.
-    candidateAssets: ['hubmap-vh-m-heart', 'hubmap-vh-m-blood-vasculature'],
+    assets: ['hubmap-vh-m-heart', 'hubmap-vh-m-blood-vasculature'],
     validationRecords: [],
     basis:
-      'A gross-anatomy reference organ (HuBMAP CCF VH_M_Heart, segmented from the Visible Human Male) shown ' +
-      'unchanged: fourteen named parts, no state and no mechanism. The file is a candidate under examination, ' +
-      'not a shipped asset — it is recorded in devAssets.js rather than the asset manifest, and the release ' +
-      'gate refuses the scene for that reason alone, before the missing great vessels are even counted.',
+      'Two gross-anatomy reference organs from the HuBMAP CCF, segmented from the Visible Human Male: fourteen ' +
+      'named cardiac parts and the thirty-seven vessel surfaces of the heart, with no state and no mechanism. ' +
+      'What ships is a **derivative** — the sources fail glTF validation on degenerate vertex normals and could ' +
+      'never pass the format gate, so those normals were repaired and nothing else was touched. The change is ' +
+      'measured in docs/asset-qa/measurements/normal-repair.json, stated in the attribution the licence requires, ' +
+      'and decided in docs/decisions/HEART-ASSET-ADOPTION.md. The great vessels absent from the heart file come ' +
+      'from the vasculature file rather than from anything invented here.',
   },
   {
     profileId: 'heart-failure-elastance-loop',
@@ -773,6 +794,23 @@ export const MODEL_PROFILES = Object.freeze([
       'A closed-loop time-varying-elastance circulation solved to a stable beat, with external-physiology directions ' +
       'tested. Reference parameters are calibration targets in broadly physiological ranges, not a cited dataset ' +
       'range, so the level stays mechanistic. One illustrative HFrEF path, not a natural history.',
+  },
+  {
+    profileId: 'cardiac-output-elastance-experiment',
+    schemaVersion: 1,
+    geometryBasis: GEOMETRY_BASIS.PROCEDURAL,
+    mechanismLevel: MECHANISM_LEVEL.MECHANISTIC,
+    personalization: PERSONALIZATION.REPRESENTATIVE,
+    intendedUses: [INTENDED_USE.GENERAL_EDUCATION, INTENDED_USE.MEDICAL_EDUCATION],
+    prohibitedUses: [...CORE_PROHIBITED_USES, PROHIBITED_USE.PROGNOSIS],
+    assets: [],
+    validationRecords: [],
+    basis:
+      'The closed-loop seven-compartment time-varying elastance circulation, solved for each of four inputs a reader may ' +
+      'move one at a time, with a boundary that refuses an input outside the swept range and reports no figures for a beat ' +
+      'that did not settle. Mechanistic and not literature-calibrated: the reference condition is a calibration chosen so a ' +
+      'healthy case lands where the textbooks put it, the reduced-contractility preset is an illustrative magnitude, and the ' +
+      'model carries no reflex regulation, so nothing here predicts what a manipulation would do to a person.',
   },
   {
     profileId: 'circulation-steady-state-lumped',

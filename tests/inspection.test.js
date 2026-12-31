@@ -27,6 +27,33 @@ test('inspection backgrounds are a small calibrated set with a safe fallback', (
   }
 });
 
+test('a light backdrop never blooms into the model in front of it', () => {
+  // Bloom thresholds the *rendered* frame, backdrop included. On a light preset
+  // the backdrop itself sat above the one shared threshold (0.72), so it bloomed
+  // into every edge of the model — and into the whole of a model framed small:
+  // the heart with its aorta, a tenth of the frame wide, came out washed pink
+  // where the heart alone was dark red. Measured by turning bloom off on the
+  // same frame. Each preset now carries a threshold above its own brightest
+  // backdrop colour, so only genuinely emissive things bloom on any ground.
+  const linear = (hex) => new THREE.Color(hex); // ColorManagement: hex is sRGB, components are linear
+  const luminance = (color) => 0.2126 * color.r + 0.7152 * color.g + 0.0722 * color.b;
+  for (const preset of BACKGROUND_PRESETS) {
+    assert.ok(Number.isFinite(preset.bloomThreshold), `${preset.id} states its bloom threshold`);
+    const { top, bottom, accent, halo } = preset.backdrop;
+    // The brightest the backdrop shader can paint: the lighter ground colour
+    // with the whole halo added on top (`color += uAccent * halo * uHalo`, and
+    // the shader's halo term peaks at 1).
+    const ground = [top, bottom].map(linear).sort((a, b) => luminance(b) - luminance(a))[0];
+    const brightest = ground.clone().add(linear(accent).multiplyScalar(halo));
+    assert.ok(
+      preset.bloomThreshold > Math.max(luminance(ground), luminance(brightest)),
+      `${preset.id}: threshold ${preset.bloomThreshold} is above its backdrop (${luminance(brightest).toFixed(3)})`
+    );
+  }
+  // The dark ground keeps the threshold it was tuned at, so nothing changes there.
+  assert.equal(backgroundPresetById('graphite').bloomThreshold, 0.72);
+});
+
 test('generated views are reproducible camera moves, not invented anatomy', () => {
   const pose = {
     position: new THREE.Vector3(8, 4, 12),
@@ -97,6 +124,49 @@ test('the panel exposes view, background, labels and reset as display-only callb
   }
 });
 
+test('a view-bound notice shows only for the view that declares one, in both languages', () => {
+  const restoreDocument = installFakeDocument();
+  try {
+    const views = [
+      { id: 'lateral', label: 'Lateral', labelJa: '外側' },
+      {
+        id: 'medial', label: 'Medial', labelJa: '内側',
+        notice: 'Not a midsagittal section.', noticeJa: '正中矢状断ではありません。',
+      },
+    ];
+    const panel = createInspectionPanel({ views, activeView: 'lateral' });
+    const notice = findByClass(panel.element, 'inspection-view-notice')[0];
+
+    assert.equal(notice.hidden, true, 'the initial view has no notice');
+
+    findByClass(panel.element, 'inspection-view')[1].click();
+    assert.equal(notice.hidden, false, 'switching to a view with a notice reveals it');
+    assert.equal(findByClass(notice, 'lang-en')[0].textContent, 'Not a midsagittal section.');
+    assert.equal(findByClass(notice, 'lang-ja')[0].textContent, '正中矢状断ではありません。');
+
+    findByClass(panel.element, 'inspection-view')[0].click();
+    assert.equal(notice.hidden, true, 'switching back to a view without a notice hides it again');
+
+    // A view applied from outside the panel's own buttons — a route or a
+    // preferred-view jump — goes through setView(), which must update the
+    // notice the same way a click does.
+    panel.setView('medial');
+    assert.equal(notice.hidden, false);
+    panel.setView('lateral');
+    assert.equal(notice.hidden, true);
+
+    // Orbiting away from a named view clears the pressed button through
+    // clearView(); the notice must go with it, or an arbitrary rotated view
+    // keeps claiming to be medial.
+    panel.setView('medial');
+    assert.equal(notice.hidden, false);
+    panel.clearView();
+    assert.equal(notice.hidden, true, 'leaving the viewpoint clears its notice');
+  } finally {
+    restoreDocument();
+  }
+});
+
 test('the app mounts inspection for every scene without a path into medical setters', () => {
   const source = readFileSync(new URL('../src/app/App.js', import.meta.url), 'utf8');
   assert.match(source, /inspectionPanel = createInspectionPanel\(\{/);
@@ -143,10 +213,13 @@ test('fixed dark instruments retain their own contrast on pale renderer backgrou
     controls.indexOf('.model-controls.is-tactile {'),
     controls.indexOf('.model-controls.is-tactile .model-controls-title')
   );
+  // The stage's own ink and orange (BYOKI MOTION, 2026-09-30), declared as
+  // values — a token that names itself (`--accent: var(--accent)`) is invalid
+  // at computed-value time and silently drops the colour (L-153).
   for (const block of [navigationTokens, tactileTokens]) {
-    assert.match(block, /--ink:\s*#eaf2ff/);
-    assert.match(block, /--ink-dim:\s*#a7b6ce/);
-    assert.match(block, /--accent:\s*#38e1ef/);
+    assert.match(block, /--ink:\s*#f1eee8/);
+    assert.match(block, /--ink-dim:\s*#bcb6ac/);
+    assert.match(block, /--accent:\s*#f0894a/);
   }
 });
 

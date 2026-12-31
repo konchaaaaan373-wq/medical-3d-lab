@@ -1,4 +1,5 @@
-import { el } from '../utils/dom.js';
+import { BRAND } from '../data/brand.js';
+import { el, focusBack } from '../utils/dom.js';
 import {
   authConfigured,
   authenticatedFetch,
@@ -34,11 +35,51 @@ import {
 import { pricePresentation } from './pricing.js';
 import { canSell, saleBlockedNotice } from './legalReadiness.js';
 import { subscriptionPresentation } from './subscriptionView.js';
+import { withPreviewGrants } from './previewGrants.js';
 import { emitAppEvent } from '../app/appEvents.js';
 import { inLanguage, onLanguageChange } from '../utils/language.js';
 
 const FREE = new Set([ENTITLEMENT.FREE]);
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * A fresh grant set, with the reviewer's grants folded in.
+ *
+ * Every path that decides access rebuilds this from scratch — startup, sign-in,
+ * sign-out, a successful entitlement lookup and two different failures — and a
+ * preview build has to survive all of them, so the fold happens at the
+ * assignment rather than once at startup. Written as one function because five
+ * bare `new Set(...)` assignments are five chances to add a sixth and forget;
+ * `tests/preview-grants.test.js` fails if one appears.
+ *
+ * In a production bundle `withPreviewGrants` adds nothing and Vite has already
+ * compiled the branch inside it to dead code.
+ *
+ * @param {Iterable<string>} [from]
+ */
+const grantSet = (from = FREE) => withPreviewGrants(new Set(from));
+
+/**
+ * What to call a signed-in reader, and the one character that stands for them.
+ *
+ * The name they gave if the account has one, the part of the address before
+ * the @ otherwise. The initial is the first character of that — a whole
+ * character, not half of a surrogate pair — upper-cased where that means
+ * anything, so 「山田」 gives 山 and `neco@…` gives N.
+ *
+ * @param {{email?: string, user_metadata?: Record<string, unknown>}} user
+ * @returns {{name: string, initial: string}}
+ */
+export function accountIdentity(user) {
+  const meta = user?.user_metadata ?? {};
+  const given = [meta.full_name, meta.name, meta.display_name].find(
+    (value) => typeof value === 'string' && value.trim()
+  );
+  const email = typeof user?.email === 'string' ? user.email : '';
+  const name = (given ?? email.split('@')[0] ?? '').trim() || '?';
+  const [first = '?'] = [...name];
+  return { name, initial: first.toLocaleUpperCase() };
+}
 
 /**
  * Account + entitlement state for the browser.
@@ -49,7 +90,10 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 export function createAccessManager({ ui }) {
   const state = {
     user: null,
-    grants: new Set(FREE),
+    // Through `grantSet` like every later assignment. Missed here first, and
+    // the surfaces stayed locked in a preview build until `init()` happened to
+    // rebuild them — which it does not do when billing is not configured.
+    grants: grantSet(),
     subscriptions: [],
     billingConfigured: false,
     planCatalog: {},
@@ -386,7 +430,7 @@ export function createAccessManager({ ui }) {
     // previous browser session and must never restore its paid grants.
     refreshGeneration += 1;
     state.user = null;
-    state.grants = new Set(FREE);
+    state.grants = grantSet();
     state.subscriptions = [];
     state.loading = false;
     state.deletionMode = false;
@@ -466,7 +510,7 @@ export function createAccessManager({ ui }) {
       const session = await getSession();
       if (generation !== refreshGeneration) return { reconciliationSucceeded: false, stale: true };
       state.user = session?.user ?? null;
-      state.grants = new Set(FREE);
+      state.grants = grantSet();
       state.subscriptions = [];
       if (session) {
         const endpoint = reconcile
@@ -481,7 +525,7 @@ export function createAccessManager({ ui }) {
           const data = await response.json().catch(() => ({}));
           if (generation !== refreshGeneration) return { reconciliationSucceeded: false, stale: true };
           if (!response.ok) throw new Error(data.error || 'Could not load access.');
-          state.grants = new Set(data.entitlements ?? [ENTITLEMENT.FREE]);
+          state.grants = grantSet(data.entitlements ?? [ENTITLEMENT.FREE]);
           state.subscriptions = data.subscriptions ?? [];
           state.user = data.user ?? state.user;
           if (reconcile) reconciliationSucceeded = data.reconciliation === 'succeeded';
@@ -490,14 +534,14 @@ export function createAccessManager({ ui }) {
           // Free access is deliberately resilient to a billing outage: the
           // grant is already `free` and no model depends on this call.
           state.entitlementsError = error.message || 'Could not check access.';
-          state.grants = new Set(FREE);
+          state.grants = grantSet();
         }
       }
     } catch (error) {
       if (generation !== refreshGeneration) return { reconciliationSucceeded: false, stale: true };
       // Free access is deliberately resilient to billing/auth outages.
       state.error = error.message || 'Could not check access.';
-      state.grants = new Set(FREE);
+      state.grants = grantSet();
     } finally {
       if (generation === refreshGeneration) {
         state.loading = false;
@@ -544,7 +588,9 @@ export function createAccessManager({ ui }) {
     state.accountEdit = null;
     render();
     requestAnimationFrame(() => {
-      if (focusTarget?.isConnected) focusTarget.focus();
+      // `focusBack`, because the account button may be inside the site menu,
+      // which closed when this dialog opened.
+      if (focusTarget?.isConnected) focusBack(focusTarget);
     });
   }
 
@@ -652,21 +698,38 @@ export function createAccessManager({ ui }) {
   function renderAccountButton() {
     const access = paidAccessLabel();
     const paid = Boolean(access);
-    const en = state.user ? access?.en ?? 'Account' : 'Sign in';
-    const ja = state.user ? access?.ja ?? 'アカウント' : 'ログイン';
+    const signedIn = Boolean(state.user);
+    const who = signedIn ? accountIdentity(state.user) : null;
+    // Signed out: the action, and nothing else. Signed in: who you are, as an
+    // initial in a circle — the way an account is shown everywhere else a
+    // reader has one. The ○ / ● status glyphs this replaced read as a radio
+    // button, and "signed out" is not a state worth a symbol: the button that
+    // says ログイン already says it.
     accountButton.replaceChildren(
-      el('span', { class: 'account-icon', 'aria-hidden': 'true', text: state.user ? '●' : '○' }),
-      el('span', { class: 'account-label lang-en', text: en }),
-      el('span', { class: 'account-label lang-ja', text: ja })
+      ...(signedIn
+        ? [
+            el('span', { class: 'account-avatar', 'aria-hidden': 'true', text: who.initial }),
+            // The name beside the circle where there is room for it (the site
+            // menu's settings row); the header row shows the circle alone.
+            el('span', { class: 'account-name', text: who.name }),
+          ]
+        : [
+            el('span', { class: 'account-label lang-en', text: 'Sign in' }),
+            el('span', { class: 'account-label lang-ja', text: 'ログイン' }),
+          ])
     );
+    accountButton.classList.toggle('is-signed-in', signedIn);
     accountButton.classList.toggle('has-paid-access', paid);
     // Both languages are in the DOM for the *visible* label, and CSS hides one.
     // An attribute cannot hold two, so it holds the one on screen. Without this
     // the Japanese interface announced its login button as "Sign in" to a
     // screen reader and showed "Sign in" in the tooltip, under a button reading
     // ログイン.
-    const label = state.user
-      ? inLanguage(`Account and access — ${access?.en ?? 'free'}`, `アカウントと利用権 — ${access?.ja ?? '無料'}`)
+    const label = signedIn
+      ? inLanguage(
+          `Account (${who.name}) — ${access?.en ?? 'free'}`,
+          `アカウント（${who.name}）— ${access?.ja ?? '無料'}`
+        )
       : inLanguage('Sign in', 'ログイン');
     accountButton.setAttribute('aria-label', label);
     accountButton.title = label;
@@ -695,14 +758,14 @@ export function createAccessManager({ ui }) {
         ? 'Permanent account deletion'
         : required
           ? 'Unlock this mode'
-          : 'Medical 3D Lab account';
+          : `${BRAND.name} account`;
     const kickerJa = recovery
       ? 'パスワード再設定'
       : deleting
         ? 'アカウントの完全削除'
         : required
           ? 'このモードを利用する'
-          : 'Medical 3D Lab アカウント';
+          : `${BRAND.name} アカウント`;
     // Signed out with no particular mode being reached for, the dialog *is* the
     // credential form, so its heading says which of the two is on screen —
     // "Access & billing" over a password field does not tell anybody where they
@@ -726,10 +789,15 @@ export function createAccessManager({ ui }) {
     ]);
 
     if (!authConfigured()) {
+      // Visitor-facing, not implementation status: this used to read "the
+      // paywall UI is installed, but account access has not been configured
+      // on this deployment yet" — true, and none of a reader's business. What
+      // they need is only what changes for them: no sign-up yet, and the
+      // published models are not behind it.
       return [
         head,
-        el('p', { class: 'access-copy lang-en', text: 'The paywall UI is installed, but account access has not been configured on this deployment yet. Free models remain available.' }),
-        el('p', { class: 'access-copy lang-ja', text: '課金UIは実装済みですが、このデプロイにはアカウント認証がまだ設定されていません。無料モデルはそのまま利用できます。' }),
+        el('p', { class: 'access-copy lang-en', text: 'Accounts are not available on this site yet, so neither sign-in nor sign-up works here. Published models remain available without signing in.' }),
+        el('p', { class: 'access-copy lang-ja', text: 'このサイトではまだアカウント機能（ログイン・登録）を提供していません。公開中のモデルはログインなしでご覧いただけます。' }),
       ];
     }
 

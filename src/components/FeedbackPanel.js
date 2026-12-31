@@ -1,4 +1,5 @@
-import { el } from '../utils/dom.js';
+import { BRAND } from '../data/brand.js';
+import { el, focusBack } from '../utils/dom.js';
 import { redactText } from '../telemetry/redact.js';
 
 /**
@@ -297,7 +298,9 @@ export function createFeedbackPanel({
       status.textContent = '';
       problems.hidden = true;
       document.removeEventListener('keydown', onKeydown);
-      trigger.focus();
+      // Via the menu's trigger when this button lives in the site menu, which
+      // closed as the dialog opened. See `focusBack`.
+      focusBack(trigger);
     },
     /** Exposed for tests and for a caller that wants to submit without the form. */
     send,
@@ -318,7 +321,7 @@ export function createFeedbackPanel({
  * category so it can be triaged without opening it.
  */
 function openMailFallback(payload) {
-  const subject = `Medical 3D Lab feedback — ${payload.category}`;
+  const subject = `${BRAND.name} feedback — ${payload.category}`;
   const body = [payload.message, '', `route: ${payload.route || '(none)'}`, `surface: ${payload.surface}`].join('\n');
   const href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   window.open(href, '_blank', 'noopener');

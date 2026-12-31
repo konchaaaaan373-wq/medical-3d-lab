@@ -23,12 +23,9 @@
       ".patient-guide-counter": 10,
       ".patient-guide-look-label": 10,
       ".patient-guide-certainty": 10.5,
-      ".patient-guide-educational": 10.5,
-      ".patient-guide-boundary": 9.5,
       ".patient-guide-nav": 11,
       ".patient-guide-title": 10.5,
-      ".patient-guide-copy, .patient-guide-look-text": 11.5,
-      ".patient-guide-boundary, .patient-guide-educational": 9
+      ".patient-guide-copy, .patient-guide-look-text": 11.5
     },
     "anatomy-panel.css": {
       ".anatomy-panel-status": 11.5,
@@ -49,7 +46,6 @@
       ".education-guide-kind": 9,
       ".education-guide-reveal": 10.5,
       ".education-guide-reasoning-label": 9,
-      ".education-guide-boundary": 9.5,
       ".education-guide-nav": 11,
       ".education-mode-complete": 9
     },
@@ -63,24 +59,13 @@
       ".public-models-appbar .explorer-shell-link": 11
     },
     "landing.css": {
-      ".landing-hero-facts dd": 11,
       ".landing-demo-kicker": 11,
       ".landing-demo-case": 9,
       ".landing-demo-drag-hint": 10,
       ".landing-demo-structure[data-state='hint'] .landing-demo-structure-name": 11.5,
       ".landing-demo-structure-link": 11,
       ".landing-demo-structure-where": 11,
-      ".landing-demo-state-index": 10,
-      ".landing-demo-metric-unit": 10,
-      ".landing-demo-metric-change": 10,
-      ".landing-scene-system": 11,
-      ".landing-signal-chain li": 10,
-      ".landing-state-badge": 11,
-      ".landing-nav-actions .ui-toggle": 10,
-      ".landing-eyebrow": 10,
-      ".landing-demo-metric-label": 10,
-      ".landing-demo-detail": 10,
-      ".landing-footer-operator": 11
+      ".landing-demo-state-index": 10
     },
     "legal.css": {
       ".legal-updated": 11.5,
@@ -92,17 +77,8 @@
       ".locked-system": 9.5
     },
     "navigation.css": {
-      ".global-nav-brand-mark": 10,
-      ".global-nav-current-system": 9,
-      ".global-nav-separator": 9,
-      ".global-nav-trigger": 11.5,
-      ".global-nav-explorer-copy": 11.5,
-      ".global-nav-explorer-copy .lang-ja": 10.5,
-      ".global-nav-system-name": 10,
-      ".global-nav-system-name .lang-ja": 9.5,
       ".global-nav-scene-name": 10.5,
-      ".global-nav-scene-name .lang-ja": 9,
-      ".global-nav-current-scene": 11
+      ".global-nav-scene-name .lang-ja": 9
     },
     "patient-fullscreen.css": {
       ".patient-guide-fullscreen": 9.5
@@ -116,12 +92,9 @@
       ".access-plan-price.is-unavailable": 9.5
     },
     "product-shell-b6.css": {
-      ".global-nav-scene-kind": 9.5,
-      ".global-nav-scene-kind .lang-ja": 9.5,
       ".global-nav-footer-link": 11.5,
       "#ui[data-anatomy-shell='calm'] .usage-recording-state": 11,
       "#ui[data-anatomy-shell='calm'] .usage-recording-privacy": 11.5,
-      ".global-nav-brand-name": 10.5,
       ".consent-detail": 11.5,
       ".global-nav-current-label": 11.5,
       "#ui[data-anatomy-shell='calm'] .title-card .clinical-review-badge": 10,

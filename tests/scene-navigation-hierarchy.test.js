@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+
+import { declaration, rulesOf } from '../scripts/lib/css.mjs';
 import { readFileSync } from 'node:fs';
 import { SCENE_MANIFEST } from '../src/catalog/scenes.js';
 import { activeUsesForScene } from '../src/access/features.js';
@@ -46,6 +48,17 @@ test('navigation hides patient explanation while a production scene lacks curren
   );
 });
 
+test('a mechanism scene is labelled with the word the header uses for its layer', () => {
+  // The organ row calls cardiac output 機序; the catalogue in the menu used to
+  // call the same model 解剖・生理, and one model under two names reads as two.
+  const cardiacOutput = scene('cardiac-output');
+  assert.deepEqual(navigationUseLabel(cardiacOutput, activeUsesForSceneEntry(cardiacOutput)), {
+    en: 'Disease models',
+    ja: '病態モデル',
+  });
+  assert.deepEqual(navigationUseLabel(scene('brain-anatomy'), []), { en: 'Anatomy model', ja: '解剖モデル' });
+});
+
 test('patient explanation remains the first visible product use when it is enabled', () => {
   const label = navigationUseLabel(
     { disease: 'example' },
@@ -77,8 +90,11 @@ test('system accordions expose the missing top level to heading navigation', () 
   );
   assert.match(
     source,
-    /class:\s*'global-nav-system-heading'[\s\S]*?role:\s*'heading'[\s\S]*?'aria-level':\s*'2'/,
-    'the interactive summary keeps system-level heading semantics above h3 organs and h4 kinds'
+    /class:\s*'global-nav-system-heading'[\s\S]*?role:\s*'heading'[\s\S]*?'aria-level':\s*'3'/,
+    // One level down from where it was: the catalogue is now a section of the
+    // site menu, whose section headings are the h2s. Menu section (h2) →
+    // body system (3) → organ (h4) → kind (h5), with no level skipped.
+    'the interactive summary keeps system-level heading semantics under the menu section and above h4 organs and h5 kinds'
   );
 });
 
@@ -99,9 +115,22 @@ test('compact navigation and safety copy do not regress below twelve pixels', ()
     'utf8'
   );
 
-  assert.doesNotMatch(
-    `${typography}\n${releasePolish}`,
-    /font-size:\s*(?:[0-9](?:\.\d+)?|1[01](?:\.\d+)?)px/,
+  // Through the shared reader, so a `font-size` written inside a comment is not
+  // a failure and the message names the rule rather than the sheet. Searching
+  // the raw text for a small size reports "somewhere in here" and makes a
+  // comment explaining a past 10px into a red build (L-06).
+  const small = [];
+  for (const [sheet, css] of [['ui-hierarchy-typography.css', typography], ['browser-first-release-polish.css', releasePolish]]) {
+    for (const rule of rulesOf(css)) {
+      const size = declaration(rule.body, 'font-size');
+      if (size === null || !/^[0-9.]+px$/.test(size)) continue;
+      const px = Number.parseFloat(size);
+      if (px < 12) small.push(`${sheet}: ${rule.selectors} is ${px}px`);
+    }
+  }
+  assert.deepEqual(
+    small,
+    [],
     'model navigation and persistent medical caveats must remain readable on compact screens'
   );
 

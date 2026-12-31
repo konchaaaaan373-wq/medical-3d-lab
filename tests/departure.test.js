@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+
+import { declaration, rulesOf } from '../scripts/lib/css.mjs';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -139,6 +141,30 @@ test('takedown: a restored page arrives with the veil still in it', () => {
     assert.equal(veils().length, 1);
     windowRef.restore();
     assert.equal(veils().length, 0, 'pageshow persisted takes it down');
+  } finally {
+    restore();
+  }
+});
+
+test('an old name for the page on screen is a stay, and the address bar is corrected anyway', () => {
+  // `#/pathology` renders the same page as `#/models`, so from the model index
+  // an old link is a 'stay' — the branch that never reaches the swap path's
+  // correction. Without one here, `#/pathology` stayed in the address bar.
+  const { windowRef, veils, restore } = scene('#/models');
+  const replaced = [];
+  windowRef.history = { state: null, replaceState: (_state, _title, url) => replaced.push(url) };
+  try {
+    assert.equal(hashChangeAction('#/pathology', '#/models', { canSwap: true }), 'stay');
+    windowRef.go('#/pathology');
+    assert.deepEqual(replaced, ['#/models']);
+    assert.equal(veils().length, 0, 'nothing to cover: the page is the right one');
+    assert.equal(windowRef.location.reloads, 0);
+    // The query is the reader's and survives.
+    windowRef.go('#/pathology?purpose=patient');
+    assert.deepEqual(replaced, ['#/models', '#/models?purpose=patient']);
+    // A route with no old name is left alone.
+    windowRef.go('#/models');
+    assert.equal(replaced.length, 2);
   } finally {
     restore();
   }
@@ -299,12 +325,11 @@ test('nothing in any stylesheet is stacked above the departure veil', () => {
   let veilLayer = null;
   const higher = [];
   for (const name of sheets) {
-    const css = readFileSync(`${dir}${name}`, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-    for (const [, selectors, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-      const layer = [...body.matchAll(/z-index:\s*(-?\d+)/g)].at(-1)?.[1];
-      if (layer === undefined) continue;
+    for (const { selectors, body } of rulesOf(readFileSync(`${dir}${name}`, 'utf8'))) {
+      const layer = declaration(body, 'z-index');
+      if (layer === null || !/^-?\d+$/.test(layer)) continue;
       if (selectors.includes('[data-leaving]')) veilLayer = Number(layer);
-      else higher.push({ where: `${name}: ${selectors.trim().split('\n').join(' ')}`, layer: Number(layer) });
+      else higher.push({ where: `${name}: ${selectors}`, layer: Number(layer) });
     }
   }
 

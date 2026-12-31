@@ -22,25 +22,41 @@
     "cards": "node scripts/render-social-cards.mjs",
     "cards:check": "node scripts/check-social-cards.js",
     "verify:anatomy": "node scripts/check-anatomy-interaction.mjs",
+    "points:anatomy": "node scripts/measure-anatomy-points.mjs",
     "verify:hero-input": "node scripts/check-hero-input.mjs",
     "shots:anatomy": "node scripts/capture-anatomy-views.mjs",
     "shots:phone": "node scripts/capture-phone-states.mjs",
+    "shots:surfaces": "node scripts/capture-surfaces.mjs",
+    "posters": "node scripts/capture-model-posters.mjs",
+    "measure:load": "node scripts/measure-scene-load.mjs",
     "assets:dev": "node scripts/fetch-dev-assets.mjs",
     "assets:measure": "node scripts/measure-candidate-surfaces.mjs",
     "assets:validate": "node scripts/validate-candidate-gltf.mjs",
     "verify:recipe-report": "node scripts/check-heart-recipe-report.mjs",
     "verify:disease": "node scripts/check-disease-interaction.mjs",
     "verify:patient": "node scripts/check-patient-explanation.mjs",
+    "verify:purpose": "node scripts/check-purpose.mjs",
     "assets:repair": "node scripts/repair-candidate-gltf.mjs",
     "verify:next-beta": "node scripts/check-next-beta.mjs",
     "review:packets": "node scripts/build-review-packet.mjs amyloid-beta heart-failure copd-hyperinflation myocardial-ischemia",
     "assets:repair:verify": "node scripts/repair-candidate-gltf.mjs --verify",
-    "type-floor": "node scripts/type-floor.mjs"
+    "assets:compress": "node scripts/compress-heart-assets.mjs",
+    "assets:compress:verify": "node scripts/compress-heart-assets.mjs --verify",
+    "type-floor": "node scripts/type-floor.mjs",
+    "verify:departure": "node scripts/check-departure.mjs",
+    "verify:gated": "node scripts/check-gated-surfaces.mjs",
+    "review:brain-labels": "node scripts/export-anatomy-labels.mjs",
+    "build:preview": "VITE_ALLOW_PREVIEW=1 VITE_SUPABASE_URL=https://stub.invalid VITE_SUPABASE_PUBLISHABLE_KEY=stub-publishable-key vite build --outDir dist-preview",
+    "lessons": "node scripts/lessons.mjs",
+    "rules": "node scripts/rules-ledger.mjs",
+    "sweep:cardiac-output": "node scripts/sweep-cardiac-output.mjs",
+    "fixture:cardiac": "node scripts/record-cardiac-fixture.mjs",
+    "follow-ups": "node scripts/follow-ups-ledger.mjs"
   },
   "dependencies": {
     "three": "^0.169.0"
   },
   "devDependencies": {
-    "vite": "^8.2.2"
+    "vite": "^8.2.4"
   }
 }

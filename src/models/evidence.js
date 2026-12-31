@@ -2204,11 +2204,11 @@ export const CUFF_EVIDENCE = defineEvidence('rotator-cuff-tear', [
   {
     id: 'the-cuff-holds-rather-than-lifts',
     claim:
-      'The rotator cuff does not lift the arm. Its four tendons make a sleeve round the head of the humerus and hold it on its socket while the large muscle over the shoulder moves the limb.',
+      'The main job of the rotator cuff is to hold the head of the humerus on its socket, not to lift the arm. Its four tendons make a sleeve round the head and hold it there while the large muscle over the shoulder (deltoid) does most of the lifting; the top tendon (supraspinatus) also helps, mainly as the arm starts to rise.',
     confidence: CONFIDENCE.ESTABLISHED,
     source:
       'Standard shoulder anatomy and standard descriptions of the cuff as a head depressor and stabiliser rather than an elevator.',
-    validation: 'physiology: the cuff holds the head on its socket rather than lifting the arm',
+    validation: "physiology: the model draws the cuff's main job, holding the head on its socket, and nothing that lifts the arm",
     layer: LAYER.EXTERNAL,
   },
   {
@@ -3449,8 +3449,354 @@ export const BREAST_LESION_EVIDENCE = defineEvidence('breast-lesion', [
   },
 ]);
 
+/** @see src/models/higherBrainFunction.js, docs/model-evidence/higher-brain-function.md */
+export const HIGHER_BRAIN_FUNCTION_EVIDENCE = defineEvidence('higher-brain-function', [
+  {
+    id: 'repetition-has-a-route-of-its-own',
+    claim:
+      'Repetition of a heard word can fail while comprehension of the same word and the fluency of spontaneous speech are preserved, so the pathway carrying it is separable from the ones carrying the other two.',
+    confidence: CONFIDENCE.SUPPORTED,
+    source:
+      'The classical connectionist account of the aphasias — Wernicke and Lichtheim, and Geschwind\u2019s disconnection syndromes — as given in standard neurology and neuroanatomy texts.',
+    validation: 'physiology: repetition can fail while comprehension and fluency do not',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'anterior-and-posterior-dissociate',
+    claim:
+      'A lesion of the dominant inferior frontal gyrus takes fluency with comprehension preserved; a lesion of the dominant posterior superior temporal region takes comprehension with fluency preserved.',
+    confidence: CONFIDENCE.SUPPORTED,
+    source: 'The standard clinical descriptions of Broca and Wernicke aphasia.',
+    validation: 'physiology: an anterior lesion takes fluency and a posterior one takes comprehension',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'outside-the-perisylvian-zone-repetition-survives',
+    claim:
+      'Lesions that spare the perisylvian language cortex but separate it from the rest of the hemisphere leave repetition intact while taking initiation or meaning, which is what distinguishes the transcortical aphasias from the perisylvian ones.',
+    confidence: CONFIDENCE.SUPPORTED,
+    source: 'The standard clinical descriptions of the transcortical aphasias and their watershed territories.',
+    validation: 'physiology: a lesion outside the perisylvian zone leaves repetition intact',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'language-is-left-in-the-right-handed',
+    claim:
+      'In a right-handed person, language and the formulas for skilled movement are, in the great majority of cases, in the left hemisphere.',
+    confidence: CONFIDENCE.SUPPORTED,
+    source:
+      'Standard accounts of hemispheric dominance, which put left-hemisphere language at roughly nineteen in twenty right-handers. The model takes the representative case and refuses any other handedness.',
+    validation: 'physiology: language and praxis sit in one hemisphere in a right-handed brain',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'spatial-attention-is-not-in-the-language-hemisphere',
+    claim:
+      'Spatial attention is not lateralised with language: hemispatial neglect follows lesions of the non-dominant parietal lobe, and the same lesion on the dominant side produces aphasic and apraxic deficits instead of neglect.',
+    confidence: CONFIDENCE.SUPPORTED,
+    source: 'Standard clinical descriptions of hemispatial neglect and of the right parietal attention system.',
+    validation:
+      'physiology: spatial attention is not in the language hemisphere, so one parietal lobe is not the mirror of the other',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'a-new-memory-needs-one-medial-temporal-lobe',
+    claim:
+      'Forming new episodic memories requires medial temporal structures on at least one side: unilateral damage does not produce an amnesic syndrome, and bilateral damage does.',
+    confidence: CONFIDENCE.SUPPORTED,
+    source: 'Standard accounts of the amnesic syndrome and of the hippocampal\u2013fornix\u2013mamillary\u2013anterior thalamic circuit.',
+    validation: 'physiology: a new memory needs a medial temporal lobe on one side or the other',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'reading-and-writing-dissociate',
+    claim:
+      'Reading can be lost while writing is preserved, when the visual route into the language hemisphere is interrupted rather than the language cortex itself; a lesion of the angular gyrus takes both together instead.',
+    confidence: CONFIDENCE.SUPPORTED,
+    source: 'D\u00e9jerine\u2019s account of alexia without agraphia, as given in standard texts, and the standard description of angular gyrus lesions.',
+    validation: 'physiology: reading needs the visual route into language and writing does not',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'the-callosum-carries-the-other-hand',
+    claim:
+      'Skilled movement of the non-dominant hand depends on the corpus callosum, so a callosal lesion can leave one hand apraxic while the other is not.',
+    confidence: CONFIDENCE.SUPPORTED,
+    source: 'Standard descriptions of callosal disconnection and sympathetic (left-hand) apraxia.',
+    validation: 'physiology: the callosum carries the left hand, so cutting it spares the right',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'naming-needs-the-word-form',
+    claim:
+      'Producing a word means retrieving its sound form before it can be planned, so naming fails when the posterior temporal store or the route out of it is damaged \u2014 not only when the frontal end is.',
+    confidence: CONFIDENCE.SUPPORTED,
+    source:
+      'The classical account of word production in the Wernicke\u2013Lichtheim scheme, and the clinical descriptions of Wernicke and conduction aphasia, both of which include prominent naming failure.',
+    validation: 'physiology: naming needs the word\u2019s sound form, so it fails wherever that is cut off',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'frontal-subcortical-circuits-share-a-signature',
+    claim:
+      'The prefrontal cortex, the striatum, the pallidum and the mediodorsal thalamus form closed circuits, and a lesion anywhere along one produces the behavioural picture of a lesion of the cortex it starts from \u2014 which is why a small deep infarct can present as a frontal syndrome.',
+    confidence: CONFIDENCE.SUPPORTED,
+    source:
+      'The frontal\u2013subcortical circuits as described by Alexander, DeLong and Strick and taken up in the clinical literature on caudate and thalamic infarcts.',
+    validation: 'physiology: a frontal\u2013subcortical circuit reads the same wherever it is cut',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'three-prefrontal-patterns',
+    claim:
+      'Dorsolateral, orbitofrontal and medial frontal damage take different things: the ability to change tack, the ability to hold a response back, and the drive to start at all.',
+    confidence: CONFIDENCE.SUPPORTED,
+    source: 'The standard clinical description of the three prefrontal syndromes.',
+    validation: 'physiology: the three prefrontal patterns come apart',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'the-prefrontal-patterns-are-not-this-separate-in-people',
+    claim:
+      'The model produces the three prefrontal patterns as three separable circuits, each with its own behaviour.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source:
+      'The circuits are anatomically distinct, but the syndromes named after them overlap heavily in practice: real lesions rarely respect one circuit, and apathy, disinhibition and dysexecutive features commonly appear together.',
+    note:
+      'Known weakness, and the direction this part of the model is most likely to mislead in: it will show a cleaner dissociation than a person presents with. The circuits are the claim; the tidiness of the three pictures is not.',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'the-gerstmann-cluster-is-not-settled',
+    claim:
+      'The model produces agraphia, acalculia, finger agnosia and left\u2013right disorientation together from one dominant angular gyrus, as the classical teaching has it.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source:
+      'The classical localisation of the Gerstmann tetrad to the dominant angular gyrus, which later work has repeatedly questioned: the four rarely occur in isolation and may reflect damage to underlying white matter rather than one cortical area.',
+    note:
+      'Known weakness. This is the model\u2019s least secure claim and the direction it is most likely to be wrong in: the tetrad is drawn from one gyrus because that is what the classical account says, not because this model has evidence that the four dissociate together.',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'transmission-is-a-product-of-steps',
+    claim:
+      'How well a task gets through is computed as the product of the integrity of every node and connection along its route, and a task takes the best of its routes.',
+    confidence: CONFIDENCE.ILLUSTRATIVE,
+    source:
+      'Invented arithmetic. No source gives a transmission for a cortical route; the product was chosen because a chain is no better than its worst link.',
+    note:
+      'Illustrative. The number is not a measurement of anything and has no unit. What the model claims is the ordering it produces \u2014 more damage transmits less, and damage on one route does not touch another \u2014 never the value.',
+  },
+  {
+    id: 'the-three-step-thresholds',
+    claim: 'Where a transmission stops being called intact and starts being called impaired, and then lost.',
+    confidence: CONFIDENCE.CALIBRATION,
+    source:
+      'A calibration this repository chose so that a half-taken lesion reads as impaired rather than as lost, and a structure completely gone reads as lost.',
+    note:
+      'Calibration. Two cut points on a dimensionless scale, chosen so the three steps are reachable. No output of this model is a score, a severity scale or a test result.',
+  },
+  {
+    id: 'one-mesh-per-named-structure',
+    claim:
+      'A lesion is declared as named structures of the atlas, whole or as a stated share of one, because a named mesh is the smallest thing the atlas can show.',
+    confidence: CONFIDENCE.APPROXIMATION,
+    source:
+      'The distributed atlas: the corpus callosum is one mesh with no splenium, body or genu, and the precentral gyrus is one mesh with no somatotopy.',
+    note:
+      'An approximation of the substrate, not of the medicine. A posterior callosal lesion is drawn as the whole commissure and a precentral lesion takes the mouth and the hand together, which is why some real dissociations cannot appear here.',
+  },
+]);
+
+/** @see src/models/cardiacOutput.js, docs/model-evidence/cardiac-output.md */
+export const CARDIAC_OUTPUT_EVIDENCE = defineEvidence('cardiac-output', [
+  {
+    id: 'stroke-volume-definition',
+    claim: 'Stroke volume is end-diastolic minus end-systolic volume, and cardiac output is heart rate times stroke volume with mL converted to L.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source: 'Standard haemodynamic definitions.',
+    validation: 'stroke volume, ejection fraction and cardiac output are what their names mean',
+    layer: LAYER.INTEGRITY,
+  },
+  {
+    id: 'mean-arterial-pressure-is-an-integral',
+    claim: 'Mean arterial pressure is the time average of the arterial pressure over the beat, not the diastolic-plus-a-third estimate.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source: 'Definition of a mean; the bedside estimate is a separate approximation with its own error.',
+    validation: 'mean arterial pressure is the mean of the arterial pressure',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'systemic-pressure-flow-resistance',
+    claim: 'The mean pressure drop across the systemic bed equals the mean flow through it times its resistance, in mmHg·s/mL.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source: 'Steady-flow relation ΔP = Q·R, which the model integrates rather than asserts.',
+    validation: 'the pressure drop across the systemic bed is its flow times its resistance',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'valve-timing-from-flow',
+    claim: 'The window named as ejection is the window in which the aortic valve is carrying flow, so the isovolumic periods are solved rather than assumed.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source: 'Definition of ejection; the alternative is a fixed fraction of the cycle, which is a drawing convention.',
+    validation: 'the aortic valve is open exactly while the ventricle is ejecting',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'afterload-lowers-stroke-volume',
+    claim: 'With filling, contractility and rate held, raising systemic vascular resistance lowers stroke volume and raises the pressure the ventricle must generate.',
+    confidence: CONFIDENCE.SUPPORTED,
+    source: 'Time-varying elastance framework; Suga and Sagawa (1974) for the end-systolic pressure-volume relationship the behaviour follows from. The direction is supported; the size of the fall in this model is not calibrated to any measurement.',
+    validation: 'raising afterload alone lowers stroke volume and raises ventricular pressure',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'contractility-raises-residual-volume',
+    claim: 'Lowering end-systolic elastance alone leaves more blood in the ventricle at end systole, lowers ejection fraction and raises end-diastolic pressure.',
+    confidence: CONFIDENCE.SUPPORTED,
+    source: 'Time-varying elastance framework; Suga and Sagawa (1974). The direction is supported. The elastance value used for the reduced-contractility preset is a teaching choice, not a measured patient value, and the preset is not a model of the heart-failure syndrome.',
+    validation: 'a ventricle with lower contractility ejects less from the same filling conditions',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'filling-costs-pressure',
+    claim: 'Because the end-diastolic pressure-volume relationship is exponential, each further increment of filling buys less output than the last while costing more filling pressure.',
+    confidence: CONFIDENCE.SUPPORTED,
+    source: 'Shape of the non-linear EDPVR; the curvature constant is this repository\u2019s. The model asserts the shape, never where a person\u2019s useful limit lies, and it is not a fluid-responsiveness test.',
+    validation: 'filling more raises filling pressure faster than it raises output',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'settled-beat-or-no-numbers',
+    claim: 'A condition is reported only when all seven compartments repeat over a beat, the conserved volume closes, no valve ran backwards and aortic throughput matches the stroke volume; otherwise no figures are produced at all.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source: 'Definition of a periodic steady state, and of volume conservation in a closed loop.',
+    validation: 'every condition in the declared domain settles into a genuinely periodic beat',
+    layer: LAYER.INTEGRITY,
+  },
+  {
+    id: 'resistance-unit-conversion',
+    claim: 'Resistance in mmHg\u00b7s/mL and in dyn\u00b7s\u00b7cm\u207b\u2075 are the same quantity, related by the mmHg-to-dyn/cm\u00b2 factor and nothing else.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source: 'Unit definitions; checked against the independent bedside route SVR = 80\u00b7(MAP\u2212CVP)/CO.',
+    validation: 'resistance converts between the model unit and the clinical one, checked two ways',
+    layer: LAYER.INTEGRITY,
+  },
+  {
+    id: 'reference-heart-parameters',
+    claim: 'The reference condition — elastance 2.74 mmHg/mL, stressed volume 710 mL, systemic resistance 1.1 mmHg\u00b7s/mL, rate 70/min — produces a beat in the range a healthy adult is described by.',
+    confidence: CONFIDENCE.CALIBRATION,
+    source: 'Chosen so that the reference case lands where the textbooks put a normal adult; the same values the heart-failure model starts its progression from. Nobody measured them.',
+    note: 'These are calibration parameters of a lumped seven-compartment model, not measurements of a person. Reading the elastance against a clinically derived Ees would be reading a fitted constant as a finding.',
+  },
+  {
+    id: 'reduced-contractility-preset-magnitude',
+    claim: 'The reduced-contractility preset lowers end-systolic elastance to 1.2 mmHg/mL and changes nothing else.',
+    confidence: CONFIDENCE.ILLUSTRATIVE,
+    source: 'Chosen so the difference is legible on screen at the reference filling; no source sets this value and none was sought.',
+    note: 'Illustrative. The model claims the direction and the mechanism, never the size of the fall, and this preset is not a representation of any clinical syndrome or of any patient.',
+  },
+  {
+    id: 'stressed-volume-is-not-blood-volume',
+    claim: 'The conserved quantity is stressed volume plus the chambers\u2019 contents, which is what generates pressure.',
+    confidence: CONFIDENCE.APPROXIMATION,
+    source: 'Standard lumped-parameter treatment of unstressed and stressed volume, applied to a seven-compartment loop with no venous tone, no interstitium and no lymphatic return.',
+    note: 'Not total blood volume, and a change in it is not a volume of fluid given to anybody. The model has no compartment fluid could leave to, so it must not be read as a fluid balance.',
+  },
+  {
+    id: 'intervention-is-an-input-change',
+    claim: 'An intervention changes the model\u2019s inputs and the solver produces whatever follows; no output is multiplied.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source: 'A property of the implementation, and the one this module exists to hold.',
+    validation: 'an intervention changes inputs, and nothing else in the pipeline',
+    layer: LAYER.INTEGRITY,
+  },
+  {
+    id: 'dobutamine-direction-and-rate',
+    claim: 'In the cited heart-failure cohort, dobutamine raised cardiac output by raising stroke volume, lowered systemic vascular resistance and lowered filling pressure, with no change in heart rate over 2.5\u201310 \u00b5g/kg/min.',
+    confidence: CONFIDENCE.SUPPORTED,
+    source: 'Leier et al., Circulation 1978;58:466\u2013475 \u2014 thirteen patients with cardiomyopathic heart failure, crossover. Read here as the published abstract only; the full text was not obtained. **thin.**',
+    validation: 'dobutamine reproduces the directions the cited study reports',
+    layer: LAYER.EXTERNAL,
+    note: 'A phenotype-specific direction at one dose range, not a general treatment effect and not a magnitude. The unchanged heart rate is the study\u2019s finding in that range; at higher doses and in other populations dobutamine is chronotropic and arrhythmogenic, and neither is modelled.',
+  },
+  {
+    id: 'intervention-response-sizes',
+    claim: 'Dobutamine multiplies end-systolic elastance by 1.5 and systemic resistance by 0.85; the volume intervention adds 120 mL of stressed volume.',
+    confidence: CONFIDENCE.ILLUSTRATIVE,
+    source: 'No source for these magnitudes; illustrative values chosen so the contrast between the two interventions is legible on screen.',
+    validation: 'calibration: the cardiac-output interventions keep their chosen illustrative sizes',
+    layer: LAYER.CALIBRATION,
+    note: 'Illustrative. These are not doses, cannot be combined, and must never be read as the response a person would have. The cited study\u2019s own effect sizes are not transferable to this model\u2019s parameters.',
+  },
+  {
+    id: 'volume-intervention-is-not-fluid',
+    claim: 'The volume intervention raises the model\u2019s circulating stressed volume by one schematic step.',
+    confidence: CONFIDENCE.APPROXIMATION,
+    source: 'Standard lumped treatment of stressed volume, applied to a closed loop with no interstitium, no lymphatics and no venous tone.',
+    note: 'Not a fluid bolus. The model has no compartment fluid could leave to, so it cannot say how much anyone should be given, at what rate, or whether they should be.',
+  },
+  {
+    id: 'resistance-lesson-direction',
+    claim: 'With filling, contractility and rate held, raising systemic vascular resistance lowers stroke volume and cardiac output while mean arterial pressure rises, and the fractional loss of stroke volume is larger in the lower-elastance ventricle.',
+    confidence: CONFIDENCE.SUPPORTED,
+    source: 'Follows from the time-varying elastance framework rather than from a measurement; the lesson\u2019s stored answers are re-derived from the solver on every run.',
+    validation: 'the resistance lesson teaches what the model actually does',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'vasoconstriction-direction',
+    claim: 'The vasoconstrictor action of a vasopressor, taken out on its own, raises systemic vascular resistance; the introductory lesson changes that input and nothing else.',
+    confidence: CONFIDENCE.SUPPORTED,
+    source: 'The defining action of a vasoconstrictor on arteriolar tone, from standard pharmacology. No study was read for this work and none is cited for a magnitude. **thin.**',
+    validation: 'the vasoconstrictor action changes the systemic resistance and holds the other three exactly',
+    layer: LAYER.INTEGRITY,
+    note: 'An isolated action, not a drug: no \u03b21 effect on contractility or rate, no venoconstriction, no baroreflex. It is never called noradrenaline, whose other actions can leave cardiac output unchanged or raise it (F-182).',
+  },
+  {
+    id: 'vasoconstriction-size',
+    claim: 'The lesson\u2019s vasoconstrictor action multiplies systemic resistance by 1.5.',
+    confidence: CONFIDENCE.ILLUSTRATIVE,
+    source: 'No source for this magnitude; chosen so the lesson\u2019s constricted condition lands near the reference circulation\u2019s mean pressure inside the verified domain.',
+    note: 'Illustrative. Not a dose, not a response a person would have, and not fitted to any study.',
+  },
+  {
+    id: 'lesson-same-pressure-different-output',
+    claim: 'Two circulations can have about the same mean arterial pressure and clearly different cardiac output, because the pressure across the systemic bed is flow times resistance.',
+    confidence: CONFIDENCE.SUPPORTED,
+    source: 'Follows from the steady pressure\u2013flow\u2013resistance relation across the systemic bed; the lesson\u2019s three conditions are re-solved and its claims re-derived on every run.',
+    validation: 'what the lesson claims is what the solver says',
+    layer: LAYER.INTEGRITY,
+    note: 'The two circulations differ in elastance and in resistance. Neither is a patient, and the second is not the first after any treatment.',
+  },
+  {
+    id: 'lesson-output-direction-is-read',
+    claim: 'Which way cardiac output moves when the lesson adds the vasoconstrictor action is read from the solution, and the lesson says it as found rather than as a rule.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source: 'A property of the implementation: the sentence is chosen from the solved direction, and the copy has one for each direction.',
+    validation: 'which way the output moved from A to B is read from the solution',
+    layer: LAYER.INTEGRITY,
+  },
+  {
+    id: 'phase-scaled-systole',
+    claim: 'Systolic duration is a fixed fraction of the cycle, so raising the rate compresses systole and diastole in the same proportion.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source: 'A property of the activation function, which is defined on normalised phase. In a real heart systole shortens proportionally less than diastole as rate rises.',
+    note: 'Known to point the wrong way: loss of diastolic filling time with tachycardia is under-represented here, so the rate at which filling begins to limit output is later in this model than in a person. The rate control is bounded and this limitation is on the scene\u2019s scope panel; narrowing the range would not remove it.',
+  },
+  {
+    id: 'no-reflex-regulation',
+    claim: 'Each control acts alone: nothing in the model responds to the pressure or the flow that results.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source: 'No baroreflex, no chemoreflex, no neurohormonal axis and no autoregulation are implemented.',
+    note: 'This is what makes a one-factor experiment readable, and it is also the largest gap between the model and a person: in a person none of these four can be moved without the others responding. Nothing here may be read as what would happen to a patient.',
+  },
+]);
+
 export const EVIDENCE_REGISTRIES = [
   CIRCULATION_EVIDENCE,
+  CARDIAC_OUTPUT_EVIDENCE,
+  HIGHER_BRAIN_FUNCTION_EVIDENCE,
   COPD_EVIDENCE,
   ASTHMA_EVIDENCE,
   PORTAL_EVIDENCE,

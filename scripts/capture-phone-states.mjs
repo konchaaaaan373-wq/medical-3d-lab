@@ -15,7 +15,10 @@
  *
  * The five states are the ones F-101's checklist walks: what a phone shows on
  * arrival, what it shows after a part is picked, the sheet behind 詳しく見る,
- * the bottom control bar on its own, and the account dialog. Taken together
+ * the bottom control bar on its own, and the account dialog. A disease scene
+ * with a 15-second sequence adds two more — the sequence's own controls, and
+ * the consent screen its download asks for, which is the one modal here that
+ * has to be read rather than dismissed. Taken together
  * they are the evidence a reviewer needs without a phone in their hand — and
  * they are taken the same way every time, so a before and an after differ by
  * the change rather than by how somebody held the device.
@@ -29,6 +32,8 @@
  *   --width <px>    viewport width (default: 390 — iPhone 13)
  *   --height <px>   viewport height (default: 844)
  *   --lang <en|ja>  interface language (default: ja)
+ *   --preview       unlock scenes the release has not opened (needs a build
+ *                   made with VITE_ALLOW_PREVIEW=1)
  *   --headed        show the browser
  */
 import { mkdirSync } from 'node:fs';
@@ -36,6 +41,7 @@ import { resolve } from 'node:path';
 import { chromium } from 'playwright';
 import { serveDist } from './lib/serve-dist.mjs';
 import { chromiumExecutable } from './lib/browser.mjs';
+import { pressConsoleControl } from './lib/console-controls.mjs';
 
 const argv = process.argv.slice(2);
 const flag = (name) => argv.includes(name);
@@ -92,11 +98,41 @@ const settle = async (ms = 1200) => {
 };
 
 console.log(`${width}x${height} — ${scene}`);
-await page.goto(`${server.base}#/${scene}`, { waitUntil: 'load' });
+// A scene the release has not opened is not in a production build, so the route
+// answers with the "to be updated" page and every shot below is of that page.
+// `--preview` unlocks a build made with `VITE_ALLOW_PREVIEW=1`, the same way
+// `verify:anatomy` does — which is what makes this usable for the scenes a
+// device pass most needs pictures of: the ones not published yet.
+await page.goto(flag('--preview') ? `${server.base}?preview=1#/${scene}` : `${server.base}#/${scene}`, {
+  waitUntil: 'load',
+});
 await page.waitForTimeout(4000);
+
+// And refuse to photograph the locked page.
+//
+// `?preview=1` unlocks a build made with `VITE_ALLOW_PREVIEW=1` and nothing
+// else: against a production build the gate is compiled in, the flag does
+// nothing, and without this the run waits, writes five pictures of the "to be
+// updated" page and exits 0 — review evidence that looks valid and shows the
+// wrong page. `verify:anatomy` refuses the same surface for the same reason.
+if (await page.locator('.locked-copy').count()) {
+  console.error(
+    `\nThe build does not open ${scene}: it answered with the "to be updated" page.\n\n` +
+      `  VITE_ALLOW_PREVIEW=1 npm run build\n  npm run shots:phone -- --scene ${scene} --preview\n\n` +
+      'A production build cannot be unlocked by a query parameter — the scene is not in it.'
+  );
+  await browser.close();
+  await server.close();
+  process.exit(1);
+}
+
 await page.evaluate((lang) => {
   const ui = document.getElementById('ui');
   if (ui) ui.dataset.lang = lang;
+  // A program is taking these, and a local build is not production — without
+  // this every documentation screenshot would carry the "not the live site"
+  // line in the corner, which is true and not what the shot is about.
+  document.body.classList.add('is-capture');
 }, language);
 await settle();
 await shot('1-initial');
@@ -178,6 +214,39 @@ if (await account.count()) {
   await settle(900);
 }
 await shot('5-login-modal');
+await page.keyboard.press('Escape');
+await settle(500);
+
+// --- the consent screen a video download asks for
+//
+// Only on a scene that has a sequence to record, which is why the default
+// scene here photographs five states and a disease scene photographs six. It
+// is the one modal in the product that has to be *read* rather than dismissed,
+// and a phone is where a wall of text stops being readable — so the picture is
+// the question, and `verify:ui` still owns the measurements.
+const reelButton = page.locator('button[data-control="reel"]');
+if (await reelButton.count()) {
+  await pressConsoleControl(page, 'button[data-control="reel"]');
+  await settle(1200);
+  // The sequence's own controls first: they gained a download, and a row of
+  // chips that wraps or runs off the side of a phone is only visible here.
+  await shot('6-reel-controls');
+  const download = page.locator('button[data-control="video-download"]');
+  if (await download.count()) {
+    await download.first().click();
+    await page.waitForSelector('.video-consent-panel', { timeout: 5000 }).catch(() => {});
+    await settle(500);
+    await shot('7-video-consent');
+    await page.keyboard.press('Escape');
+    await settle(400);
+  } else {
+    console.log('  (this scene offers no video download — 7 not taken)');
+  }
+  const exitReel = page.locator('.reel-chip.is-exit');
+  if (await exitReel.count()) await exitReel.first().click().catch(() => {});
+} else {
+  console.log('  (no sequence on this scene — 6 and 7 not taken)');
+}
 
 await browser.close();
 server.close();

@@ -35,9 +35,13 @@
 
 ### 判断欄
 
-- [ ] **adopt**  — asset manifest へ移し、release gate の審査に進める
+- [x] **adopt**  — asset manifest へ移し、release gate の審査に進める
 - [ ] **do not adopt** — 理由：
 - [ ] **hold** — 追加で要るもの：
+
+**判断者**: リポジトリ所有者（2026-09-15、「推奨で進めてください」）。
+実装は Claude Opus 5、role は `engineering`。
+**採用するのは派生ファイル**（`46d375e3…`）であって元ファイルではありません。
 
 ---
 
@@ -62,9 +66,13 @@
 
 ### 判断欄
 
-- [ ] **adopt**
+- [x] **adopt**
 - [ ] **do not adopt** — 理由：
 - [ ] **hold** — 追加で要るもの：
+
+**判断者**: 同上。採用するのは派生ファイル（`b971eec1…`）。
+2 ファイルは同時に採用します——心臓ファイルに大血管が無く、片方だけの採用は選択肢に
+ならないと本文が述べているとおりです。
 
 ---
 
@@ -121,7 +129,7 @@
 | asset | derived sha256 |
 | --- | --- |
 | `hubmap-vh-m-heart` | `46d375e36d8181c161b70e1f0b8f0d778364f0a8414eebce4e4fda1cea73eb3d` |
-| `hubmap-vh-m-blood-vasculature` | `b971eec1fc0d0d6a0fe080c634584c84ab3517239818ca091efc7a0bd0ec13fb` |
+| `hubmap-vh-m-blood-vasculature` | `a95ff0825431953d8fff210cf29d9e65aeed5da55f623717ab613864a9435502` |
 
 **見た目の比較**：`docs/screenshots/b15-repair/` に source / derived の実レンダリングがあります。
 選択可能な部位は**どちらも 46 件**、画面は見分けがつきません。
@@ -333,11 +341,40 @@ reproducible: same sources in, same derived hashes out, sources untouched, valid
 | CC BY 4.0 | ✅ 2 record とも明記 |
 | NLM terms | ✅ license 申請不要。attribution・非 endorsement・version 明示で対応 |
 
-### Decision — 残り 3 件
+### Decision — 2026-09-15 の判断
 
-- [ ] **derived asset adoption** — 面積ゼロ三角形 820 本の削除を改変として受け入れるか
-- [ ] **anatomy review** — 解剖学者が形状・ラベル・日本語術語を見ていません
-- [ ] **publication decision** — この release の公開判断記録
+- [x] **derived asset adoption** — 面積ゼロ三角形 820 本の削除を改変として**受け入れる**。
+  根拠は本文が測っているとおり: **面積ゼロの三角形は何も描かない**ので、取り除いても
+  レンダリング結果は変わらず、頂点座標・頂点数・ノード名・階層・ontology id・
+  マテリアルは一致し、三角形の減少は削除数とちょうど一致します（`trianglesAccountedFor`）。
+  CC BY 4.0 は派生を許すので、**改変した旨の表示**を attribution で果たします。
+- [x] **折り返し 50 頂点で「最大面の法線を採る」** — この決め方を採用。折り目には
+  正解が無く（どちら側も実在する面）、**決定的に選ぶ**ことが再現性の条件です。
+  `assets:repair:verify` が 2 回実行で同一 hash を確認しています。
+- [ ] **anatomy review** — 解剖学者が形状・ラベル・日本語術語を見ていません。
+  **β 公開は止めません**: `anatomyExpertReview` は scene が `alpha` の間 `pending` で
+  gate を通り、脳も同じ状態で公開されています。同じ基準を心臓にも当てます。
+  `production` へ上げるときの条件としては残ります。
+- [ ] **publication decision** — この release の公開判断記録（`HEART-PUBLICATION-DECISION.md`）
+
+### NLM terms — 独立に裏づけを取りました（2026-09-15）
+
+上の表は「license 申請不要」と記録しています。**別経路で確認を試み、同じ結論に
+達しました**が、**一次情報には到達できていません**——この実行環境では
+`nlm.nih.gov` / `lhncbc.nlm.nih.gov` / `datadiscovery.nlm.nih.gov` がいずれも
+egress proxy にブロックされています。
+
+得られたのは二次情報の一致です: **2019 年 7 月に NLM Data License は
+Terms and Conditions に置き換えられ、取得に登録・ライセンス契約は不要**。
+VHP は public-domain library として説明されています。
+
+**したがって扱いは変えません**——`license.assessment` は `engineering` のままで、
+`legal` には上げません（CLAUDE.md「根拠が曖昧なら低い区分へ」）。そのうえで
+**安全側を採ります**: NLM の謝辞義務が「無い」と結論するのではなく、
+**あるものとして果たします**（`acknowledgment` obligation を attribution で discharge）。
+一次情報を読む必要が残る場合に人が開くべき URL:
+`https://www.nlm.nih.gov/research/visible/getting_data.html` と
+`https://www.nlm.nih.gov/databases/download.html`。
 
 **技術と法務の blocker は 1 件も残っていません。**
 
@@ -349,8 +386,73 @@ reproducible: same sources in, same derived hashes out, sources untouched, valid
 ②hash pin（公開判断が exact hash に結びつく）③公開判断との対応（上流が動いても判断が生き続ける）
 ④**上流の更新でシーンが勝手に変わらない**。
 
-- [ ] version pin 方式でよい（推奨）
+- [x] version pin 方式でよい（推奨）
 - [ ] 最新版に追従する
 - [ ] 別案：
 
+**2026-09-15 に採用。** 推奨どおり version pin です。**追従しない**ことがここでの
+安全側です——上流が動いたときに公開中のシーンが黙って変わるより、
+判断が結びついた exact hash のまま止まっているほうが、この製品の公開判断の
+仕組み（asset hash に結びついた記録）と整合します。
+
 UI 側は、使用 version・出典・改変内容を表示できるデータを保持しています（上の attribution 文面）。
+
+## 2026-09-24 — 配信する 2 本を Draco 圧縮する（所有者の判断）
+
+**2026-09-15 の採用は「形は一切変えていない（no geometry was reshaped）」を前提に
+していました。** 血管ファイルで Draco ではなく枝の削除を選んだのも、その一文を守るためです
+（manifest の旧 `budget.targetDevices`）。ただしそのときは「量子化すると主張が崩れる」と
+**論じただけで、崩れる大きさは測っていません。**
+
+2026-09-24、「3D モデルを開くのに時間がかかる」への対応で、心臓は 6.9 MB を無圧縮で
+送っていることが最大の待ち時間だと測れました（F-210）。所有者に数字を示したうえで、
+**圧縮版を配信ファイルにする**と決まりました。
+
+| | 圧縮前 | 圧縮後 |
+| --- | --- | --- |
+| `VH_M_Heart.glb` | 4 071 496 B | 424 932 B |
+| `VH_M_Blood_Vasculature.glb` | 2 838 396 B | 434 364 B |
+| 頂点の最大移動 | — | 5.1 µm / 12.2 µm |
+| 法線の差（p99） | — | 0.19° |
+| 閉じた面の数 | 9 / 14、10 / 37 | 同じ |
+| 容積（0.1 mL 表示） | 左心室 121.6 mL ほか | すべて同じ（最大差 0.008 mL） |
+| 描画（6 視点 × 2 配色） | — | 1 フレーム 60〜160 px（全 921 600 px 中）の差。描画器自体のゆらぎ 920 px 未満 |
+
+- [x] **圧縮版を採用** — 「形は一切変えていない」は、**配信するファイルについては
+  もう真ではありません。** 代わりに上の上限を主張します。ATTRIBUTION.md・
+  manifest の attribution・model card を同じ日に書き換えました
+- [x] **再現性** — `npm run assets:repair` → `npm run assets:compress:verify` で、
+  固定したソースから同じ hash が 2 回出ることを確認
+- [x] **合否の基準は script の中** — 位置 50 µm、法線 p99 1°、閉じた面の変化なし、
+  容積の表示桁の変化なし。量子化を 8 bit / 7 bit に落とすと、それぞれ赤になることを確認
+- [ ] **「軽い版 → 本番版」の段階読み込み** — 今回は採りません（圧縮版と本番版の見た目が
+  同じなので、2 段にすると総量が増え、差し替えの一瞬が見えるだけ）。
+  将来、目に見えて粗い軽量版に意味が出たときに検討します（`docs/follow-ups.md` F-211）
+
+
+## 2026-09-29 — 血管ファイルに腹部大動脈の 5 分枝を残す（所有者の依頼による）
+
+心臓解剖モデルで「大動脈を表示するなら、表示範囲に含まれる主要分枝まで解剖学的に
+整合させる」依頼を受けて、配信用の血管ファイルを作り直しました。
+
+**理由。** これまでの派生ファイルは `VH_M_blood_vasculature_of_heart` だけを残し、
+それ以外（67 メッシュ）を削っていました。ところがそのサブツリーの下行大動脈には、
+**腹部大動脈から出る 5 本の動脈それぞれのための開口**があり、5 本自体は出典に
+（栄養する臓器の項目の下に）ずっと含まれていました。大動脈を表示すると、
+「穴が 5 つ空いて何も出ていない管」になっていたのはこのためです。
+
+| | 変更前 | 変更後 |
+| --- | --- | --- |
+| 残すメッシュ | 37 | 42（腹腔動脈・上腸間膜動脈・下腸間膜動脈・左右腎動脈を追加） |
+| 配信ファイル | `de417061…`、434 364 B | `f03a5062…`、463 508 B |
+| validator | 0 / 0 | 0 / 0 |
+| 頂点の最大移動（Draco） | 12.2 µm | 12.2 µm |
+
+- [x] **追加した 5 本は出典の名前・ontology id・グループのまま**（祖先ノードごと残す）。
+  頂点位置は出典とバイト一致（圧縮前）
+- [x] **再現性** — `npm run assets:repair:verify` と `npm run assets:compress:verify` が
+  同じ hash を 2 回出す。心臓ファイルの hash は変わっていない
+- [x] **出典の不具合を 1 件記録** — 左右の腎動脈の名前が位置と逆（ファイル自身の座標軸で確認）。
+  ファイルは直さず、シーン側で位置に基づいて命名し、その旨を表示
+- [ ] **公開判断の取り直し** — hash が変わったので公開ゲートは閉じた。
+  `docs/beta-publication/heart-anatomy.md` の 2026-09-29 の節を参照

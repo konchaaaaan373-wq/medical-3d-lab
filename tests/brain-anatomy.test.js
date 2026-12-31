@@ -4,7 +4,14 @@ import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import * as THREE from 'three';
 import BrainAnatomyScene from '../src/scenes/nervous/scenes/brainAnatomy/index.js';
-import { BRAIN_COLOR_MODES, brainColor, brainStructureInfo } from '../src/data/brainAnatomy.js';
+import {
+  BRAIN_COLOR_MODES,
+  BRAIN_PALETTE,
+  brainColor,
+  brainColorKey,
+  brainStructureInfo,
+  lchToHex,
+} from '../src/data/brainAnatomy.js';
 
 test('brain anatomy adopts individually named atlas meshes instead of proxy lobes', () => {
   const scene = buildScene();
@@ -147,6 +154,33 @@ test('medial views expose the selected hemisphere without moving anatomy', () =>
   assert.equal(left.material.opacity, 1);
   assert.equal(right.material.opacity, 1, 'leaving a medial view restores the contralateral hemisphere');
   for (const [mesh, position] of positions) assert.ok(mesh.position.equals(position));
+  scene.dispose();
+});
+
+test('only the medial and inferior views carry a display notice, and it is bilingual', () => {
+  const scene = buildScene();
+  const byId = new Map(scene.getAnatomyViews().map((view) => [view.id, view]));
+
+  for (const id of ['left-lateral', 'right-lateral', 'anterior', 'posterior', 'superior']) {
+    assert.equal(byId.get(id).notice, undefined, `${id} carries no notice`);
+    assert.equal(byId.get(id).noticeJa, undefined, `${id} carries no notice`);
+  }
+
+  // Both medial views: a 3D display with the contralateral hemisphere hidden
+  // is not a midsagittal section (D-2 of the 2026-09-16 AI re-review).
+  for (const id of ['left-medial', 'right-medial']) {
+    assert.match(byId.get(id).notice, /[Nn]ot a midsagittal section/);
+    assert.match(byId.get(id).noticeJa, /正中矢状断ではありません/);
+  }
+
+  // Right medial and inferior additionally flag the missing right medulla
+  // mesh (F-141) as a data gap, not a normal left/right asymmetry.
+  for (const id of ['right-medial', 'inferior']) {
+    assert.match(byId.get(id).notice, /no right medulla oblongata mesh/);
+    assert.match(byId.get(id).noticeJa, /右側延髄の形状を収録していません/);
+  }
+  assert.doesNotMatch(byId.get('left-medial').notice, /medulla/);
+
   scene.dispose();
 });
 
@@ -379,20 +413,7 @@ test('abbreviated lateral-sulcus labels are expanded without losing atlas identi
 });
 
 test('every selectable atlas label has a deliberate Japanese name and hierarchy', () => {
-  const bytes = readFileSync(new URL('../public/assets/brain/brain.glb', import.meta.url));
-  const jsonLength = bytes.readUInt32LE(12);
-  const gltf = JSON.parse(bytes.subarray(20, 20 + jsonLength).toString());
-  const selectableCategories = new Set([
-    'cortex', 'deep_grey', 'diencephalon', 'white_matter',
-    'ventricles', 'cerebellum', 'brainstem',
-  ]);
-  const structures = new Map();
-  for (const node of gltf.nodes) {
-    const metadata = node.extras;
-    if (metadata && selectableCategories.has(metadata.bx_cat)) {
-      structures.set(`${metadata.bx_cat}:${metadata.bx_label}`, metadata);
-    }
-  }
+  const structures = atlasStructures();
   assert.equal(structures.size, 147);
   const detailColours = new Set();
   const naturalColours = new Set();
@@ -426,6 +447,152 @@ test('every selectable atlas label has a deliberate Japanese name and hierarchy'
   );
 });
 
+test('each large anatomical unit reads as one colour family', () => {
+  const structures = atlasStructures();
+  const byFamily = new Map();
+  for (const metadata of structures.values()) {
+    const key = brainColorKey(metadata);
+    if (!byFamily.has(key)) byFamily.set(key, []);
+    byFamily.get(key).push({ label: metadata.bx_label, hue: labHue(hexToLab(brainColor(metadata))) });
+  }
+
+  // A reader points at the frontal lobe as a whole before they point at one
+  // gyrus, so the gyri have to look like members of one thing. Each family
+  // holds a narrow hue band and separates its members by lightness and
+  // saturation inside it. The palette this replaced put the frontal lobe
+  // across 155° of Lab hue — magenta through to yellow within one lobe — and
+  // its *tightest* family was still 61° wide, so this bound fails all twelve
+  // of them.
+  for (const [key, members] of byFamily) {
+    const withSwatch = [...members.map((member) => member.hue), labHue(hexToLab(BRAIN_PALETTE[key]))];
+    const spread = circularSpread(withSwatch);
+    assert.ok(
+      spread <= 44,
+      `${key} spans ${spread.toFixed(1)}° of hue across ${members.length} structures and its legend swatch`
+    );
+  }
+
+  for (const lobe of CORTICAL_LOBES) {
+    assert.ok(byFamily.get(lobe)?.length, `${lobe} has structures to be a family of`);
+  }
+});
+
+test('the colour map reads as one set, not twelve separate choices', () => {
+  // What made the palette look like a pile rather than a system was chroma,
+  // not hue: designed in HSL, the twelve families came out anywhere between
+  // perceptual chroma 39 and 101. The lobes now ask for one chroma, and this
+  // is the check that they still arrive there — a family quietly moved to a
+  // different colourfulness is the drift nobody notices in a diff and
+  // everybody notices on screen.
+  //
+  // Some hues cannot be that colourful in sRGB at all: teal tops out near 36
+  // where red reaches 62. So the rule is not "every lobe is equally
+  // colourful", which would be a demand on the display rather than on the
+  // palette. It is **every lobe is as colourful as the set, or as colourful
+  // as its hue and lightness permit** — the display's limit is an excuse, and
+  // nothing else is.
+  const perceptual = (hex) => {
+    const [lightness, a, b] = hexToLab(hex);
+    return { lightness, chroma: Math.hypot(a, b), hue: ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360 };
+  };
+  const lobes = CORTICAL_LOBES.map((key) => ({ key, ...perceptual(BRAIN_PALETTE[key]) }));
+  const level = Math.max(...lobes.map((lobe) => lobe.chroma));
+
+  // Consistency alone would be satisfied by twelve equally drab colours, and
+  // that is not a hypothetical: a revision of this palette was reported as
+  // having lost its colour, and every guard was green. So the set has a floor
+  // as well as a shape.
+  assert.ok(level >= 45, `the cortical lobes top out at chroma ${level.toFixed(0)}, which is not a colour map`);
+
+  for (const lobe of lobes) {
+    // What sRGB can give at this lobe's own lightness and hue: ask for far
+    // more than any gamut holds and see what comes back.
+    const ceiling = perceptual(lchToHex(lobe.lightness, 200, lobe.hue)).chroma;
+    const owed = Math.min(level, ceiling);
+    assert.ok(
+      lobe.chroma >= owed - 1.5,
+      `${lobe.key} is at chroma ${lobe.chroma.toFixed(0)} where ${owed.toFixed(0)} was available `
+      + `(the set sits at ${level.toFixed(0)}, and sRGB allows ${ceiling.toFixed(0)} at L${lobe.lightness.toFixed(0)} h${lobe.hue.toFixed(0)})`
+    );
+  }
+});
+
+test('an unreachable chroma comes back as the most the display can give, at the same hue', () => {
+  // The design asks for one chroma per tier and lets sRGB say what it can
+  // afford. That is only safe if running out of gamut costs chroma and
+  // nothing else: a conversion that clipped the channels instead would keep
+  // the number and silently change the hue, which is the kind of drift that
+  // shows up as one lobe looking wrong and no test failing.
+  for (const [lightness, hue] of [[55, 300], [70, 145], [40, 25], [80, 220], [62, 85]]) {
+    const reachable = hexToLab(lchToHex(lightness, 200, hue));
+    const asked = hexToLab(lchToHex(lightness, 20, hue));
+    const angle = (lab) => ((Math.atan2(lab[2], lab[1]) * 180) / Math.PI + 360) % 360;
+    const drift = Math.abs(((angle(reachable) - angle(asked) + 540) % 360) - 180);
+    assert.ok(drift <= 2, `L${lightness} h${hue}: the hue moved ${drift.toFixed(1)}° when the chroma was pulled in`);
+    assert.ok(
+      Math.abs(reachable[0] - lightness) <= 1.5,
+      `L${lightness} h${hue}: the lightness moved to ${reachable[0].toFixed(1)}`
+    );
+    assert.ok(
+      Math.hypot(reachable[1], reachable[2]) > Math.hypot(asked[1], asked[2]),
+      `L${lightness} h${hue}: asking for more chroma gave less`
+    );
+  }
+});
+
+test('the units that touch are told apart, and dichromacy gets what is free', () => {
+  const structures = atlasStructures();
+  const byFamily = new Map();
+  for (const metadata of structures.values()) {
+    const key = brainColorKey(metadata);
+    if (!byFamily.has(key)) byFamily.set(key, []);
+    byFamily.get(key).push(brainColor(metadata));
+  }
+  const closest = (vision, left, right) => {
+    let best = Infinity;
+    for (const a of byFamily.get(left)) {
+      for (const b of byFamily.get(right)) {
+        best = Math.min(best, cie76(hexToLab(simulate(a, vision)), hexToLab(simulate(b, vision))));
+      }
+    }
+    return best;
+  };
+
+  // What a reader traces is the boundary between two units that actually meet,
+  // so that is what is measured — not the average distance between families,
+  // and not every pair in the catalogue. A palette can put the whole set far
+  // apart on average and still lose the central sulcus, which is what happened
+  // when an earlier version spent its separation on colour-vision headroom and
+  // left the frontal and parietal lobes ΔE 18.7 apart.
+  for (const [left, right] of TOUCHING_UNITS) {
+    const apart = closest('normal', left, right);
+    assert.ok(apart >= 28, `${left} and ${right} touch and are only ΔE ${apart.toFixed(1)} apart (floor 28)`);
+  }
+
+  // Colour-vision deficiency is given what is available rather than what it
+  // would cost: the bands lean along blue-yellow and neighbours are given
+  // different lightness where that is free, which lifts the worst pair from
+  // ΔE 0.5 to about 4. **Four is a difference, not a comfortable one.** This
+  // floor is a deliberate partial measure, chosen over a high one that made
+  // the central sulcus unreadable for everyone, and lowered again by about 1
+  // when a saturated red was added — red, orange and brown share the one
+  // chromatic axis these readers have, so they can only be told apart by
+  // lightness. The claim stops at the large units: structures inside one
+  // family are separated by lightness and saturation, which dichromacy
+  // compresses, and nothing here pretends otherwise.
+  for (const vision of ['protan', 'deutan', 'tritan']) {
+    for (let left = 0; left < SURFACE_FAMILIES.length; left += 1) {
+      for (let right = left + 1; right < SURFACE_FAMILIES.length; right += 1) {
+        const apart = closest(vision, SURFACE_FAMILIES[left], SURFACE_FAMILIES[right]);
+        assert.ok(
+          apart >= 3,
+          `under ${vision}, ${SURFACE_FAMILIES[left]} and ${SURFACE_FAMILIES[right]} come within ΔE ${apart.toFixed(1)} (floor 3)`
+        );
+      }
+    }
+  }
+});
+
 test('cingulate terminology distinguishes aMCC from an unavailable ACC mesh', () => {
   const info = brainStructureInfo({
     bx_id: 62,
@@ -437,7 +604,8 @@ test('cingulate terminology distinguishes aMCC from an unavailable ACC mesh', ()
   assert.equal(info.nameJa, '帯状回・帯状溝（前中部／aMCC）');
   assert.deepEqual(info.hierarchyJa, ['左大脳半球', '辺縁葉', '帯状皮質']);
   assert.equal(info.preferredView, 'left-medial');
-  assert.match(info.noteJa, /前部帯状皮質（ACC）ではありません/);
+  assert.match(info.noteJa, /ACCの独立ラベルはありません/);
+  assert.match(info.note, /no independent ACC label/);
 
   const bytes = readFileSync(new URL('../public/assets/brain/brain.glb', import.meta.url));
   const jsonLength = bytes.readUInt32LE(12);
@@ -469,6 +637,105 @@ test('fine hierarchy keeps epithalamus and cerebellar vermis distinct', () => {
   assert.deepEqual(culmen.hierarchyJa, ['正中', '小脳', '小脳虫部']);
 });
 
+test('a display-only region override changes the breadcrumb but never the colour or the region field', () => {
+  const paracentral = brainStructureInfo({
+    bx_id: 261, bx_cat: 'cortex', bx_label: 'Paracentral gyrus and sulcus',
+    bx_side: 'left', bx_region: 'Frontal lobe',
+  });
+  assert.deepEqual(paracentral.hierarchyJa, ['左大脳半球', '前頭葉・頭頂葉', '大脳回・大脳溝']);
+  // `region`/`regionJa` (as opposed to the breadcrumb) and colour are derived
+  // from the true upstream region, `Frontal lobe`, not from the display
+  // override — #6/#21 of the 2026-09-16 AI re-review asked only for the
+  // breadcrumb to change.
+  assert.equal(paracentral.region, 'Frontal lobe');
+  assert.equal(paracentral.regionJa, '前頭葉');
+  assert.match(paracentral.noteJa, /前頭葉のみに分類/);
+
+  // The lone paracentral *sulcus* is a different structure: the anterior
+  // boundary of the lobule, a frontal-lobe sulcus. The lobule's two-lobe
+  // reading must not leak onto it (third review, R3-30).
+  const paracentralSulcus = brainStructureInfo({
+    bx_id: 307, bx_cat: 'cortex', bx_label: 'Paracentral sulcus',
+    bx_side: 'left', bx_region: 'Frontal lobe',
+  });
+  assert.deepEqual(paracentralSulcus.hierarchyJa, ['左大脳半球', '前頭葉', '大脳溝']);
+  assert.equal(paracentralSulcus.noteJa, null);
+  assert.match(paracentralSulcus.descriptionJa, /中心傍小葉の前方の境界/);
+
+  const lateralOT = brainStructureInfo({
+    bx_id: 169, bx_cat: 'cortex', bx_label: 'Lateral occipitotemporal gyrus',
+    bx_side: 'left', bx_region: 'Temporal lobe',
+  });
+  assert.deepEqual(lateralOT.hierarchyJa, ['左大脳半球', '側頭葉・後頭葉', '大脳回']);
+  assert.equal(lateralOT.region, 'Temporal lobe');
+  assert.equal(lateralOT.regionJa, '側頭葉');
+
+  // Colour is keyed off the true region (via brainColorKey), which the
+  // display override never touches: the paracentral parcel's colour key
+  // still matches a plain frontal-lobe structure's, not a temporal one's.
+  assert.equal(
+    brainColorKey({ bx_cat: 'cortex', bx_label: 'Paracentral gyrus and sulcus', bx_region: 'Frontal lobe' }),
+    brainColorKey({ bx_cat: 'cortex', bx_label: 'Middle frontal gyrus', bx_region: 'Frontal lobe' })
+  );
+  assert.notEqual(
+    brainColorKey({ bx_cat: 'cortex', bx_label: 'Paracentral gyrus and sulcus', bx_region: 'Frontal lobe' }),
+    brainColorKey({ bx_cat: 'cortex', bx_label: 'Lateral occipitotemporal gyrus', bx_region: 'Temporal lobe' })
+  );
+});
+
+test('CL in the thalamic CL–LP–PuM parcel names the central lateral nucleus, not the intralaminar group', () => {
+  const info = brainStructureInfo({
+    bx_cat: 'diencephalon', bx_label: 'Intralaminar and lateral posterior nuclei',
+    bx_side: 'left', bx_region: 'Diencephalon',
+  });
+  assert.equal(info.nameJa, '視床 CL–LP–PuM 区画（外側中心核・後外側核・内側視床枕を含む）');
+  assert.match(info.noteJa, /外側中心核/);
+  assert.match(info.note, /central lateral nucleus/);
+  assert.match(info.noteJa, /brain-merged-parcels\.md/);
+});
+
+test('the hypothalamic parcels no longer share one "integrated parcel" note — 3 of 5 are single-label', () => {
+  for (const label of ['Preoptic hypothalamus', 'Lateral hypothalamus', 'Posterior hypothalamus']) {
+    const info = brainStructureInfo({
+      bx_cat: 'diencephalon', bx_label: label, bx_side: 'left', bx_region: 'Diencephalon',
+    });
+    assert.match(info.noteJa, /片側 1 元ラベル/, `${label} is single-label per side`);
+    assert.doesNotMatch(info.noteJa, /6 元ラベル|4 元ラベル/, `${label} is not described as multi-label`);
+  }
+  const anterior = brainStructureInfo({
+    bx_cat: 'diencephalon', bx_label: 'Anterior hypothalamus', bx_side: 'left', bx_region: 'Diencephalon',
+  });
+  assert.match(anterior.noteJa, /6 元ラベル/);
+  const tuberal = brainStructureInfo({
+    bx_cat: 'diencephalon', bx_label: 'Tuberal hypothalamus', bx_side: 'left', bx_region: 'Diencephalon',
+  });
+  assert.match(tuberal.noteJa, /4 元ラベル/);
+});
+
+test('amygdala notes cite the recovered source label ids and the provenance record', () => {
+  const corticomedial = brainStructureInfo({
+    bx_cat: 'deep_grey', bx_label: 'Corticomedial group', bx_side: 'left', bx_region: 'Telencephalon',
+  });
+  assert.match(corticomedial.noteJa, /\[5, 7, 8, 9\]/);
+  assert.match(corticomedial.noteJa, /brain-merged-parcels\.md/);
+
+  const basolateral = brainStructureInfo({
+    bx_cat: 'deep_grey', bx_label: 'Basolateral complex', bx_side: 'left', bx_region: 'Telencephalon',
+  });
+  assert.match(basolateral.noteJa, /\[2, 3, 6\]/);
+  assert.match(basolateral.noteJa, /外側核（\[1\]）を含まない/);
+});
+
+test('median single-mesh structures say the midline is a storage unit, not an anatomical guarantee', () => {
+  for (const label of ['Habenula', 'Septal nuclei']) {
+    const info = brainStructureInfo({
+      bx_cat: 'diencephalon', bx_label: label, bx_side: 'median', bx_region: 'Diencephalon',
+    });
+    assert.match(info.noteJa, /左右を分けない 1 つのメッシュ/, `${label} explains its midline storage`);
+    assert.match(info.noteJa, /解剖学的な正中構造であることを保証しない/, `${label} does not overclaim`);
+  }
+});
+
 test('capitalized brainstem nuclei and cerebellar peduncles keep their fine families', () => {
   for (const label of ['Nucleus of oculomotor nerve', 'Nucleus of abducens nerve']) {
     const info = brainStructureInfo({
@@ -482,6 +749,84 @@ test('capitalized brainstem nuclei and cerebellar peduncles keep their fine fami
   });
   assert.equal(floccularPeduncle.hierarchy.at(-1), 'Cerebellar peduncles');
   assert.equal(floccularPeduncle.hierarchyJa.at(-1), '小脳脚');
+});
+
+test('"Collateral sulcus" and its posterior transverse variant are cerebral sulci, not the lateral sulcus', () => {
+  // The unfixed regex (`/Lat Fis|lateral sulcus/i`) matched the "lateral
+  // sulcus" substring inside "Col*lateral sulcus*", so both of these fell
+  // under 外側溝 instead of 大脳溝 (2026-09-16 AI terminology check, #3).
+  for (const label of ['Collateral sulcus', 'Posterior transverse collateral sulcus']) {
+    const info = brainStructureInfo({
+      bx_cat: 'cortex', bx_label: label, bx_side: 'left', bx_region: 'Telencephalon',
+    });
+    assert.equal(info.hierarchy.at(-1), 'Cerebral sulci');
+    assert.equal(info.hierarchyJa.at(-1), '大脳溝');
+  }
+});
+
+test('plural "sulci" labels and cortical poles get their own families instead of falling to 大脳皮質/大脳回', () => {
+  const orbitalSulci = brainStructureInfo({
+    bx_cat: 'cortex', bx_label: 'Orbital sulci (H-shaped orbital sulci)', bx_side: 'left', bx_region: 'Frontal lobe',
+  });
+  assert.equal(orbitalSulci.hierarchy.at(-1), 'Cerebral sulci');
+  assert.equal(orbitalSulci.hierarchyJa.at(-1), '大脳溝');
+
+  for (const label of ['Occipital pole', 'Temporal pole']) {
+    const info = brainStructureInfo({
+      bx_cat: 'cortex', bx_label: label, bx_side: 'left',
+      bx_region: label === 'Occipital pole' ? 'Occipital lobe' : 'Temporal lobe',
+    });
+    assert.equal(info.hierarchy.at(-1), 'Cerebral poles');
+    assert.equal(info.hierarchyJa.at(-1), '大脳の極');
+  }
+});
+
+test('the aqueduct of midbrain is filed under the ventricular system, not generic brainstem anatomy', () => {
+  const info = brainStructureInfo({
+    bx_cat: 'brainstem', bx_label: 'Aqueduct of midbrain', bx_side: 'median', bx_region: 'Brainstem',
+  });
+  assert.equal(info.hierarchy.at(-1), 'Ventricular system');
+  assert.equal(info.hierarchyJa.at(-1), '脳室系');
+  // The side/region position stays with the brainstem/midbrain it runs
+  // through — only the fine family moves.
+  assert.equal(info.region, 'Brainstem');
+  assert.equal(info.regionJa, '脳幹');
+});
+
+test('base of peduncle is corrected to the midbrain, and its note names the upstream cerebellum tag', () => {
+  const info = brainStructureInfo({
+    bx_cat: 'cerebellum', bx_label: 'Base of peduncle', bx_side: 'left', bx_region: 'Cerebellum',
+  });
+  assert.equal(info.nameJa, '大脳脚底');
+  assert.equal(info.category, 'brainstem');
+  assert.equal(info.categoryNameJa, '脳幹');
+  assert.equal(info.region, 'Midbrain');
+  assert.equal(info.regionJa, '中脳');
+  assert.deepEqual(info.hierarchyJa, ['左中脳', '中脳', '中脳表面解剖']);
+  assert.match(info.noteJa, /小脳/, 'the note names the upstream placement it corrects');
+  assert.match(info.note, /cerebellum/i, 'the note names the upstream placement it corrects');
+});
+
+test('septum pellucidum and choroid plexus are not described as CSF spaces', () => {
+  const septum = brainStructureInfo({
+    bx_cat: 'ventricles', bx_label: 'Septum pellucidum', bx_side: 'median', bx_region: 'Telencephalon',
+  });
+  const plexus = brainStructureInfo({
+    bx_cat: 'ventricles', bx_label: 'Choroid plexus', bx_side: 'left', bx_region: 'ventricles',
+  });
+  for (const info of [septum, plexus]) {
+    assert.doesNotMatch(info.descriptionJa, /脳脊髄液腔(そのもの)?です/);
+    assert.doesNotMatch(info.description, /is a( connected)? cerebrospinal-fluid space/i);
+    assert.equal(info.hierarchy.at(-1), 'Ventricular system — related structures');
+    assert.equal(info.hierarchyJa.at(-1), '脳室系の関連構造');
+  }
+  // The shared fallback used by any remaining ventricle mesh must still read
+  // correctly — i.e. it must not claim every ventricular-system mesh is a CSF
+  // space either.
+  const unlabelledVentricleMesh = brainStructureInfo({
+    bx_cat: 'ventricles', bx_label: 'Some unlisted ventricular mesh', bx_side: 'median', bx_region: 'ventricles',
+  });
+  assert.doesNotMatch(unlabelledVentricleMesh.descriptionJa, /^脳内で連続する脳脊髄液腔の一部です。$/);
 });
 
 const FIXTURE_STRUCTURES = [
@@ -575,6 +920,87 @@ function hslOf(mesh) {
 
 function settle(scene) {
   for (let i = 0; i < 240; i += 1) scene.update(1 / 60);
+}
+
+const CORTICAL_LOBES = ['frontal', 'parietal', 'temporal', 'occipital', 'limbic', 'insula'];
+/** The families a reader meets on the outside of the model, before any slider. */
+const SURFACE_FAMILIES = [...CORTICAL_LOBES, 'cerebellum', 'brainstem'];
+
+/**
+ * Units whose surfaces actually meet, so a reader has to see where one ends.
+ * Listed rather than derived: which lobes border which is anatomy, not
+ * something the palette or the mesh names can be asked.
+ */
+const TOUCHING_UNITS = [
+  ['frontal', 'parietal'], ['frontal', 'temporal'], ['parietal', 'temporal'],
+  ['parietal', 'occipital'], ['temporal', 'occipital'], ['frontal', 'limbic'],
+  ['parietal', 'limbic'], ['occipital', 'limbic'], ['temporal', 'limbic'],
+  ['frontal', 'telencephalon'], ['parietal', 'telencephalon'], ['temporal', 'telencephalon'],
+  ['frontal', 'insula'], ['parietal', 'insula'], ['temporal', 'insula'],
+  ['temporal', 'cerebellum'], ['occipital', 'cerebellum'], ['cerebellum', 'brainstem'],
+];
+
+/**
+ * Dichromacy simulation — Machado, Oliveira & Fernandes (2009), severity 1.0,
+ * applied in linear RGB. It is a model of what a dichromat sees, not a
+ * measurement of it; it is here to keep a palette from being separated along
+ * an axis a reader may not have, which is a mistake that is otherwise
+ * invisible to whoever picked the colours.
+ */
+const DICHROMACY = {
+  normal: [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
+  protan: [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]],
+  deutan: [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.011820, 0.042940, 0.968881]],
+  tritan: [[1.255528, -0.076749, -0.178779], [-0.078411, 0.930809, 0.147602], [0.004733, 0.691367, 0.303900]],
+};
+
+function simulate(hex, vision) {
+  if (vision === 'normal') return hex;
+  const linear = [1, 3, 5]
+    .map((start) => Number.parseInt(hex.slice(start, start + 2), 16) / 255)
+    .map((value) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4));
+  const seen = DICHROMACY[vision].map((row) => (
+    Math.min(1, Math.max(0, row[0] * linear[0] + row[1] * linear[1] + row[2] * linear[2]))
+  ));
+  return `#${seen
+    .map((value) => (value <= 0.0031308 ? value * 12.92 : 1.055 * value ** (1 / 2.4) - 0.055))
+    .map((value) => Math.round(Math.min(1, Math.max(0, value)) * 255).toString(16).padStart(2, '0'))
+    .join('')}`;
+}
+
+function atlasStructures() {
+  const bytes = readFileSync(new URL('../public/assets/brain/brain.glb', import.meta.url));
+  const jsonLength = bytes.readUInt32LE(12);
+  const gltf = JSON.parse(bytes.subarray(20, 20 + jsonLength).toString());
+  const selectableCategories = new Set([
+    'cortex', 'deep_grey', 'diencephalon', 'white_matter',
+    'ventricles', 'cerebellum', 'brainstem',
+  ]);
+  const structures = new Map();
+  for (const node of gltf.nodes) {
+    const metadata = node.extras;
+    if (metadata && selectableCategories.has(metadata.bx_cat)) {
+      structures.set(`${metadata.bx_cat}:${metadata.bx_label}`, metadata);
+    }
+  }
+  return structures;
+}
+
+/** Where a colour sits on the Lab hue circle, which is what "family" means here. */
+function labHue([, a, b]) {
+  return ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360;
+}
+
+/** The arc a set of hues occupies — the circle minus its largest empty gap. */
+function circularSpread(hues) {
+  if (hues.length < 2) return 0;
+  const sorted = [...hues].sort((left, right) => left - right);
+  let widestGap = 0;
+  for (let index = 0; index < sorted.length; index += 1) {
+    const next = index === sorted.length - 1 ? sorted[0] + 360 : sorted[index + 1];
+    widestGap = Math.max(widestGap, next - sorted[index]);
+  }
+  return 360 - widestGap;
 }
 
 function hexToLab(hex) {
@@ -848,4 +1274,76 @@ test('brain: a structure the settings are not drawing has no label to wait for',
   scene.clearIsolation();
   assert.equal(label.isDrawn(), true);
   scene.dispose();
+});
+
+test('hiding the isolated structure says the isolation ended, not only that something is hidden', () => {
+  // Found by review on PR #90. Hiding the isolated structure has always dropped
+  // the isolation — "only this one" and "not this one" cannot both be true —
+  // but only the visibility event was sent. `AnatomyTreePanel` learns about
+  // isolation from `onAnatomyIsolation` and nowhere else, so the row went on
+  // wearing its isolated marker while the scene reported no isolation at all.
+  for (const hide of [
+    (scene, id) => scene.setStructureHidden(id, true),
+    (scene, id) => scene.setStructuresHidden([id], true),
+  ]) {
+    const scene = buildScene();
+    const id = scene.selectables[0].userData.atlasId;
+    scene.isolateStructure(id);
+    assert.equal(scene.getAnatomyIsolation(), id);
+
+    let announced = null;
+    let announcements = 0;
+    scene.onAnatomyIsolation((value) => { announced = value; announcements += 1; });
+    assert.equal(hide(scene, id), true);
+
+    assert.equal(scene.getAnatomyIsolation(), null, 'the isolation is over');
+    assert.equal(announcements, 1, 'and it was announced exactly once');
+    assert.equal(announced, null, 'as the isolation being over');
+    scene.dispose();
+  }
+});
+
+test('hiding something the reader did not ask a reveal for is not announced as an isolation', () => {
+  // The other half of the rule: a hide that ends nothing must stay quiet, or
+  // every press repaints every surface that listens for isolation.
+  const scene = buildScene();
+  const [first, second] = scene.selectables.map((mesh) => mesh.userData.atlasId);
+  scene.isolateStructure(first);
+  let announcements = 0;
+  scene.onAnatomyIsolation(() => { announcements += 1; });
+  scene.setStructuresHidden([second], true);
+  assert.equal(scene.getAnatomyIsolation(), first, 'the isolation is untouched');
+  assert.equal(announcements, 0, 'so nothing about it was announced');
+  scene.dispose();
+});
+
+test('a visibility change the reader made themselves discards the reveal snapshot', () => {
+  // Also from PR #90's review. `restoreDisplay()` puts back the *whole* hidden
+  // set from the snapshot, so a hide or show made after a reveal would be
+  // silently thrown away by "Back to how it was" — the reader's own change
+  // undone by a button that says it undoes the reveal's.
+  for (const [what, change] of [
+    ['one structure hidden', (scene, id) => scene.setStructureHidden(id, true)],
+    ['a group hidden', (scene, id) => scene.setStructuresHidden([id], true)],
+    ['everything shown again', (scene) => scene.showAllHiddenStructures()],
+  ]) {
+    const scene = buildScene();
+    const deep = scene.selectables.find((mesh) => mesh.userData.bx_cat === 'deep_grey')
+      ?? scene.selectables[1];
+    const id = deep.userData.atlasId;
+    // Something for `showAllHiddenStructures` to undo, taken before the reveal
+    // so the snapshot records it.
+    scene.setStructureHidden(scene.selectables[0].userData.atlasId, true);
+    const revealed = scene.revealStructure(id);
+    assert.equal(revealed.ok, true, `${what}: the reveal ran`);
+    assert.equal(scene.canRestoreDisplay(), true, `${what}: and left a way back`);
+
+    change(scene, scene.selectables[2].userData.atlasId);
+    assert.equal(
+      scene.canRestoreDisplay(),
+      false,
+      `${what}: the snapshot is stale and must not be offered`
+    );
+    scene.dispose();
+  }
 });

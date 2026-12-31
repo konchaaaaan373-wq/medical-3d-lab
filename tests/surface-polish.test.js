@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+
+import { customProperties, fontSizePx, rulesOf } from '../scripts/lib/css.mjs';
 import { readFileSync } from 'node:fs';
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
@@ -18,13 +20,15 @@ function contrast(foreground, background) {
 }
 
 function routeTokens(css, route) {
-  const blocks = [...css.matchAll(new RegExp(`html\\[data-route=['"]${route}['"]\\]\\s*\\{([^}]+)\\}`, 'g'))]
-    .map((match) => match[1]);
-  assert.ok(blocks.length > 0, `${route} route token block must exist`);
+  // Through the shared reader rather than a hand-built `[^}]+` body: that
+  // spelling lets an at-rule's opening brace swallow the first rule nested
+  // inside it, so a token overridden inside a `@media` block was read as part
+  // of one enormous declaration list.
+  const selects = (selectors) => new RegExp(`html\\[data-route=['"]${route}['"]\\]`).test(selectors);
+  assert.ok([...rulesOf(css)].some((rule) => selects(rule.selectors)), `${route} route token block must exist`);
+  const tokens = customProperties(css, selects);
   return Object.fromEntries(
-    blocks.flatMap((block) =>
-      [...block.matchAll(/--([a-z-]+):\s*(#[0-9a-f]{6})/gi)].map((match) => [match[1], match[2]])
-    )
+    Object.entries(tokens).filter(([, value]) => /^#[0-9a-f]{6}$/i.test(value))
   );
 }
 
@@ -57,13 +61,29 @@ test('reading routes use direct headings and legal prose remains body-sized', ()
   const legal = read('src/app/Legal.js');
   const css = read('src/styles/surface-polish.css');
 
-  assert.match(landing, /Public beta/);
-  assert.match(landing, /3D anatomy model/);
+  // BYOKI MOTION (2026-09-30): the front door is the product's name and
+  // promise, read from the one place they live — not an anatomy atlas's title.
+  assert.match(landing, /BRAND\.tagline/);
+  assert.doesNotMatch(landing, /人体の3D解剖モデル/);
   assert.match(trust, /Model status and medical review/);
   assert.match(trust, /モデルの公開状態と医学レビュー/);
   assert.doesNotMatch(trust, /Maturity and medical review are different claims/);
-  assert.match(legal, /Model information/);
-  assert.match(css, /\.legal-body p\s*\{[^}]*font-size:\s*16px/s);
+  // The legal pages reach the publication record through the shared header
+  // rather than through a nav of their own. The label changed with it: "Model
+  // information", pressed with a model on screen, promised something about
+  // that model and arrived at a ledger of seventy.
+  assert.match(legal, /createShellHeader\(/);
+  // The header no longer offers the publication record at all (owner's
+  // decision, 2026-09-27): it is the product's own ledger, not a reader's
+  // destination.
+  const shell = read('src/components/ShellHeader.js');
+  assert.doesNotMatch(shell, /ja: '公開とレビュー'/);
+  assert.doesNotMatch(shell, /route: MODEL_INFO_ROUTE/);
+  // The size `.legal-body p` ends up with, not "somewhere after that selector
+  // there is a 16px": the anchored form reads the first `font-size` it finds
+  // after one spelling of the selector, which is two of this repo's recorded
+  // ways to measure the wrong rule (L-02, L-03).
+  assert.equal(fontSizePx(css, '.legal-body p'), 16);
 });
 
 test('new light-route tokens clear small-text contrast', () => {
@@ -93,6 +113,6 @@ test('mixed light and dark model surfaces keep small text and focus visible', ()
   );
   assert.match(
     css,
-    /html\[data-route='explorer'\] \.public-models \.landing-demo :focus-visible\s*\{[^}]*outline-color:\s*#38e1ef;/s
+    /html\[data-route='explorer'\] \.public-models \.landing-demo :focus-visible\s*\{[^}]*outline-color:\s*var\(--accent\);/s
   );
 });

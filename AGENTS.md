@@ -59,7 +59,7 @@ If ownership is unclear, use the document map in `docs/grand-design.md` rather t
 
 Current scenes are educational conceptual models, not patient-specific simulators or clinical decision tools. Do not imply precision or validation beyond the model's evidence. Do not expose clinical-looking numeric claims from immature scenes. Changes to medical values require tests and the relevant evidence/provenance documentation.
 
-The current beta publishes anatomy only. Do not substitute a pathology scene for a missing anatomy scene or bypass the release gate.
+Check the current publication decision for each scene in `src/catalog/release.js`. Do not substitute a pathology scene for a missing anatomy scene or bypass the release gate.
 
 ## Existing verification
 

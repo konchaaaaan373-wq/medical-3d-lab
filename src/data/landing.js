@@ -19,7 +19,13 @@ export const LANDING_MODEL_ORDER = Object.freeze([
   'brain-anatomy',
   'heart-anatomy',
   'lung-anatomy',
+  // Published 2026-09-16. The open models lead the page, so it sits above the
+  // lung rather than after it: a visitor who stops reading part way down has
+  // seen only models that open.
   'liver-anatomy',
+  // Published 2026-09-22, the first model here that is not an atlas. Same
+  // reason for the position: the open models lead, whatever kind they are.
+  'cardiac-output',
   'kidney-anatomy',
   'stomach-anatomy',
   'intestine-anatomy',
@@ -33,7 +39,6 @@ export const LANDING_MODEL_ORDER = Object.freeze([
   'uterus-anatomy',
   'prostate-anatomy',
   'male-tract-anatomy',
-  'knee-anatomy',
   'shoulder-anatomy',
   'hip-anatomy',
   'eye-anatomy',
@@ -48,6 +53,7 @@ export const LANDING_MODEL_ORDER = Object.freeze([
   'oral-anatomy',
   'pelvic-floor-anatomy',
   'hand-anatomy',
+  'knee-anatomy',
   'foot-anatomy',
   'skeleton-overview',
   'neck-anatomy',
@@ -59,6 +65,7 @@ export const LANDING_MODEL_ORDER = Object.freeze([
   'circulation',
   'myocardial-ischemia',
   'amyloid-beta',
+  'higher-brain-function',
   'renal-filtration',
   'pulmonary-edema',
   'pneumonia-consolidation',
@@ -339,6 +346,12 @@ export const LANDING_MODEL_PRESENTATION = Object.freeze({
     ['LOADING', 'PV LOOP', 'CONGESTION'],
     ['負荷', '圧−容積', 'うっ血']
   ),
+  'cardiac-output': presentation(
+    'Raise the resistance and watch pressure and output go opposite ways, from one solved beat.',
+    '血管抵抗を上げると、血圧と拍出は逆を向く。どちらも同じ 1 拍から。',
+    ['FILLING', 'RESISTANCE', 'CONTRACTILITY'],
+    ['充満', '血管抵抗', '収縮力']
+  ),
   'stomach-anatomy': presentation(
     'Pick the antrum, then fade the wall to the sphincter it empties through.',
     '前庭部を選び、壁を透かして、その先の幽門括約筋を見る。',
@@ -518,6 +531,12 @@ export const LANDING_MODEL_PRESENTATION = Object.freeze({
     '混濁を 3 か所に置いて瞳孔を開き、どちらが通り道にあるかが入れ替わるのを確認。',
     ['THREE PLACES', 'TWO APERTURES', 'BIG IS NOT IN THE WAY'],
     ['3 つの場所', '2 つの開口部', '広い＝邪魔とは限らない']
+  ),
+  'higher-brain-function': presentation(
+    'Put the lesion on one gyrus and watch repetition fail while understanding does not.',
+    '病変を 1 つの脳回に置き、理解が保たれたまま復唱だけが落ちるのを確認。',
+    ['ONE ROUTE PER TASK', 'RIGHT-HANDED', 'THE NAME IS A READING'],
+    ['課題ごとに 1 本の経路', '右利き', '症候名は読み取り結果']
   ),
   'bppv': presentation(
     'Take the head back and watch a loop that could drive nothing begin to.',

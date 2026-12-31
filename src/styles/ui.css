@@ -23,6 +23,37 @@
   opacity: 0.85;
 }
 
+/* "病態モデル ›" in place of the eyebrow: the kind of model, and the way back
+   to the others of it (TitleCard.js). Quiet, but a real link. */
+.title-trail {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 4px;
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+.title-trail-parent {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  color: var(--ink-dim);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset: 3px;
+}
+
+.title-trail-parent:hover,
+.title-trail-parent:focus-visible {
+  color: var(--ink);
+  text-decoration-color: currentColor;
+}
+
+.title-trail-separator {
+  color: var(--ink-faint);
+}
+
 .title {
   margin: 0;
   font-size: clamp(19px, 2.6vw, 29px);
@@ -262,6 +293,26 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+/* A one-line (sometimes two-line) caveat tied to the active viewpoint — a
+   medial view is not a midsagittal section, or the model has no right
+   medulla mesh. Only shown when the active view declares one. */
+.inspection-view-notice {
+  margin: 6px 1px 0;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-left: 2px solid var(--caution-ink);
+  border-radius: 4px;
+  background: var(--control-bg);
+  color: var(--caution-ink);
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: pre-line;
+}
+
+.inspection-view-notice[hidden] {
+  display: none;
+}
+
 .inspection-annotations {
   grid-template-columns: minmax(0, 1fr);
 }
@@ -445,6 +496,46 @@
   font-size: 9.5px;
   line-height: 1.42;
 }
+/* What a touched structure is for, when a function model is on screen to say.
+   Set apart from the atlas's own description above it, because it is a
+   different model's reading and a reader has to be able to tell. */
+.anatomy-function {
+  margin: 10px 0 0;
+  padding: 8px 9px;
+  border-left: 2px solid var(--accent);
+  border-radius: 0 6px 6px 0;
+  background: rgba(99, 214, 255, 0.07);
+}
+
+/* At the floor, not below it, although the panel around it is smaller: the
+   type-floor ratchet rejects new small type, and a reading a clinician is
+   meant to act on is the last place to argue for an exception. */
+.anatomy-function-title {
+  display: block;
+  color: var(--ink);
+  font-size: 12px;
+  letter-spacing: .04em;
+}
+
+.anatomy-function-line,
+.anatomy-function-lost {
+  margin: 5px 0 0;
+  color: var(--ink-dim);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.anatomy-function-lost {
+  color: var(--ink);
+}
+
+.anatomy-function-source {
+  margin: 6px 0 0;
+  color: var(--ink-faint);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
 .anatomy-mode-control {
   margin-top: 10px;
 }
@@ -508,7 +599,7 @@
   height: 23px;
   border: 1px solid rgba(255, 255, 255, 0.22);
   border-radius: 50%;
-  box-shadow: inset 0 0 0 1px rgba(7, 16, 28, 0.18), 0 2px 8px rgba(0, 0, 0, 0.24);
+  box-shadow: inset 0 0 0 1px rgba(23, 22, 20, 0.18), 0 2px 8px rgba(0, 0, 0, 0.24);
 }
 
 .anatomy-mode-preview.is-detail {
@@ -540,16 +631,16 @@
 .anatomy-view:hover,
 .anatomy-mode:hover {
   color: var(--ink);
-  border-color: rgba(56, 225, 239, 0.38);
-  background: rgba(56, 225, 239, 0.06);
+  border-color: rgba(240, 137, 74, 0.38);
+  background: rgba(240, 137, 74, 0.06);
 }
 
 .anatomy-view.is-active,
 .anatomy-mode.is-active {
   color: var(--ink);
-  border-color: rgba(56, 225, 239, 0.78);
-  background: rgba(56, 225, 239, 0.15);
-  box-shadow: inset 0 0 0 1px rgba(56, 225, 239, 0.16);
+  border-color: rgba(240, 137, 74, 0.78);
+  background: rgba(240, 137, 74, 0.15);
+  box-shadow: inset 0 0 0 1px rgba(240, 137, 74, 0.16);
 }
 
 .anatomy-mode-check {
@@ -569,7 +660,7 @@
 .anatomy-mode.is-active .anatomy-mode-check {
   border-color: var(--accent);
   background: var(--accent);
-  color: #07151c;
+  color: #191816;
   font-weight: 900;
 }
 
@@ -679,15 +770,34 @@
   gap: 8px;
 }
 
+/*
+ * The control row, and why nothing here scrolls sideways any more.
+ *
+ * It used to be `nowrap` + `overflow-x: auto` at every width. That is a scroll
+ * container, and a scroll container's contribution to an ancestor's intrinsic
+ * width is where engines disagree — which matters because the calm anatomy
+ * console is `width: fit-content` (`anatomy-shell-presentation.css`), so the
+ * row's own width is supposed to be one of the things deciding the box around
+ * it. Measured at 768x1024 on `#/brain-anatomy` (F-137): the row's content is
+ * 245px on both engines, and the box is 245 on Chromium and 231 on WebKit. The
+ * row hides its scrollbar, so the difference was not a clipped row — it was a
+ * control that was not there.
+ *
+ * The first attempt kept the scroll below 560px, where the console is clamped
+ * to `calc(100% - 64px)`, on the theory that a phone still wants one strip.
+ * Codex pointed out what that left: below 431px `product-shell-b6.css` lays
+ * the row out as a six-column grid, so the scroll only ever applied in
+ * **431–560px** — the one band the viewport matrix skips, and therefore the
+ * one band where the same clip could survive unmeasured on a ~500px Safari
+ * window. A safety valve nobody measures is not a safety valve.
+ *
+ * So there is no horizontal scroll left. Above the grid the row wraps: where
+ * the box is wide enough it is still one line, because a wrapping row's
+ * max-content is its one-line width; where an engine sizes the box short it
+ * takes a second line, and every control stays on screen on every engine.
+ */
 #ui[data-anatomy] .button-row {
-  flex-wrap: nowrap;
   gap: 6px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-#ui[data-anatomy] .button-row::-webkit-scrollbar {
-  display: none;
 }
 
 #ui[data-anatomy] .btn.utility {
@@ -777,9 +887,21 @@
 @media (max-width: 720px) {
   #ui[data-anatomy] .legend { display: none; }
   #ui[data-anatomy] .console { padding: 8px 10px 9px; }
+  /* The long description goes; it is a tap away in the Detail tab and can be
+     read at whatever size the reader has chosen.
+
+     `.disclaimer` used to be listed here with it, which meant the one scene
+     this beta publishes carried no "educational, not clinical" statement at all
+     below 720px — measured at 390px: no 教育用, no 臨床使用不可, nothing.
+     `ControlPanel.js` has always said the notice "must always be visible, so a
+     shorter wording is swapped in on narrow screens rather than the notice
+     being dropped", and `.disclaimer-short` exists for exactly that and is
+     already swapped in at 860px. This rule was the one place that broke the
+     promise. A caveat is not a description of the model; it is what the model
+     is allowed to be used for, and there is no width at which that stops
+     applying. */
   #ui[data-anatomy] .stage-summary,
-  #ui[data-anatomy] .stage-summary-ja,
-  #ui[data-anatomy] .disclaimer { display: none; }
+  #ui[data-anatomy] .stage-summary-ja { display: none; }
 }
 
 .legend-item {
@@ -989,6 +1111,21 @@
   color: var(--ink);
 }
 
+/* A row whose value is a phrase rather than a figure. Numbers must not break
+   across lines; words must, or a long one pushes the whole panel off the side
+   of a phone. */
+.metric.is-qualitative {
+  align-items: flex-start;
+}
+
+.metric.is-qualitative .metric-figure {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: right;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
 .metric-unit {
   font-size: 9.5px;
   color: var(--ink-faint);
@@ -1028,8 +1165,8 @@
 
 .metric[data-change='flat'] .metric-change {
   color: var(--ink-dim);
-  background: rgba(167, 182, 206, 0.16);
-  border: 1px solid rgba(167, 182, 206, 0.25);
+  background: rgba(241, 238, 232, 0.12);
+  border: 1px solid rgba(241, 238, 232, 0.188);
 }
 
 .metric[data-change='down'] .metric-change {
@@ -1054,6 +1191,27 @@
 }
 
 /* A guided lesson asking the learner to watch these rows. Presentation only. */
+/* Hidden until a small screen asks for it — see the compact rules below. */
+.metrics-more {
+  display: none;
+  margin-top: 4px;
+  padding: 7px 10px;
+  min-height: 32px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-dim);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.metrics-more:hover {
+  color: var(--ink);
+  border-color: var(--line-strong, var(--line));
+}
+
 .metrics.is-focused .metric:not(.is-watched) {
   display: none;
 }
@@ -2006,18 +2164,19 @@
   /* This deliberately dark tactile instrument sits inside either renderer
      theme. Own its text tokens so a pale canvas theme cannot turn its labels
      dark-on-dark. */
-  --ink: #eaf2ff;
-  --ink-dim: #a7b6ce;
-  --ink-faint: #7f90aa;
-  --border: rgba(140, 175, 225, 0.2);
-  --accent: #38e1ef;
-  --accent-soft: rgba(56, 225, 239, 0.12);
-  --accent-ink: #04121a;
+  --ink: #f1eee8;
+  --ink-dim: #bcb6ac;
+  --ink-faint: #9a9389;
+  --border: rgba(241, 238, 232, 0.15);
+  /* The product's orange: the instrument is what the reader operates. */
+  --accent: #f0894a;
+  --accent-soft: rgba(240, 137, 74, 0.14);
+  --accent-ink: #161513;
   width: 100%;
   padding: 10px 12px 11px;
   gap: 5px;
   box-shadow: none;
-  background: rgba(13, 23, 39, 0.72);
+  background: rgba(31, 30, 28, 0.72);
 }
 
 .model-controls.is-tactile .model-controls-title {
@@ -2057,7 +2216,7 @@
   text-align: left;
   font-family: inherit;
   background: linear-gradient(145deg, rgba(42, 69, 104, 0.82), rgba(20, 34, 57, 0.92));
-  border: 1px solid rgba(91, 221, 235, 0.32);
+  border: 1px solid rgba(245, 164, 114, 0.32);
   border-radius: 11px;
   box-shadow: inset 0 1px rgba(255, 255, 255, 0.07), 0 5px 13px rgba(0, 0, 0, 0.2);
   cursor: pointer;
@@ -2066,7 +2225,7 @@
 }
 
 .model-action-button:hover {
-  border-color: rgba(91, 221, 235, 0.7);
+  border-color: rgba(245, 164, 114, 0.7);
   background: linear-gradient(145deg, rgba(50, 84, 124, 0.9), rgba(23, 40, 66, 0.96));
 }
 
@@ -2082,7 +2241,7 @@
 .model-action-button:disabled {
   cursor: default;
   opacity: 0.62;
-  border-color: rgba(91, 221, 235, 0.18);
+  border-color: rgba(245, 164, 114, 0.18);
 }
 
 .model-action-plus {
@@ -2100,7 +2259,7 @@
 
 .model-action-button.is-complete .model-action-plus {
   color: var(--ink-dim);
-  background: rgba(167, 182, 206, 0.22);
+  background: rgba(241, 238, 232, 0.165);
 }
 
 .model-action-copy {
@@ -2137,13 +2296,13 @@
 .model-action-segment {
   height: 3px;
   border-radius: 2px;
-  background: rgba(140, 175, 225, 0.16);
+  background: rgba(241, 238, 232, 0.12);
   transition: background 160ms ease, box-shadow 160ms ease;
 }
 
 .model-action-segment.is-on {
   background: var(--accent);
-  box-shadow: 0 0 7px rgba(56, 225, 239, 0.4);
+  box-shadow: 0 0 7px rgba(240, 137, 74, 0.4);
 }
 
 /* One mutually exclusive teaching state. It looks like a set of destinations,
@@ -2169,7 +2328,7 @@
   align-items: flex-start;
   justify-content: center;
   gap: 3px;
-  border: 1px solid rgba(140, 175, 225, 0.18);
+  border: 1px solid rgba(241, 238, 232, 0.135);
   border-radius: 11px;
   background: rgba(17, 30, 50, 0.78);
   color: var(--ink-dim);
@@ -2182,7 +2341,7 @@
 
 .model-choice-button:hover {
   color: var(--ink);
-  border-color: rgba(91, 221, 235, 0.48);
+  border-color: rgba(245, 164, 114, 0.48);
   background: rgba(27, 47, 75, 0.9);
 }
 
@@ -2197,9 +2356,9 @@
 
 .model-choice-button.is-selected {
   color: var(--ink);
-  border-color: rgba(91, 221, 235, 0.82);
+  border-color: rgba(245, 164, 114, 0.82);
   background: linear-gradient(145deg, rgba(40, 78, 105, 0.96), rgba(19, 43, 65, 0.96));
-  box-shadow: inset 0 0 0 1px rgba(91, 221, 235, 0.16), 0 0 18px rgba(56, 225, 239, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(245, 164, 114, 0.16), 0 0 18px rgba(240, 137, 74, 0.1);
 }
 
 .model-choice-label {
@@ -2310,7 +2469,7 @@
 
 .ui-toggle:hover {
   color: var(--ink);
-  border-color: rgba(140, 175, 225, 0.4);
+  border-color: rgba(241, 238, 232, 0.3);
 }
 
 /* ---------- 3D labels ---------- */
@@ -2353,7 +2512,7 @@
      `--label-ink*` below are for — `--ink-faint` flips to #586770 on the pale
      presets and put the Japanese line at a measured contrast of 1.11 against
      this chip. */
-  background: rgba(6, 11, 20, 0.6);
+  background: rgba(18, 17, 15, 0.6);
   --label-ink: #eaf2ff;
   --label-ink-faint: rgba(234, 242, 255, 0.66);
   color: var(--label-ink);
@@ -2411,6 +2570,26 @@
   color: var(--label-ink-faint, var(--ink-faint));
 }
 
+/* An authored landmark, not a pick: with nothing selected it is the only thing
+   the model says on its own, and it must not read as an answer to "what did
+   I just tap". Dimmer chip, no glow on the dot, same shape as any other
+   label — a reader who is colour-blind to accent still has muted-vs-bright to
+   go on. */
+.label3d-landmark {
+  background: rgba(18, 17, 15, 0.4);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.label3d-landmark .label-dot {
+  background: var(--label-ink-faint, var(--ink-faint));
+  box-shadow: none;
+}
+
+.label3d-landmark .label-en {
+  font-weight: 500;
+  opacity: 0.78;
+}
+
 /* A name the source itself is not consistent about. Smaller than the name and
    in the same faint ink: enough that "this is not settled" is on the label, not
    so much that the label becomes the warning. */
@@ -2448,7 +2627,7 @@
   right: 0;
   top: 7px;
   height: 2px;
-  background: rgba(140, 175, 225, 0.18);
+  background: rgba(241, 238, 232, 0.135);
   border-radius: 2px;
   overflow: hidden;
 }
@@ -2491,8 +2670,8 @@
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: #101a2c;
-  border: 2px solid rgba(140, 175, 225, 0.35);
+  background: #232220;
+  border: 2px solid rgba(241, 238, 232, 0.262);
   margin-left: 1px;
   transition: background 200ms ease, border-color 200ms ease, transform 200ms ease;
 }
@@ -2624,7 +2803,7 @@
   margin-top: -6px;
   border-radius: 50%;
   background: #f4f9ff;
-  border: 2px solid rgba(6, 11, 20, 0.8);
+  border: 2px solid rgba(18, 17, 15, 0.8);
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
@@ -2633,7 +2812,7 @@
   height: 18px;
   border-radius: 50%;
   background: #f4f9ff;
-  border: 2px solid rgba(6, 11, 20, 0.8);
+  border: 2px solid rgba(18, 17, 15, 0.8);
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
@@ -2685,7 +2864,7 @@
 /* Weight tiers. Story is the way in; Compare and Data are the two ways of
    looking wider; everything else is a utility and should not shout. */
 .btn.secondary {
-  border-color: rgba(140, 175, 225, 0.3);
+  border-color: rgba(241, 238, 232, 0.225);
 }
 
 .btn.utility {
@@ -2948,6 +3127,54 @@
     display: flex;
   }
 
+  /* A panel whose scene declared which rows matter on a small screen shows
+     those, and offers the rest. This wins over the `is-primary` rule above,
+     which decided a read-out's phone layout from a controls property. */
+  .metrics.has-compact .metric[data-compact='extra'] {
+    display: none;
+  }
+
+  /* Wider and tighter, so the four labels that are left do not wrap to two
+     lines each and push the last one out of the rail. Measured at 375x667:
+     at the inherited 176px the filling pressure fell outside the viewport. */
+  .metrics.has-compact {
+    min-width: 204px;
+    gap: 2px;
+    padding: 8px 10px;
+  }
+
+  .metrics.has-compact .metric {
+    gap: 8px;
+  }
+
+  .metrics.has-compact.is-expanded .metric[data-compact='extra'] {
+    display: flex;
+  }
+
+  .metrics.has-compact .metrics-more {
+    display: block;
+  }
+
+  /* The console is what leaves the read-out no room on a phone, not the
+     read-out. Measured at 375x667 before this: the console occupied 378 of
+     667 CSS pixels and the rail was left 133, of which the four figures need
+     about 175. At 844x390 the console took 307 of 390 and the rail collapsed
+     to nothing.
+
+     So the console is capped and scrolls, rather than growing until the
+     figures it is driving are off the screen. Nothing is removed — every
+     preset, every intervention and all four sliders are still there, a short
+     scroll away inside their own panel — and a scene with a small console
+     never reaches the cap.
+
+     (Hiding the per-option explanations was tried first and changed nothing:
+     an existing rule already hides them at this width.) */
+  .model-controls.is-primary {
+    max-height: 46vh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
   .model-controls.is-tactile {
     padding: 8px 9px 9px;
   }
@@ -3073,6 +3300,14 @@
   .model-controls:not(.is-primary) {
     display: none;
   }
+  /* On a landscape phone the rail has room for one panel. A scene that
+     declared a compact read-out has said which one matters; the legend comes
+     back the moment there is height for it. */
+  .metrics.has-compact ~ .legend,
+  .legend:has(~ .metrics.has-compact) {
+    display: none;
+  }
+
 }
 
 @media (max-width: 560px) {
@@ -3209,6 +3444,16 @@
      the title and the review badge all stay. */
   .top-bar {
     max-height: 20dvh !important;
+  }
+
+  /* What the bar must keep is what the scene said it must keep. A read-out
+     that declared a compact set has named the rows a reader cannot do without,
+     and 20dvh is 133px against 667 — three of `cardiac-output`'s four, with
+     the filling pressure cut off, which is the wrong half of what that scene
+     teaches. 30dvh is 200px and holds all four with the legend above them.
+     Scenes that declare nothing are untouched. */
+  .top-bar:has(.metrics.has-compact) {
+    max-height: 30dvh !important;
   }
 
   .console {
@@ -3731,9 +3976,13 @@
     /* Never taller than the band above the console, less the room the title and
        selection cards need. A tall console (circulation ships 359px of one)
        would otherwise push the sheet up into them. */
+    /* Floored for the same reason as the parts sheet, and measured the same
+       way: the subtraction reached 38px on the kidney, where the top bar's
+       "what is shown elsewhere" panel is 298px tall on a phone. 240px holds
+       this sheet's head and its first row of choices. */
     max-height: min(
       50dvh,
-      calc(100dvh - var(--console-height, 0px) - var(--chrome-bottom, 0px) - 22px)
+      max(240px, calc(100dvh - var(--console-height, 0px) - var(--chrome-bottom, 0px) - 22px))
     );
     background: var(--panel-sheet);
     box-shadow: var(--shadow);

@@ -104,6 +104,44 @@ export const SCENE_MANIFEST = [
     load: () => import('../scenes/nervous/scenes/amyloidBeta/index.js'),
   },
   {
+    id: 'higher-brain-function',
+    slug: 'higher-brain-function',
+    titleEn: 'Higher cortical function and the lesion that cuts it',
+    titleJa: '高次脳機能と、それを切る病変',
+    storyTitleEn: 'Which route did the lesion take away?',
+    storyTitleJa: 'その病変が奪ったのは、どの経路か',
+    system: 'nervous',
+    organ: 'brain',
+    disease: 'higher-cortical-dysfunction',
+    conditions: [
+      'aphasia', 'Broca aphasia', 'Wernicke aphasia', 'conduction aphasia', 'transcortical aphasia',
+      'hemispatial neglect', 'apraxia', 'Gerstmann syndrome', 'alexia without agraphia',
+      'disconnection syndrome', 'amnesia',
+      '失語', '高次脳機能障害', '半側空間無視', '失行', '失読', '失書', '離断症候群', 'Gerstmann 症候群',
+    ],
+    status: 'alpha',
+    modelCard: 'docs/model-cards/higher-brain-function.md',
+    modelProfile: 'higher-brain-function-route-network',
+    description:
+      'A right-handed brain: each clinical task is a route through named structures, and which routes a lesion leaves is the syndrome.',
+    descriptionJa:
+      '右利きの脳。各課題は名前の付いた構造を通る 1 本の経路で、病変が残した経路の組み合わせが症候になります。',
+    tags: ['localisation', 'language', 'disconnection', 'attention'],
+    /**
+     * This scene's model can also answer a question the *anatomy* scenes get
+     * asked: a reader touches a structure and wants to know what it is for.
+     *
+     * Declared here rather than hard-coded in the surface that shows it. A
+     * surface naming a scene id is a second release decision made by whoever
+     * was editing that file (`tests/public-manifest.test.js`), and this one is
+     * a release decision: the reading may be shown exactly where this scene is
+     * open, which in a production build is nowhere until its medical review is
+     * recorded.
+     */
+    providesStructureFunctions: true,
+    load: () => import('../scenes/nervous/scenes/higherBrainFunction/index.js'),
+  },
+  {
     id: 'heart-anatomy',
     slug: 'heart-anatomy',
     titleEn: 'Interactive heart anatomy',
@@ -139,6 +177,39 @@ export const SCENE_MANIFEST = [
       '時変エラスタンスの閉ループ循環モデル。リモデリング・PV ループ・圧波形がすべて同じモデルから導かれます。',
     tags: ['haemodynamics', 'reference-implementation', 'learning-module'],
     load: () => import('../scenes/cardiovascular/scenes/heartFailure/index.js'),
+  },
+  {
+    id: 'cardiac-output',
+    slug: 'cardiac-output',
+    titleEn: 'Cardiac output',
+    titleJa: '心拍出量',
+    storyTitleEn: 'What decides how much leaves',
+    storyTitleJa: '何が拍出量を決めているのか',
+    system: 'cardiovascular',
+    organ: 'heart',
+    disease: null,
+    conditions: [
+      'cardiac output',
+      'preload',
+      'afterload',
+      'contractility',
+      'stroke volume',
+      '心拍出量',
+      '前負荷',
+      '後負荷',
+      '収縮力',
+      '1回拍出量',
+    ],
+    uses: ['education', 'clinical-learning'],
+    status: 'alpha',
+    modelCard: 'docs/model-cards/cardiac-output.md',
+    modelProfile: 'cardiac-output-elastance-experiment',
+    description:
+      'Blood pressure going up does not mean the heart sends out more: an introduction shows it with the vessel-narrowing part of a vasopressor’s action, and the full model moves filling, resistance, contractility or rate one at a time.',
+    descriptionJa:
+      '血圧が上がっても、心臓から送り出す量が増えたとは限らない——昇圧薬の血管を縮める作用で確かめる入門と、循環充満・体血管抵抗・収縮力・心拍数を 1 つずつ動かす詳しいモデル。',
+    tags: ['haemodynamics', 'learning-module', 'one-factor-at-a-time'],
+    load: () => import('../scenes/cardiovascular/scenes/cardiacOutput/index.js'),
   },
   {
     id: 'circulation',
@@ -776,9 +847,9 @@ export const SCENE_MANIFEST = [
     modelCard: 'docs/model-cards/rotator-cuff-tear.md',
     modelProfile: 'rotator-cuff-tear-containment',
     description:
-      'The cuff does not lift the arm; it holds the head on its socket. The tendon in front and the one behind pull against each other, so the whole width of the top tendon can be gone with the head exactly where it was.',
+      'The cuff mainly holds the head on its socket rather than lifting the arm (the top tendon helps start the lift). The tendon in front and the one behind pull against each other, so the whole width of the top tendon can be gone with the head exactly where it was.',
     descriptionJa:
-      '腱板は腕を持ち上げるものではなく、骨頭を臼蓋に保つものです。前の腱と後ろの腱が引き合っているため、上の腱が全幅失われても骨頭は元の位置のままでありえます。',
+      '腱板のおもな役目は、腕を持ち上げることより骨頭を臼蓋に保つことです（上の腱は腕の上げ始めを助けます）。前の腱と後ろの腱が引き合っているため、上の腱が全幅失われても骨頭は元の位置のままでありえます。',
     tags: ['musculoskeletal', 'injury-state', 'geometric-model'],
     load: () => import('../scenes/musculoskeletal/scenes/rotatorCuffTear/index.js'),
   },

@@ -9,11 +9,6 @@
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
 }
 
-
-.global-nav-brand-compact {
-  display: none;
-}
-
 .global-nav-current {
   flex-direction: row;
   align-items: center;
@@ -32,60 +27,6 @@
   color: var(--ink-dim);
 }
 
-/* A visible model control on every visual path. Do not rely on a hamburger
- * whose label is clipped away; the user asked for a model chooser, so say so. */
-.global-nav-trigger {
-  width: auto;
-  min-width: 76px;
-  min-height: 44px;
-  padding: 0 11px;
-  gap: 7px;
-}
-
-.global-nav-trigger-label {
-  position: static;
-  width: auto;
-  height: auto;
-  overflow: visible;
-  clip-path: none;
-  white-space: nowrap;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.global-nav-trigger-chevron {
-  flex: none;
-  font-size: 16px;
-  line-height: 1;
-  transform: translateY(-1px);
-  transition: transform 140ms ease;
-}
-
-.global-scene-nav.is-open .global-nav-trigger-chevron {
-  transform: translateY(1px) rotate(180deg);
-}
-
-/* Drawer = fixed head + one scrolling model list + quiet footer. */
-.global-nav-panel {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  color-scheme: dark;
-  scrollbar-color: rgba(145, 171, 204, 0.42) transparent;
-}
-
-.global-nav-panel-head {
-  flex: none;
-  margin-bottom: 6px;
-  padding-bottom: 7px;
-  border-bottom: 1px solid color-mix(in srgb, var(--border) 72%, transparent);
-}
-
-.global-nav-panel-title {
-  font-size: 15px;
-  letter-spacing: -0.01em;
-}
-
 .global-nav-list {
   flex: 1 1 auto;
   min-height: 0;
@@ -97,18 +38,15 @@
   scrollbar-color: rgba(145, 171, 204, 0.42) transparent;
 }
 
-.global-nav-list::-webkit-scrollbar,
-.global-nav-panel::-webkit-scrollbar {
+.global-nav-list::-webkit-scrollbar {
   width: 9px;
 }
 
-.global-nav-list::-webkit-scrollbar-track,
-.global-nav-panel::-webkit-scrollbar-track {
+.global-nav-list::-webkit-scrollbar-track {
   background: transparent;
 }
 
-.global-nav-list::-webkit-scrollbar-thumb,
-.global-nav-panel::-webkit-scrollbar-thumb {
+.global-nav-list::-webkit-scrollbar-thumb {
   border: 2px solid transparent;
   border-radius: 999px;
   background: rgba(145, 171, 204, 0.38);
@@ -171,18 +109,6 @@
   color: inherit;
 }
 
-.global-nav-scene-kind {
-  flex: 0 0 auto;
-  width: 74px;
-  color: var(--ink-faint);
-  font-size: 10px;
-  line-height: 1.25;
-}
-
-.global-nav-scene-kind .lang-ja {
-  font-size: 10px;
-}
-
 .global-nav-current-check {
   flex: none;
   width: 20px;
@@ -225,6 +151,18 @@
   outline: 2px solid var(--accent);
   outline-offset: 2px;
   border-radius: 4px;
+}
+
+/* The tab this scene lives under. Minimal on purpose: a weight change and an
+ * underline read at 11.5px without needing a second color. This file loads
+ * after `navigation.css` and is where `.global-nav-footer-link`'s own rules
+ * already live, so an `[aria-current]` rule placed anywhere else would be the
+ * one left behind by the cascade, not the one that wins it. */
+.global-nav-footer-link[aria-current='page'] {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 /* --------------------------------------------------------------------------
@@ -379,22 +317,6 @@
   color: var(--ink);
 }
 
-@media (max-width: 980px) {
-  /* Upstream navigation hides the brand name below 980px. Keep a compact but
-   * explicit product identity instead of relying on the 3D mark alone. */
-  .global-nav-brand-name {
-    display: inline;
-  }
-
-  .global-nav-brand-full {
-    display: none;
-  }
-
-  .global-nav-brand-compact {
-    display: inline;
-  }
-}
-
 @media (max-width: 720px) {
   .global-scene-nav,
   .global-scene-nav.is-single {
@@ -414,27 +336,6 @@
     gap: 6px;
   }
 
-  .global-nav-brand-mark {
-    width: 32px;
-    height: 32px;
-  }
-
-  .global-nav-brand-name {
-    display: inline;
-    max-width: none;
-    overflow: visible;
-    white-space: nowrap;
-    font-size: 11px;
-  }
-
-  .global-nav-brand-full {
-    display: none;
-  }
-
-  .global-nav-brand-compact {
-    display: inline;
-  }
-
   .global-nav-current {
     flex: 1 1 auto;
     min-width: 0;
@@ -447,32 +348,14 @@
     font-size: 12px;
   }
 
-  .global-nav-trigger,
   .global-nav-favorite,
-  .global-nav-close,
   .global-nav-scene {
     min-height: 44px;
-  }
-
-  .global-nav-trigger {
-    min-width: 70px;
-    padding: 0 9px;
   }
 
   .global-nav-favorite {
     width: 44px;
     height: 44px;
-  }
-
-  .global-nav-close {
-    width: 44px;
-    height: 44px;
-  }
-
-  .global-nav-panel {
-    top: max(62px, calc(env(safe-area-inset-top) + 55px));
-    bottom: max(8px, env(safe-area-inset-bottom));
-    padding: 10px 10px 8px;
   }
 
   .global-nav-organ {
@@ -505,29 +388,9 @@
   }
 }
 
-@media (max-width: 520px) {
-  .global-nav-scene-kind {
-    width: 62px;
-    font-size: 9.5px;
-  }
-
-  .global-nav-scene-kind .lang-ja {
-    font-size: 9.5px;
-  }
-}
-
 @media (max-width: 390px) {
-  .global-nav-brand-name {
-    font-size: 10.5px;
-  }
-
   .global-nav-current-label {
     font-size: 11.5px;
-  }
-
-  .global-nav-trigger {
-    min-width: 68px;
-    padding-inline: 8px;
   }
 }
 
@@ -539,26 +402,9 @@
 }
 
 @media (max-height: 460px) and (min-aspect-ratio: 8 / 5) {
-  .global-nav-trigger,
   .global-nav-favorite,
-  .global-nav-close,
   .global-nav-scene {
     min-height: 44px;
-  }
-
-  .global-nav-close {
-    width: 44px;
-    height: 44px;
-  }
-
-  .global-nav-panel {
-    max-height: calc(100vh - 80px);
-    padding: 8px 10px 7px;
-  }
-
-  .global-nav-panel-head {
-    margin-bottom: 3px;
-    padding-bottom: 4px;
   }
 
   .global-nav-organ {
@@ -591,13 +437,6 @@
     grid-template-columns: repeat(2, minmax(120px, 1fr));
   }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .global-nav-trigger-chevron {
-    transition: none;
-  }
-}
-
 
 /* UX audit pass: model-first opening composition and flatter chooser. */
 #ui[data-anatomy-shell='calm'] .title-card {
@@ -647,14 +486,6 @@
   line-height: 1.3;
   font-weight: 650;
 }
-.global-nav-panel-head .global-nav-favorite {
-  flex: none;
-  width: 44px;
-  height: 44px;
-  margin-left: auto;
-}
-.global-nav-panel-head .global-nav-close { margin-left: 2px; }
-.global-nav-scene-kind { display: none; }
 
 #ui[data-anatomy-shell='calm'] .usage-recording-settings {
   display: block;
@@ -683,17 +514,29 @@
   transform: rotate(180deg);
 }
 
+/* Above the control bar, wherever the bar happens to end up. `--console-reach`
+   is the measured distance from the bottom of the viewport to the top of the
+   bar — its height, its standoff and whatever the safe-area inset did to it,
+   all at once — published by `src/app/consoleReach.js`. The fallback is what
+   this used to be at a tall viewport, for the moment before the first
+   measurement and for a browser with no `ResizeObserver`.
+
+   It was a px constant per media query, one per phone shape, each written as
+   "the console is N tall". That printed the hint across the bar twice: once
+   over the slider, once when the bar grew a line because the clinical-use
+   notice stopped being dropped on phones. `check-viewports.mjs` caught both and
+   prevented neither, which is what F-116 was about. */
 .anatomy-shell-gesture-hint {
   position: fixed;
   left: 50%;
-  bottom: clamp(86px, 16vh, 132px);
+  bottom: calc(var(--console-reach, 132px) + 12px);
   z-index: 8;
   transform: translateX(-50%);
   max-width: min(88vw, 420px);
   padding: 7px 11px;
   border: 1px solid rgba(164, 188, 218, 0.2);
   border-radius: 999px;
-  background: rgba(6, 11, 20, 0.68);
+  background: rgba(18, 17, 15, 0.68);
   color: rgba(236, 244, 255, 0.84);
   pointer-events: none;
   font-size: 11.5px;
@@ -717,7 +560,6 @@
 }
 
 @media (max-width: 720px) {
-  .global-nav-brand-mark { display: none; }
   /* Was `gap: 0`, which was right when dropping the 3D mark left a bare
      wordmark. The brand now starts with a back arrow, and an arrow welded to
      the first letter of "Medical" reads as a typo rather than as "back". */
@@ -729,7 +571,6 @@
   #ui[data-anatomy-shell='calm'] .title-card .title,
   #ui[data-anatomy-shell='calm'] .title-card .title-ja { font-size: 18px; }
   .anatomy-shell-gesture-hint {
-    bottom: max(78px, calc(env(safe-area-inset-bottom) + 70px));
     font-size: 11px;
   }
 }
@@ -781,7 +622,6 @@
   /* The real atlas already carries strong colour and shape. Keep the first-use
    * gesture hint legible but unboxed, then let the model own the frame. */
   .anatomy-shell-gesture-hint {
-    bottom: max(72px, calc(env(safe-area-inset-bottom) + 66px));
     padding: 0;
     border: 0;
     border-radius: 0;
@@ -815,10 +655,7 @@
     font-size: 11px;
   }
 
-  /* 94px of console here, 14px off the bottom. Same reasoning as the portrait
-     block below; the numbers differ because the bar does. */
   .anatomy-shell-gesture-hint {
-    bottom: max(120px, calc(env(safe-area-inset-bottom) + 114px));
     font-size: 10px;
   }
 }
@@ -1058,17 +895,6 @@
   #ui[data-anatomy-shell='calm'] .console .slider {
     width: 100%;
   }
-
-  /* The first-use gesture hint floats over the model. On a phone the console
-     grew to the full width and a taller slider row, and the hint's 72px stayed
-     where it was — so the sentence telling somebody how to rotate the model was
-     printed across the slider they were meant to be able to see. It belongs
-     above the bar: 111px of console plus the 12px it stands off the bottom,
-     and a gap. `check-viewports.mjs` measures the two boxes against each other
-     so a console that grows again fails rather than reprints this. */
-  .anatomy-shell-gesture-hint {
-    bottom: max(136px, calc(env(safe-area-inset-bottom) + 130px));
-  }
 }
 
 /* The narrowest phone still in use: 320 px leaves 292 for the bar, and six
@@ -1088,5 +914,25 @@
   #ui[data-anatomy] .console .button-row .btn,
   #ui[data-anatomy-shell='calm'] .console .button-row .btn {
     padding-inline: 0;
+  }
+}
+
+/* ---- The opened information panel needs a ground, on a phone ---------------
+   At 430px and under the title card is deliberately transparent: the model is
+   dense, and permanent chrome should identify it without competing with it.
+   That is right for the collapsed state and wrong for the opened one — the
+   disclosure carries the maturity note, the privacy explanation and the usage
+   settings, and measured at 390×844 every one of them was 12px of `--ink-faint`
+   printed straight onto the backdrop at 3.31:1 (WCAG 1.4.3 AA needs 4.5:1).
+
+   Opening "情報・設定" is a request to read. So the request gets a surface to
+   read on, and the collapsed card keeps the frameless look it was given. */
+@media (max-width: 430px) {
+  #ui[data-anatomy] .anatomy-shell-about[open] > .anatomy-shell-about-copy,
+  #ui[data-anatomy-shell='calm'] .anatomy-shell-about[open] > .anatomy-shell-about-copy {
+    padding: 11px 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--panel-sheet);
   }
 }
