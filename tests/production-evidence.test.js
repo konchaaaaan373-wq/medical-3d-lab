@@ -36,6 +36,7 @@ test('migrated production evidence and the existing model registries share one c
     [
       'heart-failure',
       'amyloid-beta',
+      'hfpef',
       'circulation',
       'cardiac-output',
       'higher-brain-function',
