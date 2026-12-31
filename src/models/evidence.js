@@ -1148,10 +1148,2678 @@ export const HEPATORENAL_EVIDENCE = defineEvidence('hepatorenal-syndrome', [
 ]);
 
 /** Every registry, for the tests and for anything that wants the whole picture. */
+export const PULMONARY_EDEMA_EVIDENCE = defineEvidence('pulmonary-edema', [
+  {
+    id: 'starling-equation',
+    claim:
+      'Net transvascular water flux across the pulmonary capillary is the filtration coefficient times the difference between the hydrostatic gradient and the reflected oncotic gradient.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source: 'The Starling principle; standard respiratory and microvascular physiology (Guyton & Hall; West).',
+    validation: 'physiology: filtration follows the Starling terms, and only those',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'capillary-above-atrium',
+    claim:
+      'Pulmonary capillary hydrostatic pressure exceeds left atrial pressure by a flow-dependent amount, so raising cardiac output raises capillary pressure at an unchanged atrial pressure.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source: 'Pulmonary vascular pressure profile; the venous resistance downstream of the capillary is real and small.',
+    validation: 'physiology: raising pulmonary blood flow floods a lung the same atrial pressure left dry',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'safety-factor',
+    claim:
+      'A lung tolerates a substantial rise in capillary pressure before alveolar flooding, because interstitial pressure rises from a subatmospheric value, lymphatic flow increases, and interstitial protein is washed down — three buffers that subtract from the driving gradient.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'The pulmonary oedema safety factor, conventionally quoted as roughly 20 mmHg above the normal capillary pressure (Guyton & Hall).',
+    validation: 'physiology: three separate buffers hold water back, and removing any one lowers the threshold',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'interstitium-before-alveolus',
+    claim:
+      'Water accumulates in the peribronchovascular interstitium before it appears in alveoli, so interstitial oedema exists at pressures that produce no alveolar flooding and no shunt.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source: 'The staged anatomy of pulmonary oedema; radiographic progression from septal lines to alveolar filling.',
+    validation: 'physiology: the interstitium fills before any alveolus does',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'chronic-lymphatic-adaptation',
+    claim:
+      'A lung chronically exposed to a raised left atrial pressure tolerates a higher pressure before flooding than a previously normal lung, because lymphatic drainage adapts.',
+    confidence: CONFIDENCE.SUPPORTED,
+    source:
+      'Long-standing mitral stenosis tolerating pressures that flood an unadapted lung; lymphatic recruitment and enlargement in chronic pulmonary venous hypertension.',
+    validation: 'physiology: an adapted lung floods at a higher pressure than an unadapted one',
+    layer: LAYER.EXTERNAL,
+    note:
+      'The direction is well described; the size of the adaptation this model uses is a calibration, and `lymphatic-capacity` says so.',
+  },
+  {
+    id: 'permeability-defeats-oncotic-pressure',
+    claim:
+      'When the barrier stops reflecting protein, the oncotic term loses its power to hold water back, so oedema appears at a normal filling pressure and raising plasma protein no longer protects.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source: 'The reflection coefficient in the Starling equation; the cardiogenic/non-cardiogenic distinction rests on it.',
+    validation: 'physiology: raising plasma protein stops protecting a lung whose barrier has failed',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'interstitial-protein-tracks-plasma',
+    claim:
+      'Lowering plasma colloid osmotic pressure lowers interstitial colloid osmotic pressure with it, so most of the transcapillary oncotic gradient survives and hypoalbuminaemia alone is a weak cause of pulmonary oedema.',
+    confidence: CONFIDENCE.SUPPORTED,
+    source:
+      'Protein permeability of the pulmonary capillary and the observed weakness of hypoalbuminaemia as an isolated cause of pulmonary oedema.',
+    validation: 'physiology: low plasma protein alone does not flood a lung',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'flooded-alveolus-is-a-shunt',
+    claim:
+      'A flooded alveolus is perfused and not ventilated, so it behaves as a shunt: the alveolar-to-arterial oxygen difference widens with inspired oxygen while the arterial tension barely responds.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source: 'The definition of shunt; the shunt equation and its characteristic refractoriness to inspired oxygen.',
+    validation: 'physiology: oxygen widens the A–a difference in a shunt instead of closing it',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'filtration-coefficient',
+    claim:
+      'The filtration coefficient is set so that a reference lung at a normal capillary pressure filters at the lymph flow a normal lung is observed to carry.',
+    confidence: CONFIDENCE.CALIBRATION,
+    source: 'Calibrated to a baseline pulmonary lymph flow of roughly 20 mL/h and a net filtration pressure of about 1 mmHg.',
+    validation: 'calibration: a normal lung filters at its lymph flow and gains no water',
+    layer: LAYER.CALIBRATION,
+    note:
+      'Not a measured Kf. Published pulmonary filtration coefficients vary by an order of magnitude with method and species; this value is a consequence of the baseline this model was asked to reproduce.',
+  },
+  {
+    id: 'flooding-threshold',
+    claim:
+      'An unadapted lung in this model begins to flood alveoli at a left atrial pressure in the mid-twenties mmHg.',
+    confidence: CONFIDENCE.CALIBRATION,
+    source:
+      'Calibrated against the conventional teaching that alveolar oedema appears above a wedge pressure of about 25 mmHg in a previously normal lung.',
+    validation: 'calibration: an unadapted lung floods where the textbooks put the threshold',
+    layer: LAYER.CALIBRATION,
+    note:
+      'The threshold is not stored anywhere; it is searched for. What is calibrated are the constants that place it, and a person\u2019s threshold is not this number.',
+  },
+  {
+    id: 'lymphatic-capacity',
+    claim: 'How far lymphatic clearance can rise, acutely and after chronic adaptation, as multiples of the baseline flow.',
+    confidence: CONFIDENCE.ILLUSTRATIVE,
+    source: 'No single source gives these multiples for a human lung.',
+    validation: 'calibration: the lymphatic ceilings place the two thresholds where the model claims',
+    layer: LAYER.CALIBRATION,
+    note:
+      'Invented magnitudes. The model claims only the ordering — an adapted lung tolerates more — and never that a particular patient\u2019s lymphatics can carry a particular number of millilitres.',
+  },
+  {
+    id: 'interstitial-compliance',
+    claim: 'The shape of the interstitial pressure–volume curve, and how much water the interstitium holds before alveoli fill.',
+    confidence: CONFIDENCE.ILLUSTRATIVE,
+    source: 'No human measurement of this curve was used.',
+    validation: 'calibration: the interstitium fills across a clinically recognisable range of lung water',
+    layer: LAYER.CALIBRATION,
+    note:
+      'Chosen so that the reported extravascular lung water spans the range a thermodilution monitor reports \u2014 about 5 mL/kg dry and about 10 mL/kg at the onset of oedema. The curve itself is invented.',
+  },
+  {
+    id: 'hypoxic-diversion',
+    claim: 'How much of the perfusion to a flooded region hypoxic pulmonary vasoconstriction turns away.',
+    confidence: CONFIDENCE.ILLUSTRATIVE,
+    source: 'The reflex is well described; its magnitude in flooded lung is not settled and varies widely between people.',
+    validation: 'calibration: diversion reduces the shunt without abolishing it',
+    layer: LAYER.CALIBRATION,
+    note:
+      'An invented fraction, chosen so that diversion reduces the shunt without abolishing it. It stands in for a reflex that is regional, time-dependent and blunted by several common drugs.',
+  },
+  {
+    id: 'no-ventilation',
+    claim:
+      'The model has no ventilation, no respiratory rate and no carbon dioxide, so it cannot say how hard someone is breathing or whether they are tiring.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source: 'A scope decision, not a finding.',
+    layer: LAYER.INTEGRITY,
+    note:
+      'Breathlessness is the symptom this disease presents with and this model does not produce it. Anything the scene says about effort would not be coming from here.',
+  },
+  {
+    id: 'no-gravity',
+    claim: 'Filtration is uniform across the lung: there is no gravitational gradient and no regional distribution.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source: 'A scope decision, not a finding.',
+    layer: LAYER.INTEGRITY,
+    note:
+      'Real oedema is basal and the radiograph is read on that distribution. A reader who takes the even filling drawn here as the shape oedema takes has been misled by the picture rather than by the numbers.',
+  },
+]);
+
+/** @see src/models/pneumonia.js, docs/model-evidence/pneumonia.md */
+/**
+ * Biliary obstruction — a model whose whole content is an ordering.
+ *
+ * Almost nothing here is a measurement. What the scene asserts is topology and
+ * two pieces of physiology on top of it: that a secretion working against a
+ * back-pressure gives way, and that pressure at a point is the flow times the
+ * resistance still downstream. Everything else — which site affects what — is
+ * arithmetic once the order of the segments is accepted.
+ *
+ * The order is therefore the only thing that has to be right, and it is the one
+ * claim with a real external source: standard surgical and radiological anatomy
+ * of the extrahepatic biliary tree.
+ */
+/**
+ * Achalasia — two failures, and a column that takes over the pushing.
+ *
+ * The external claims here are about what a swallow needs and what a standing
+ * column is worth. What this repository chose is the conductance across the
+ * ring and the cross-section that column stands in, and — separately from the
+ * model — the mapping from the scene's axis onto the two failures.
+ */
+export const ACHALASIA_EVIDENCE = defineEvidence('achalasia', [
+  {
+    id: 'swallow-needs-both',
+    claim:
+      'A swallow arriving in the stomach needs two things: a peristaltic wave to carry it down, and a lower oesophageal sphincter that relaxes as it arrives. Losing either costs something; losing both is the picture achalasia is named for.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'Standard gastrointestinal physiology of deglutition, and standard descriptions of achalasia as the loss of both swallow-induced sphincter relaxation and oesophageal peristalsis.',
+    validation: 'physiology: a swallow gets through when the wave outpushes the ring, and not otherwise',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'relaxation-opens-as-well-as-lowers',
+    claim:
+      'A sphincter that relaxes is a wider way through as well as a lower pressure to beat, so a bolus can fall through a relaxed one on very little driving pressure.',
+    confidence: CONFIDENCE.SUPPORTED,
+    source:
+      'Standard physiology of sphincter relaxation. The direction is textbook; how much of the conductance the model gives back with relaxation is a calibration here.',
+    validation: 'physiology: a swallow gets through when the wave outpushes the ring, and not otherwise',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'column-supplies-pressure',
+    claim:
+      'A column of retained fluid weighs on what is below it, so a retained oesophagus is not simply an accumulating one: what collects supplies pressure of its own and the system settles where that makes up the difference.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source: 'Hydrostatics. A column of height h exerts ρgh at its base.',
+    validation: 'physiology: what is retained supplies pressure of its own',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'column-has-a-ceiling',
+    claim:
+      'That balance has a limit set by the organ: a column the height of the whole oesophagus is worth roughly sixteen millimetres of mercury, which is less than the sphincter holds at rest. Past a point no balance exists inside the oesophagus at all.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'Hydrostatics again, against a textbook resting sphincter tone of some tens of millimetres of mercury. 22 cm of water is about 16 mmHg.',
+    validation: 'physiology: the column cannot be taller than the organ, so the balance has a limit',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'feeble-wave-stops-travelling',
+    claim:
+      'A failing peristaltic wave is not a vigorous one turned down. It stops propagating, so nothing arrives at the sphincter — a different picture from a gentle push, and the one a reader has to recognise.',
+    confidence: CONFIDENCE.SUPPORTED,
+    source:
+      'Standard descriptions of failed and fragmented peristalsis, in which the wave does not traverse the oesophageal body. How far a given vigour reaches is this model\u2019s own shape.',
+    validation: 'physiology: a feeble wave stops travelling rather than pushing gently',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'swallow-conductance',
+    claim:
+      'What the sphincter passes per millimetre of mercury during the window it is open, and how much of that is left when it does not let go at all.',
+    confidence: CONFIDENCE.CALIBRATION,
+    source:
+      'A calibration this repository chose, not a measurement: the values were calibrated so that a normal swallow clears with room to spare and a failed one balances inside a human oesophagus.',
+    note:
+      'Not a measurement of a sphincter, an aperture or anybody. Nothing the model reports is an integrated relaxation pressure or any manometric value, and no figure in it is a threshold.',
+    validation: 'calibration: a normal swallow clears and a failed one balances inside the organ',
+    layer: LAYER.CALIBRATION,
+  },
+  {
+    id: 'column-cross-section',
+    claim:
+      'The cross-section a retained column is taken to stand in, which turns a volume into a height and therefore into a pressure.',
+    confidence: CONFIDENCE.ILLUSTRATIVE,
+    source:
+      'Chosen by this repository so that the capacity of the model oesophagus is a plausible retained volume. It is a single number standing for a tube that in reality dilates as it fills.',
+    note:
+      'An illustrative cross-section. The oesophagus on screen widening is a volume the model solved, not a calibre it computed, and no diameter follows from anything here.',
+    validation: 'calibration: a normal swallow clears and a failed one balances inside the organ',
+    layer: LAYER.CALIBRATION,
+  },
+  {
+    id: 'axis-moves-both',
+    claim:
+      'The scene\u2019s axis moves the two failures together, through a deliberately non-linear mapping that puts the band in which a column can still balance a swallow across the middle of its travel.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source:
+      'A presentation decision, not a finding. One loss produces both failures, but in a person they do not move in step, and this model has no time in it to move them through.',
+    note:
+      'The direction this scene is known to mislead. A reader dragging the axis is not watching a patient progress and is not watching the two failures in any real proportion; each is a control of its own precisely so that the pairing can be taken apart.',
+    layer: LAYER.EXTERNAL,
+  },
+]);
+
+export const BILIARY_EVIDENCE = defineEvidence('biliary-obstruction', [
+  {
+    id: 'segment-order',
+    claim:
+      'Right and left hepatic ducts join to form the common hepatic duct; the cystic duct joins that to form the common bile duct; the common bile duct meets the main pancreatic duct at the major duodenal papilla. The gallbladder opens off the tree through the cystic duct and is not on the path from liver to duodenum.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source: 'Standard surgical and radiological anatomy of the extrahepatic biliary tree.',
+    validation:
+      'physiology: a blockage off the bile path does not reduce what reaches the gut',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'pressure-is-downstream-resistance',
+    claim:
+      'In a series path at steady flow, the pressure at a point is the flow times the resistance still downstream of it. A resistance inserted at one point therefore pressurises every point above it and no point below it.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source: 'Hydraulics. ΔP = Q·R, applied to a path in series.',
+    validation:
+      'physiology: a blockage on the bile path raises the pressure above it and not below it',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'shared-sphincter',
+    claim:
+      'The sphincter at the papilla is the only resistance the biliary and pancreatic paths have in common, so it is the only site at which one blockage obstructs both.',
+    confidence: CONFIDENCE.SUPPORTED,
+    source:
+      'Standard anatomy of the hepatopancreatic ampulla. Where the two ducts open separately — one of several described arrangements — this does not hold, and the model card says so.',
+    validation: 'physiology: only a blockage at the shared sphincter reaches the pancreatic duct',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'secretory-pressure-ceiling',
+    claim:
+      'Hepatic bile secretion is not a pump: it falls as the pressure in the ducts rises and ceases at a maximum secretory pressure of a few tens of centimetres of water. A complete obstruction therefore produces a bounded pressure and a flow approaching zero.',
+    confidence: CONFIDENCE.SUPPORTED,
+    source:
+      'Standard biliary physiology for continuous secretion and for a maximum biliary secretory pressure in the region of twenty-five to thirty centimetres of water. The direction and the existence of a ceiling are textbook; the exact value is a calibration here.',
+    validation: 'physiology: secretion gives way against pressure, so a complete blockage is bounded',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'gallbladder-time-constant',
+    claim:
+      'Whether a gallbladder keeps up with the duct beside it is a question about the cystic duct\u2019s resistance times the gallbladder\u2019s compliance, against the time a meal takes — not about an equilibrium, which any finite resistance eventually reaches.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'The time constant of a compliant reservoir behind a resistance, τ = R·C. The same relation the obstructed-lung model is built on.',
+    validation: 'physiology: a gallbladder keeps up with the duct on a time constant, not on an equilibrium',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'common-channel-assumption',
+    claim:
+      'This model gives the common bile duct and the main pancreatic duct a shared channel at the papilla, so that an ampullary blockage obstructs both. That arrangement is one of several described; where the two open separately it does not hold.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source:
+      'Descriptions of the hepatopancreatic ampulla differ, and the proportion of people with a true common channel is reported variously. This model assumes one and cannot represent the alternative.',
+    note:
+      'The direction this model is known to get wrong. Its ampullary case is right for a common channel and wrong for a separate opening, and it has no way to be told which it is looking at.',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'schematic-tree',
+    claim:
+      'The tree this scene is drawn on is schematic. Its calibres, lengths and angles are chosen to be legible, and the model asserts the order of the segments rather than their sizes.',
+    confidence: CONFIDENCE.ILLUSTRATIVE,
+    source:
+      'The biliary atlas\u2019s own builder, used here as it stands. Its header says PROTOTYPE — NOT ANATOMICALLY VALIDATED.',
+    note:
+      'An illustrative geometry. Nothing on screen is a duct diameter, a duct length or a measurement of anybody, and a dilated segment is a pressure the model solved rather than a calibre it computed.',
+    validation: 'calibration: the open biliary tree lands on an ordinary resting pressure',
+    layer: LAYER.CALIBRATION,
+  },
+  {
+    id: 'duct-resistances',
+    claim:
+      'The four resistances are the numbers that put an unobstructed common bile duct near ten centimetres of water at an ordinary bile flow, with nearly all of the normal resistance in the sphincter.',
+    confidence: CONFIDENCE.CALIBRATION,
+    source:
+      'A calibration this repository chose, not a measurement: the four values were calibrated so that an unobstructed common bile duct lands near ten centimetres of water at an ordinary bile flow.',
+    note:
+      'Not a measurement of a duct, of a sphincter or of anybody. No pressure this model reports is a threshold, and the only thing the values are chosen to reproduce is an ordinary resting state.',
+    validation: 'calibration: the open biliary tree lands on an ordinary resting pressure',
+    layer: LAYER.CALIBRATION,
+  },
+  {
+    id: 'occlusion-resistance',
+    claim:
+      'What a complete blockage adds to a resistance is one number used at every site, so that "complete" means the same thing wherever the blockage is.',
+    confidence: CONFIDENCE.CALIBRATION,
+    source:
+      'A calibration this repository chose so that a complete blockage delivers almost nothing through the resistance it sits in. Added rather than multiplied precisely so that it is site-independent.',
+    note:
+      'Not a stone, not a stricture and not a degree of stenosis. It says how much resistance a complete blockage stands for in this model, and nothing about what produced one.',
+    validation: 'calibration: one occlusion resistance means the same thing at every site',
+    layer: LAYER.CALIBRATION,
+  },
+]);
+
+export const PNEUMONIA_EVIDENCE = defineEvidence('pneumonia-consolidation', [
+  {
+    id: 'shunt-definition',
+    claim:
+      'Blood that perfuses lung receiving no ventilation is intrapulmonary shunt; gas that ventilates lung receiving no perfusion is dead space. The two are the opposite ends of regional V/Q mismatch.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'Definition of shunt and dead space; Slobod et al., Annals of Intensive Care 2022 (open full text), for the regional distinction; West, Respiratory Physiology.',
+    validation:
+      'physiology: perfusing lung that receives no ventilation is shunt, and hypoxic vasoconstriction reduces it without abolishing it',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'consolidation-removes-ventilation',
+    claim:
+      'Alveolar consolidation replaces air with inflammatory fluid and cells, removing regional ventilation while perfusion of the region may persist.',
+    confidence: CONFIDENCE.SUPPORTED,
+    source: 'Slobod et al. 2022, above; standard descriptions of lobar and bronchopneumonic consolidation.',
+    validation:
+      'physiology: consolidation removes ventilation without removing perfusion, so the shunt grows with the consolidated share',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'hpv-partial-diversion',
+    claim:
+      'Hypoxic pulmonary vasoconstriction diverts blood away from poorly ventilated lung, reducing the shunt, but does not abolish perfusion of consolidated lung.',
+    confidence: CONFIDENCE.SUPPORTED,
+    source: 'Slobod et al. 2022, above; the direction is textbook, the magnitude in pneumonia is variable and is not claimed here.',
+    validation:
+      'physiology: perfusing lung that receives no ventilation is shunt, and hypoxic vasoconstriction reduces it without abolishing it',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'twelve-equal-units',
+    claim: 'The lung is twelve equal regional units, six a side, at the sample sites `buildLungs()` provides.',
+    confidence: CONFIDENCE.ILLUSTRATIVE,
+    source: 'No source. Chosen so the spatial mismatch can be seen; the count matches the other respiratory scenes.',
+    note:
+      'Not acini, not the eighteen named bronchopulmonary segments the same organ builder carries, and not a radiographic distribution. Equal units hide lobar, segmental and gravitational variation.',
+  },
+  {
+    id: 'consolidation-order',
+    claim: 'Consolidation spreads through the units in one fixed, clustered, lower-lung-first order.',
+    confidence: CONFIDENCE.ILLUSTRATIVE,
+    source: 'No source. Invented so adjacent units consolidate together and the shunt is visible as a region rather than as scattered points.',
+    note: 'Real pneumonia can be lobar, bronchopneumonic, multifocal or diffuse. The order is a legibility choice and claims nothing about natural history.',
+  },
+  {
+    id: 'hpv-gain',
+    claim: 'At full hypoxic vasoconstriction a fully consolidated unit keeps 28% of its conductance (gain 0.72).',
+    confidence: CONFIDENCE.ILLUSTRATIVE,
+    source: 'No source. The gain was invented so diversion is visible and the shunt survives it; the default HPV strength (0.55) is likewise chosen.',
+    note: 'Not a measured vascular response. Regional HPV in pneumonia is heterogeneous and can be blunted by inflammation.',
+  },
+  {
+    id: 'teaching-range',
+    claim: 'The public progression axis consolidates at most 60% of this conceptual lung; the solver domain remains 0–1.',
+    confidence: CONFIDENCE.CALIBRATION,
+    source:
+      'A scope decision, chosen so the slider ends before the lung loses its aerated share. Total consolidation is kept as a boundary condition for tests only.',
+    note: 'Not a severity threshold and not a survivable-fraction claim. 60% is where the teaching axis stops, nothing more.',
+  },
+  {
+    id: 'uniform-perfusion-within-unit',
+    claim: 'Perfusion is uniform within a regional unit, so its consolidated share receives perfusion in proportion to its size.',
+    confidence: CONFIDENCE.APPROXIMATION,
+    source: 'A modelling convenience: the shunt expression reads each unit as an aerated and a consolidated subfraction under one conductance.',
+    note: 'Real consolidation redistributes flow within the region as well as away from it. The model claims the direction of the shunt, never its size.',
+  },
+  {
+    id: 'no-oxygenation',
+    claim: 'The model shunt fraction is a fraction of model perfusion; it is not a clinical shunt, a PaO2 or an SpO2.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source: 'A scope decision, not a finding.',
+    note:
+      'There is no gas content, no mixed venous saturation and no dissociation curve here, so nothing the scene shows can be read as arterial oxygenation or as a response to oxygen.',
+  },
+  {
+    id: 'no-mechanics-or-time',
+    claim: 'There is no pathogen, immune response, secretion, compliance, work of breathing or time course.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source: 'A scope decision, not a finding.',
+    note:
+      'The slider is a spatial teaching axis, not days of illness. Pneumonia presents with cough, fever and breathlessness, none of which this model can produce.',
+  },
+]);
+
+/** @see src/models/pulmonaryEmbolism.js, docs/model-evidence/pulmonary-embolism.md */
+export const PULMONARY_EMBOLISM_EVIDENCE = defineEvidence('pulmonary-embolism', [
+  {
+    id: 'dead-space-definition',
+    claim:
+      'Gas that ventilates lung receiving no perfusion is alveolar dead space; the ventilated-but-unperfused lung of embolism is the opposite end of V/Q mismatch from the perfused-but-unventilated lung of consolidation.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source: 'Definition of alveolar dead space; Robertson, European Respiratory Journal 2015 (dead-space review); West.',
+    validation:
+      'physiology: obstructing a pulmonary vessel leaves the ventilation it served in place, which is dead space rather than shunt',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'obstruction-spares-ventilation',
+    claim:
+      'Pulmonary vascular obstruction removes distal perfusion without mechanically stopping ventilation of the territory it served.',
+    confidence: CONFIDENCE.SUPPORTED,
+    source: 'Goldhaber & Elliott, Circulation 2003; Robertson 2015, above. Reflex bronchoconstriction and later redistribution exist and are omitted.',
+    validation:
+      'physiology: obstructing a pulmonary vessel leaves the ventilation it served in place, which is dead space rather than shunt',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'parallel-conductance-raises-resistance',
+    claim:
+      'Vascular paths in parallel add as conductances, so removing paths at one driving pressure raises total resistance as the reciprocal of the remaining conductance — faster than the share removed.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source: 'Resistances in parallel; ESC/ERS 2019 acute pulmonary embolism guideline for loss of cross-sectional area raising pulmonary vascular resistance.',
+    validation: 'physiology: removing parallel vascular conductance raises resistance, and faster than the share removed',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'twelve-equal-territories',
+    claim: 'The pulmonary vascular bed is twelve equal parallel territories, one per regional unit of `buildLungs()`.',
+    confidence: CONFIDENCE.ILLUSTRATIVE,
+    source: 'No source. Chosen so a clot, a branch and the ventilated bed it feeds can be pointed at; the count matches the other respiratory scenes.',
+    note: 'Not a pulmonary arterial tree, not the named segmental arteries `lungs.js` carries, and not readable as CT clot burden.',
+  },
+  {
+    id: 'obstruction-order',
+    claim: 'Obstruction involves the territories in one fixed order, right side first.',
+    confidence: CONFIDENCE.ILLUSTRATIVE,
+    source: 'No source. Invented as a stable visual ordering.',
+    note: 'Claims nothing about which lobes emboli favour, or about central versus peripheral clot.',
+  },
+  {
+    id: 'fixed-driving-pressure',
+    claim: 'The network is evaluated at one fixed model driving pressure, so perfusion of a territory equals its remaining conductance.',
+    confidence: CONFIDENCE.APPROXIMATION,
+    source: "Ohm's-law network at constant pressure, used for a relative statement only.",
+    note:
+      'In a real embolism pressure rises, cardiac output may fall, and open territories recruit and distend. The relative PVR shown is the inverse conductance of this fixed-pressure network, not a measured PVR.',
+  },
+  {
+    id: 'obstruction-cap',
+    claim: 'The teaching axis obstructs at most 65% of the modelled territories, leaving a third of the conductance open at full travel.',
+    confidence: CONFIDENCE.CALIBRATION,
+    source: 'A scope decision, chosen so the axis ends short of total obstruction while individual paths can still occlude completely.',
+    note: 'Not a survivable clot burden and not a severity threshold. It is where the slider stops.',
+  },
+  {
+    id: 'rv-afterload-not-modelled',
+    claim: 'The scene reads a rising relative PVR as rising right-ventricular afterload; the model contains no right ventricle.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source: 'ESC/ERS 2019 for the direction; nothing here for what the ventricle does with it.',
+    note:
+      'RV dilatation, RV–pulmonary artery uncoupling, hypotension and shock cannot emerge from this model. The direction of the load is shown; the response to it is not.',
+  },
+  {
+    id: 'no-haemodynamics',
+    claim: 'There is no pulmonary artery pressure, no cardiac output, no vascular recruitment and no vasoactive response.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source: 'A scope decision, not a finding.',
+    note: 'The percentages and the relative PVR are network indices. None of them is a pressure, a flow or a risk category.',
+  },
+  {
+    id: 'no-gas-content',
+    claim: 'There is no carbon dioxide and no gas content, so the underperfused-ventilation index is not a clinical VD/VT.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source: 'A scope decision, not a finding.',
+    note: 'Clinical dead space is measured from expired CO2 against arterial CO2. The index here counts ventilated territories that lost perfusion and nothing else.',
+  },
+]);
+
+export const PROSTATIC_ENLARGEMENT_EVIDENCE = defineEvidence('benign-prostatic-enlargement', [
+  {
+    id: 'arises-in-the-transition-zone',
+    claim:
+      'Benign prostatic enlargement arises in the transition zone — the small periurethral part of the gland — and not in the peripheral zone, which is most of the glandular tissue and the part a rectal examination reaches. The gland does not enlarge uniformly.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'McNeal’s zonal anatomy of the prostate, and the standard urological description of benign prostatic hyperplasia as a transition-zone process.',
+    validation: 'physiology: what enlarges is the transition zone, and nothing is added to the peripheral zone',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'peripheral-zone-is-displaced-not-lost',
+    claim:
+      'The peripheral zone is not consumed by the enlargement. It is displaced outward and compressed into a rim — the plane a surgeon enucleates against — so it is thinner while containing the tissue it always had.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'Standard urological and pathological descriptions of the compressed peripheral zone as the surgical capsule, and of enucleation proceeding in that plane.',
+    validation: 'physiology: the rim thins while the tissue in it is conserved',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'the-gland-grows-less-than-the-zone',
+    claim:
+      'Because the transition zone is a small share of the gland and volumes add, a several-fold transition zone is a much more modest gland: ten times the zone is under twice the organ. The proportion between the two is arithmetic, not an observation.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'Arithmetic of additive volumes, applied to the zonal division above. V(gland) = V(inner) + V(peripheral), with the peripheral term unchanged.',
+    validation: 'physiology: several times the zone is a fraction more gland',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'median-lobe-acts-at-the-neck',
+    claim:
+      'Where the enlarged tissue sits changes what it is next to. Lateral-lobe growth surrounds the prostatic urethra along its length; a median lobe projects into the bladder neck instead, so the same amount of tissue narrows a different place.',
+    confidence: CONFIDENCE.SUPPORTED,
+    source:
+      'Standard urological descriptions of lateral-lobe and median-lobe patterns of benign prostatic enlargement. The direction is textbook; how much narrowing either produces is not claimed here.',
+    validation: 'physiology: the same tissue in two arrangements narrows different places',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'zone-display-proportions',
+    claim:
+      'The resting share each zone takes of the model gland, from which every ratio the scene reports is computed.',
+    confidence: CONFIDENCE.ILLUSTRATIVE,
+    source:
+      'The anatomy atlas’s display proportions, chosen there so four zones can be told apart on screen rather than to anatomical scale. In a real prostate the peripheral zone is roughly seventy per cent of the glandular tissue and the transition zone a few per cent.',
+    note:
+      'An illustrative starting geometry, not a measurement. Because the scene is drawn on the atlas the two have to agree, so the ratios inherit the atlas’s legibility choice. **No prostate volume, and no zone volume, may be read off this model.**',
+    validation: 'calibration: the prostatic enlargement model starts from the atlas’s own zone proportions',
+    layer: LAYER.CALIBRATION,
+  },
+  {
+    id: 'lumen-compression',
+    claim:
+      'How much of the channel through the gland is left per unit of transition-zone growth, and therefore how quickly the scene narrows it.',
+    confidence: CONFIDENCE.CALIBRATION,
+    source:
+      'A calibration this repository chose, not a derivation: the value was chosen so that the channel is visibly narrowed across the span of growth the scene walks, without closing. This model has no tissue mechanics in it and cannot work out how a lumen deforms when the tissue around it grows.',
+    note:
+      'A calibration, and an assumed relation on top of it. What the model reports is a fraction of its own unenlarged channel — never a urethral calibre, never a flow rate, never a post-void residual, and never a threshold.',
+    validation: 'calibration: the channel narrows visibly across the walk without closing',
+    layer: LAYER.CALIBRATION,
+  },
+  {
+    id: 'growth-axis-is-not-a-course',
+    claim:
+      'The scene’s axis runs from a resting gland to an enlarged one, and a reader will take that travel for a course over time.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source:
+      'A presentation decision, not a finding. This model has no time in it: the axis is how far into an enlarged gland the reader has gone, and nothing in the model says a gland passes through those arrangements in that order or at any rate.',
+    note:
+      'The direction this scene is known to mislead. Neither end of the axis is a grade, neither is a severity, and no position on it corresponds to a symptom, a score or an indication for anything.',
+    layer: LAYER.EXTERNAL,
+  },
+]);
+
+export const BOWEL_OBSTRUCTION_EVIDENCE = defineEvidence('bowel-obstruction', [
+  {
+    id: 'divides-the-path',
+    claim:
+      'The gut is one path in series, so a mechanical blockage divides it in two: the bowel above it keeps receiving and cannot pass anything on, and the bowel below it receives nothing and collapses. The place the picture changes is the transition point, and it is what identifies the level of the blockage.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'Standard surgical descriptions of mechanical bowel obstruction: dilatation proximal to the point, collapse distal to it, the transition point as the radiological and operative landmark.',
+    validation: 'physiology: a blockage fills what is above it and empties what is below it',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'site-decides-how-much-is-above',
+    claim:
+      'How far the bowel above a blockage distends depends on how much bowel there is above it, because the same delivered volume spread over a shorter length has to go further into each part of it. A high blockage therefore distends a short length a great deal and leaves most of the gut empty; a low one distends much more bowel, less.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'Conservation of volume applied to the series path above. The clinical counterpart — proximal obstruction with little visible distension, distal obstruction with a great deal — is a standard description.',
+    validation: 'physiology: the same amount over a shorter length distends it further',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'closed-loop-at-a-competent-valve',
+    claim:
+      'An ileocaecal valve that holds turns a colonic obstruction into a segment shut at both ends: nothing can decompress back into the ileum, so the colon between the valve and the blockage takes all of it and distends much further than it would with the small bowel sharing.',
+    confidence: CONFIDENCE.SUPPORTED,
+    source:
+      'Standard descriptions of closed-loop large bowel obstruction with a competent ileocaecal valve. The direction is textbook; how competent a given valve is, and for how long, is not something this model claims.',
+    validation: 'physiology: a valve that holds shuts a colonic blockage in at both ends',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'laplace-favours-the-widest',
+    claim:
+      'Wall tension follows calibre as well as distending pressure: T = P·r for a cylinder. So at one pressure it is the widest part of the distended bowel whose wall carries the most. Which segment that is belongs to the scenario — the site, the state of the ileocaecal valve and the calibres of what lies above — and the model works it out rather than assuming it: in its colonic closed-loop arrangements the answer comes out at the caecum, and in a small bowel obstruction the caecum is not distended at all and no segment stands out.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'Laplace’s law for a cylinder, and the standard description of the caecum as the segment that distends most in closed-loop large bowel obstruction with a competent ileocaecal valve.',
+    validation: 'physiology: at one pressure the widest distended part carries the most wall tension',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'drawn-proportions',
+    claim:
+      'The length and calibre each named stretch of gut has in the model, from which every ratio the scene reports is computed.',
+    confidence: CONFIDENCE.ILLUSTRATIVE,
+    source:
+      'The intestinal atlas’s drawn proportions, measured off its own curves and chosen there to be legible rather than to scale. In a person the small bowel is several times the length of the colon and much narrower than these make it.',
+    note:
+      'Illustrative proportions, not anatomy. What the model claims is the *ordering* — that the caecum is the widest part of the large bowel and the sigmoid the narrowest — and not the ratios. No length, calibre or volume here may be read as a measurement.',
+    validation: 'calibration: the bowel obstruction model is measured off the atlas’s own gut',
+    layer: LAYER.CALIBRATION,
+  },
+  {
+    id: 'retained-load',
+    claim:
+      'How much the gut delivers into the obstructed length, as a multiple of the whole gut’s resting luminal volume, and therefore how far the bowel above a blockage is drawn distended.',
+    confidence: CONFIDENCE.CALIBRATION,
+    source:
+      'A calibration this repository chose: the value was calibrated so that a complete blockage distends the bowel above it visibly at every one of the four sites and never past about twice its resting calibre.',
+    note:
+      'A calibration, not a secretion. Nothing in the model is millilitres, and the distension it produces is a ratio against the model’s own resting calibre rather than a diameter anyone could measure.',
+    validation: 'calibration: a complete blockage distends the bowel visibly at every site without doubling it',
+    layer: LAYER.CALIBRATION,
+  },
+  {
+    id: 'same-load-at-every-site',
+    claim:
+      'The model takes the same amount to arrive above the blockage wherever the blockage is, on the grounds that most of what fills an obstructed bowel enters above the duodenum.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source:
+      'A simplification, and the figure is this repository’s. Secretion, absorption and how much any of it varies with the level of the blockage are all outside the model.',
+    note:
+      'It is why the wall tension index may not be compared between two scenarios: the number is built on a retained load this repository chose and a single distending pressure. What it supports is comparing segments inside one picture, which is what the read-out reports.',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'held-bowel-stays-resting',
+    claim:
+      'Small bowel held back by a competent valve is drawn at its resting calibre and stays there for as long as the reader looks at it.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source:
+      'A consequence of having no time in the model. In a person a valve does not hold indefinitely and the bowel above it does not stay at rest; what happens next is a sequence, and this model has no sequence in it.',
+    note:
+      'The direction this scene is known to mislead. A resting small bowel on screen is the model saying the volume has not reached it, not a claim that it never will.',
+    layer: LAYER.EXTERNAL,
+  },
+]);
+
+export const UTERINE_FIBROID_EVIDENCE = defineEvidence('uterine-fibroid', [
+  {
+    id: 'three-locations-not-three-stages',
+    claim:
+      'Submucosal, intramural and subserosal name three depths in the uterine wall, not three stages of one thing. A fibroid does not travel from one to the next, and the classification is where it sits rather than how far it has got.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'Standard gynaecological descriptions of leiomyoma location, in which the three names are positions in the myometrium relative to the endometrium and the serosa.',
+    validation: 'physiology: where it sits is a choice, and moving the size does not change it',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'volume-is-the-same-everywhere',
+    claim:
+      'A fibroid of a given size adds the same volume to the uterus wherever in the wall it sits, so the size of the uterus says nothing about what the fibroid is against.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'Arithmetic of additive volumes. A sphere of radius r has the volume (4/3)πr³ at any depth in a wall.',
+    validation: 'physiology: the same size is the same uterine volume at every depth',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'the-middle-reaches-nothing-then-both',
+    claim:
+      'A fibroid in the middle of the wall reaches neither boundary until its diameter approaches the depth of the wall, and then it reaches the cavity and the serosa in the same moment. One just under either boundary is against that boundary from the smallest size upward and never reaches the other.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'Solid geometry: a sphere of radius r centred at depth d crosses a plane when r > d. Applied to the two surfaces of one wall.',
+    validation: 'physiology: the middle of the wall is the one place that reaches nothing',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'the-cavity-is-a-plane',
+    claim:
+      'The uterine cavity is a flattened triangular space rather than a bag, so what a fibroid does to it is to press into a surface, and how much of that surface it takes is what "distorting the cavity" means geometrically.',
+    confidence: CONFIDENCE.SUPPORTED,
+    source:
+      'Standard descriptions of the uterine cavity as a flattened triangle between the two tubal ostia and the internal os, which is the shape every intrauterine procedure is read against. That the contact is worth measuring as an area share is this model’s framing.',
+    validation: 'physiology: what presses into the cavity is measured as a share of a surface',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'atlas-proportions',
+    claim:
+      'The depth of the wall, the area of the cavity and the volume of the organ, from which every ratio the scene reports is computed.',
+    confidence: CONFIDENCE.ILLUSTRATIVE,
+    source:
+      'Measured off this repository’s uterine atlas, whose own proportions are drawn to be legible rather than to scale. The atlas also draws the uterus upright, where a uterus is normally tipped and bent forward.',
+    note:
+      'An illustrative organ, not a measured one. No centimetre, no millilitre and no volume here is a measurement of anybody, and no size in it is a size at which anything is indicated.',
+    validation: 'calibration: the fibroid model is measured off the atlas’s own uterus',
+    layer: LAYER.CALIBRATION,
+  },
+  {
+    id: 'three-chosen-depths',
+    claim:
+      'The depth in the wall each of the three names is taken to mean: just under the cavity, in the middle, just under the serosa.',
+    confidence: CONFIDENCE.CALIBRATION,
+    source:
+      'Three fractions this repository chose, calibrated so that each name behaves the way it is described: the shallow one is against the cavity across the whole range, the deep one against the serosa across the whole range, and the middle one crosses from reaching nothing to reaching both inside it.',
+    note:
+      'A calibration of three names, not a measurement of three fibroids. Real fibroids sit anywhere in the wall, including on a stalk, and the boundaries between the three names are not sharp.',
+    validation: 'calibration: each of the three names behaves the way its description says',
+    layer: LAYER.CALIBRATION,
+  },
+  {
+    id: 'nothing-follows-about-symptoms',
+    claim:
+      'Nothing in this model says what a fibroid causes. Bleeding, pain, pressure and fertility are outside it entirely, and no figure in it is a symptom, a score or a probability of one.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source:
+      'A scope decision, and the reason the scene is about location: what a fibroid produces does not follow from its size in any simple way, and this model has nothing in it that could make it follow.',
+    note:
+      'A reader watching a share of the cavity rise is watching a shape cross a surface. The relation between that and anything a person notices is not in this model, and none of the standard names is a prediction.',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'one-fibroid-and-a-rigid-wall',
+    claim:
+      'There is exactly one fibroid, and the uterus around it keeps the shape the atlas gave it.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source:
+      'Two simplifications. Most uteruses that have fibroids have several, and a real uterus takes the shape of what is inside it — which needs tissue mechanics this model does not have.',
+    note:
+      'The direction this scene is known to mislead. The bulge on screen is the fibroid itself standing past the surface, not a deformed organ, and the wall is not thinned or stretched anywhere.',
+    layer: LAYER.EXTERNAL,
+  },
+]);
+
+export const GOITRE_EVIDENCE = defineEvidence('multinodular-goitre', [
+  {
+    id: 'the-neck-gives-way-more-than-the-inlet',
+    claim:
+      'A goitre enlarging in the neck spends most of itself displacing the airway and the rest narrowing it, because the surrounding neck gives way readily. Below the thoracic inlet the gland is enclosed by structures that cannot move aside, so the same amount of tissue is spent mostly on narrowing instead. This is a shift in the balance and not a rule about where compression can occur: a cervical goitre can deviate, compress and narrow the airway.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'Standard descriptions of multinodular goitre: tracheal deviation and compression in the neck, and the thoracic inlet as the level below which a gland is enclosed by structures that cannot move aside, so compression becomes the more prominent problem.',
+    validation: 'physiology: displacement dominates in the neck and narrowing dominates at the inlet',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'volume-is-the-same-in-every-direction',
+    claim:
+      'A given amount of nodular tissue makes the gland the same size whichever way it has gone, so how large the gland has become says nothing about what it is against.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source: 'Arithmetic of additive volumes: the direction a volume is added in does not change the volume.',
+    validation: 'physiology: the same amount of gland is the same size in every direction',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'the-posterior-structures-are-passed-not-approached',
+    claim:
+      'The recurrent laryngeal nerve runs in the groove behind the gland and the parathyroid glands lie against its posterior surface, so an enlargement that goes backwards does not approach them: it passes them, and they end up on or inside the thing that was in front of them.',
+    confidence: CONFIDENCE.SUPPORTED,
+    source:
+      'Standard thyroid surgical anatomy of the tracheo-oesophageal groove and the posterior parathyroid glands. The direction is textbook; the parathyroids’ positions vary more than almost anything else in the neck, which is why a surgeon looks for them.',
+    validation: 'physiology: a backward enlargement passes the nerve and the parathyroids rather than approaching them',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'two-lobes-round-one-airway',
+    claim:
+      'The gland is wrapped round the front and sides of the airway, so a trachea pushed equally from both sides does not move: deviation needs one side to lead.',
+    confidence: CONFIDENCE.SUPPORTED,
+    source:
+      'Standard thyroid anatomy — two lobes joined by an isthmus across the front of the trachea — and the standard observation that tracheal deviation follows asymmetric enlargement.',
+    validation: 'physiology: a trachea pushed equally from both sides does not move',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'atlas-and-face-area',
+    claim:
+      'The lobe’s volume and depth, the airway’s calibre, and the area the added tissue is taken to come out through — which together turn a volume into the distance the gland’s face advances.',
+    confidence: CONFIDENCE.CALIBRATION,
+    source:
+      'The first three are measured off this repository’s thyroid atlas; the face area is a calibration chosen so that the range of burdens the scene offers produces displacements and narrowings that are visible without being absurd.',
+    note:
+      'A calibration, not a measurement. No volume here is a millilitre, no distance is a centimetre, and the width across the airway is reported against this model’s own resting width rather than as a tracheal diameter.',
+    validation: 'calibration: the goitre model is measured off the atlas’s own gland and airway',
+    layer: LAYER.CALIBRATION,
+  },
+  {
+    id: 'four-directions',
+    claim:
+      'How much of each direction’s advance is aimed at the airway, how much of that meets a boundary that will not move, and how much goes back past the posterior structures.',
+    confidence: CONFIDENCE.ILLUSTRATIVE,
+    source:
+      'Twelve numbers chosen by this repository as a reading of four standard pictures. Nothing was measured and no source gives them.',
+    note:
+      'Illustrative coefficients. What the model claims is the *ordering* they produce — that one direction narrows and the others displace — and never the sizes. A real goitre goes several ways at once, and the four are not exclusive.',
+    validation: 'calibration: one of the four directions narrows the airway and the others displace it',
+    layer: LAYER.CALIBRATION,
+  },
+  {
+    id: 'no-function-anywhere',
+    claim:
+      'There is no thyroid function in this model. A goitre of any shape in it may be euthyroid, overactive or underactive, and nothing about the shape says which.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source:
+      'A scope decision, and the sharpest one in the scene: morphology does not determine function, and a picture that let a reader infer it would be teaching something false.',
+    note:
+      'The direction this scene would mislead if it did not say so. No hormone, no TSH, no uptake and no autonomy appear anywhere, and no shape on screen is a functional state.',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'a-relation-is-not-an-injury',
+    claim:
+      'The nerve and the parathyroid glands are lit when the gland reaches back past them. That is where they are, not what has happened to them.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source:
+      'A scope decision. Whether a nerve is stretched, invaded, displaced intact or untouched is not something a volume and a direction can tell you, and this model contains nothing about any of it.',
+    note:
+      'The second direction this scene could mislead. Nothing in it says a nerve is damaged, at risk or anything else about it, and nothing says a parathyroid gland has stopped working.',
+    layer: LAYER.EXTERNAL,
+  },
+]);
+
+export const KNEE_OA_EVIDENCE = defineEvidence('knee-osteoarthritis', [
+  {
+    id: 'it-is-a-compartment',
+    claim:
+      'Knee osteoarthritis is predominantly compartmental rather than whole-joint: one compartment loses its articular layer while the other still has its own, and the medial compartment is the commoner one.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'Standard descriptions of knee osteoarthritis as compartmental, most often medial, and of the compartments as separately affected.',
+    validation: 'physiology: a knee loses a compartment rather than a joint',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'what-follows-goes-with-the-side',
+    claim:
+      'Marginal osteophytes and meniscal extrusion appear on the affected side, so the consequences of the loss belong to the compartment rather than to the joint.',
+    confidence: CONFIDENCE.SUPPORTED,
+    source:
+      'Standard descriptions of marginal osteophytes and meniscal extrusion in the affected compartment. The association is textbook; nothing here claims a size or an order.',
+    validation: 'physiology: what follows appears on the side that lost the layer and not on the other',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'a-wedge-has-one-way-out',
+    claim:
+      'A wedge between two surfaces that are coming together has one direction available to it, so as a compartment narrows its meniscus is pushed outward from between them.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'Solid geometry, applied to the meniscal wedge between the femoral condyle and the tibial plateau.',
+    validation: 'physiology: a wedge between converging surfaces is pushed outward',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'confined-and-even-are-different-pictures',
+    claim:
+      'At the same amount lost, loss confined to one compartment and loss spread evenly across both are two different pictures rather than two severities: one has a side and the other does not.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'Arithmetic of the two distributions, and the standard clinical distinction between compartmental and generalised disease.',
+    validation: 'physiology: the same amount lost is two pictures, not two severities',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'drawn-layer-not-a-joint-space',
+    claim:
+      'The thickness of the layer this model thins, and the separation between the compartments it is thinned in.',
+    confidence: CONFIDENCE.ILLUSTRATIVE,
+    source:
+      'The knee atlas’s own drawn values, which are chosen there so the layer reads as a glaze on the joint rather than measured. The atlas says in as many words that no thickness in it is a measurement.',
+    note:
+      'An illustrative layer. What the model reports is a fraction of it, and **that fraction is not a joint space width**: joint space width is millimetres between bone surfaces on a weight-bearing radiograph and it includes the meniscus. Nothing here is measured, weight-bearing or millimetres.',
+    validation: 'calibration: the knee model thins the atlas’s own drawn layer',
+    layer: LAYER.CALIBRATION,
+  },
+  {
+    id: 'extrusion-coefficient',
+    claim:
+      'How far a meniscus is pushed out per unit of layer lost, as a fraction of its own width.',
+    confidence: CONFIDENCE.CALIBRATION,
+    source:
+      'A calibration this repository chose: the value was calibrated so the extrusion is visible across the range the scene walks without the meniscus leaving the joint altogether.',
+    note:
+      'The direction is geometry and the size is this repository’s. No millimetre of extrusion follows from it, and the meniscus is moved rather than deformed.',
+    validation: 'calibration: the meniscus is visibly pushed out without leaving the joint',
+    layer: LAYER.CALIBRATION,
+  },
+  {
+    id: 'the-loop-is-open',
+    claim:
+      'Uneven loss loads the worn side harder, which is thought to be part of why it continues. This model does not represent that.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source:
+      'A scope decision. There is no loading in the model at all — no weight, no alignment, no gait — so the feedback cannot be in it.',
+    note:
+      'A reader watching one side wear away is not watching a process that drives itself on screen. The axis is how much is gone, not how it got there, and nothing here says a knee moves along it.',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'nothing-follows-about-pain',
+    claim:
+      'Nothing in this model says what a person with any of these pictures feels or can do.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source:
+      'A scope decision, and a deliberate one: the relation between what is left of a layer and what somebody notices is not one this model could carry.',
+    note:
+      'Pain, stiffness and function are outside the model entirely. No fraction, difference or picture in it is a symptom, a grade or a probability of one.',
+    layer: LAYER.EXTERNAL,
+  },
+]);
+
+export const ACL_EVIDENCE = defineEvidence('acl-injury', [
+  {
+    id: 'the-thing-in-the-way',
+    claim:
+      'The anterior cruciate ligament runs from the back of the lateral femoral condyle forward and down to the front of the tibia, so it is the structure in the way when the tibia slides forward under the femur.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source: 'Standard knee anatomy for the ligament’s attachments and course.',
+    validation: 'physiology: the ligament runs the way an ACL runs, between the atlas’s own attachments',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'primary-and-secondary',
+    claim:
+      'It is the primary restraint to that movement, and the menisci, the capsule and the shape of the plateau are secondary ones — so with it intact they carry a small part, and with it gone they carry all of what is left.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'Standard descriptions of the ACL as the primary restraint to anterior tibial translation, with the menisci, capsule and plateau geometry as secondary restraints.',
+    validation: 'physiology: with the ligament gone the secondary restraints carry all of what is left',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'a-failed-cord-holds-nothing',
+    claim:
+      'A ligament that is no longer continuous carries none of the load it carried. It does not go on holding a fraction of it.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'Mechanics of a cord in tension: a discontinuous one transmits no tension across the discontinuity.',
+    validation: 'physiology: a discontinuous ligament holds nothing at all',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'less-restraint-is-more-travel',
+    claim:
+      'How far forward the tibia can sit follows how much of the restraint is missing, so losing the secondary restraints as well leaves it further forward than losing the ligament alone.',
+    confidence: CONFIDENCE.SUPPORTED,
+    source:
+      'The direction is mechanics — less restraint, more travel — and is standard. **thin**: how much further, for any given loss, is not claimed here.',
+    validation: 'physiology: the less is holding it, the further forward it can sit',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'restraint-split',
+    claim:
+      'How the restraint to anterior translation is divided between the ligament and everything else when all of it is intact.',
+    confidence: CONFIDENCE.CALIBRATION,
+    source:
+      'A calibration this repository chose as a reading of one word: the ligament is described as the *primary* restraint and the rest as secondary ones. The split was chosen so that the ordering holds and the crossover falls where the ligament stops being continuous.',
+    note:
+      'A calibration of an ordering, not a measured contribution. The model claims that the ligament is first and the rest second, and never the numbers; no percentage it prints is anybody’s.',
+    validation: 'calibration: the ordering holds and the crossover falls where the ligament fails',
+    layer: LAYER.CALIBRATION,
+  },
+  {
+    id: 'drawn-travel',
+    claim: 'The furthest forward this model lets the tibia sit, as a fraction of the drawn plateau’s depth.',
+    confidence: CONFIDENCE.ILLUSTRATIVE,
+    source:
+      'Chosen by this repository so the travel is visible without the tibia leaving the femur. The plateau it is a fraction of is the knee atlas’s, drawn to be legible rather than measured.',
+    note:
+      'Illustrative. **It is not millimetres and not a side-to-side difference**, and no position on screen is a grade of anything.',
+    validation: 'calibration: the tibia travels visibly without leaving the femur',
+    layer: LAYER.CALIBRATION,
+  },
+  {
+    id: 'no-examiner',
+    claim:
+      'Nothing in this model is a Lachman test, an anterior drawer or a pivot shift, and no number in it is a grade.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source:
+      'A scope decision, and the sharpest one here: those are manoeuvres a person performs, under a load they choose, graded by what they feel. None of that is in a geometric model.',
+    note:
+      'The direction this scene would mislead. A tibia sitting forward on screen is where the model says it can sit; it is not somebody’s knee being examined, and there is no examiner anywhere in it.',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'context-not-resolved',
+    claim:
+      'The collateral ligaments and the tendon across the front are drawn while the tibia moves, and they are not re-solved as it does.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source:
+      'A scope decision. Only the two cruciates are the subject, and solving the rest would be modelling a knee rather than a ligament.',
+    note:
+      'A reader watching the bone move is watching two cruciates follow it and everything else stay where it was. Nothing about what the collaterals do is in this model.',
+    layer: LAYER.EXTERNAL,
+  },
+]);
+
+export const CUFF_EVIDENCE = defineEvidence('rotator-cuff-tear', [
+  {
+    id: 'the-cuff-holds-rather-than-lifts',
+    claim:
+      'The main job of the rotator cuff is to hold the head of the humerus on its socket, not to lift the arm. Its four tendons make a sleeve round the head and hold it there while the large muscle over the shoulder (deltoid) does most of the lifting; the top tendon (supraspinatus) also helps, mainly as the arm starts to rise.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'Standard shoulder anatomy and standard descriptions of the cuff as a head depressor and stabiliser rather than an elevator.',
+    validation: "physiology: the model draws the cuff's main job, holding the head on its socket, and nothing that lifts the arm",
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'the-facing-pair-centres-it',
+    claim:
+      'The tendon in front and the tendons behind pull against one another across the sleeve, and that pairing is what keeps the head centred — so a tear that spares it can leave the head exactly where it was.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'Standard descriptions of the transverse force couple — subscapularis in front against infraspinatus and teres minor behind — and of cuff tears that spare it leaving the head centred.',
+    validation: 'physiology: a tear that spares the facing pair leaves the head where it was',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'the-head-rises-when-the-pair-goes',
+    claim:
+      'When the tear reaches the pair, the head is no longer held centred and rides up towards the arch above it.',
+    confidence: CONFIDENCE.SUPPORTED,
+    source:
+      'Standard descriptions of superior migration of the humeral head with large cuff tears involving the couple. The direction is textbook; how far, and in whom, is not claimed here.',
+    validation: 'physiology: the head rises only once the pair has stopped holding it',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'size-is-the-wrong-first-question',
+    claim:
+      'Because of that pairing, how much of the top tendon has gone does not by itself decide whether the head is centred: the same complete defect has the head centred or not, depending on what the tear has reached.',
+    confidence: CONFIDENCE.SUPPORTED,
+    source:
+      'A consequence of the two claims above, and the standard clinical distinction between tears that spare the couple and tears that do not.',
+    validation: 'physiology: the same complete defect is two pictures, depending on the pair',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'containment-shares',
+    claim:
+      'How the job of holding the head on its socket is divided between the tendon over the top and the pair facing each other across the sleeve, and how much of it has to be left before the head stays put.',
+    confidence: CONFIDENCE.CALIBRATION,
+    source:
+      'A calibration this repository chose, calibrated so that a complete tear of the top tendon with the pair intact leaves the head centred and a tear that reaches the pair does not. That behaviour is the claim; the numbers are how this model produces it.',
+    note:
+      'A calibration of a behaviour, not a measured contribution. No percentage the scene prints is anybody’s, and the threshold is not a point at which anything happens in a person.',
+    validation: 'calibration: a complete tear sparing the pair keeps the head centred, and one reaching it does not',
+    layer: LAYER.CALIBRATION,
+  },
+  {
+    id: 'a-share-of-a-drawn-gap',
+    claim: 'How far the head rises, reported as a fraction of the gap drawn under the arch.',
+    confidence: CONFIDENCE.ILLUSTRATIVE,
+    source:
+      'The gap is the shoulder atlas’s `SUBACROMIAL_DISPLAY_GAP`, which the atlas itself declares a display value: in life the space is a few millimetres against a head of several centimetres, and drawn to scale the tendon under the arch is a line nobody can see.',
+    note:
+      'Illustrative, and imported from the atlas rather than typed here so the two cannot drift. **A share of an opened-up gap is not an acromiohumeral distance and is not millimetres**, and no position on screen is a measurement.',
+    validation: 'calibration: the rise is a share of the atlas’s own display gap',
+    layer: LAYER.CALIBRATION,
+  },
+  {
+    id: 'one-number-for-the-pair',
+    claim: 'The pair is one number in this model rather than two tendons with courses of their own.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source:
+      'A scope decision. Which of them a tear reaches, how far round it goes, and what a partial involvement of one does are not things a single share can carry.',
+    note:
+      'A lit pair on screen marks which side of a threshold the model is on. It is not a statement about any particular tendon, and nothing in this model distinguishes them.',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'nothing-moves-an-arm',
+    claim: 'Nothing in this model moves an arm, and nothing in it is anything a person experiences.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source:
+      'A scope decision, and the reason the scene can say what it says without saying more: the shoulder is drawn at one position, with the arm at the side.',
+    note:
+      'Pain, weakness, the arc of movement and range are all outside the model. A head sitting higher on screen is where the model says it can sit, not a shoulder failing to lift.',
+    layer: LAYER.EXTERNAL,
+  },
+]);
+
+export const HIP_OA_EVIDENCE = defineEvidence('hip-osteoarthritis', [
+  {
+    id: 'one-shared-centre',
+    claim:
+      'In a healthy hip the centre of the femoral head and the centre of the acetabulum are the same point, and the space between the two bones is even all the way round.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'Standard hip anatomy: a spherical head concentric with its socket. The atlas this scene is drawn on states it of its own two sites.',
+    validation: 'physiology: an intact hip is concentric and its space is even all round',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'a-direction-not-a-compartment',
+    claim:
+      'Hip osteoarthritis loses the layer in a direction rather than in a compartment, so the ball settles that way and the two centres come apart by what has gone there. The described patterns — up and out, straight up, into the floor of the socket — are directions.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'Standard descriptions of the patterns of joint space narrowing in hip osteoarthritis, and of femoral head migration along them.',
+    validation: 'physiology: a hip narrows in a direction and the ball settles that way',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'the-far-side-opens',
+    claim:
+      'Because the ball has moved away from a socket wall whose own layer is still there, the space on the far side is wider than it began — an apparent widening that is a consequence of the movement rather than of anything being added.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'Solid geometry: a sphere that settles against one side of a shell is no longer concentric with it, and the clearance opposite increases by what it moved.',
+    validation: 'physiology: the far side opens by what the ball moved',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'even-loss-keeps-the-centre',
+    claim:
+      'Where the layer goes evenly the ball has nowhere thinner to settle towards, so the centres stay shared and the space closes all round. That is a different picture rather than a milder one.',
+    confidence: CONFIDENCE.SUPPORTED,
+    source:
+      'A consequence of the geometry, and the standard description of concentric joint space narrowing as a pattern of its own. **thin** — what makes a hip take one pattern rather than another is not claimed here.',
+    validation: 'physiology: even loss leaves the centres shared',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'a-drawn-layer-not-a-joint-space',
+    claim: 'The thickness of the layer between the two bones, which every fraction this scene reports is a fraction of.',
+    confidence: CONFIDENCE.ILLUSTRATIVE,
+    source:
+      'The hip atlas’s own drawn radii: the difference between the head it draws and the socket it draws. The atlas says no dimension in it is a measurement.',
+    note:
+      'An illustrative layer. **The fraction reported of it is not a joint space width**, which is millimetres between bone surfaces on a weight-bearing radiograph in a direction somebody chose. Nothing here is measured, weight-bearing or millimetres.',
+    validation: 'calibration: the hip model thins the layer the atlas’s own radii leave',
+    layer: LAYER.CALIBRATION,
+  },
+  {
+    id: 'four-patterns-and-a-spill',
+    claim:
+      'The four directions the scene offers, and how much of a directional loss reaches the rest of the surface.',
+    confidence: CONFIDENCE.CALIBRATION,
+    source:
+      'A calibration this repository chose: the angles are a reading of three described patterns and the spill was calibrated so a directional loss is plainly directional while the rest of the surface is not left untouched.',
+    note:
+      'Four patterns standing for a continuum of directions. The model claims that the direction is what decides the picture, and never these angles or this share.',
+    validation: 'calibration: a directional loss is plainly directional and an even one has no direction at all',
+    layer: LAYER.CALIBRATION,
+  },
+  {
+    id: 'the-loop-is-open',
+    claim:
+      'Where the ball sits changes what it loads, which is thought to be part of why it goes on. This model does not represent that.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source:
+      'A scope decision. There is no loading in the model at all — no weight, no alignment, no gait — so the feedback cannot be in it.',
+    note:
+      'A reader watching the ball settle is not watching a process that drives itself on screen. The axis is how much is gone, not how it got there or why it went that way.',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'nothing-follows-about-the-person',
+    claim: 'Nothing in this model says what somebody with any of these pictures feels or can do.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source:
+      'A scope decision, and a deliberate one: the relation between what is left of a layer and what a person notices is not one this model could carry.',
+    note:
+      'Pain, stiffness, limp and range are outside the model entirely. No fraction, offset or pattern in it is a symptom, a grade or a probability of one.',
+    layer: LAYER.EXTERNAL,
+  },
+]);
+
+export const URINARY_OBSTRUCTION_EVIDENCE = defineEvidence('urinary-obstruction', [
+  {
+    id: 'two-tubes-one-bladder',
+    claim:
+      'The urinary tract is two tubes that join at one bladder, so how many kidneys lie above a blockage is a property of where the blockage is rather than of how much has backed up: one above the bladder, both at the way out of it.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'Standard urinary tract anatomy, and standard descriptions of obstruction above the bladder involving one side while bladder outlet obstruction involves both.',
+    validation: 'physiology: how many kidneys are behind it is decided by the place, not the amount',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'above-fills-and-below-does-not',
+    claim:
+      'What lies above a blockage distends and what lies below it does not, so the boundary between the two is where the blockage is.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'Standard descriptions of dilatation of the collecting system and ureter proximal to the level of an obstruction.',
+    validation: 'physiology: everything above the blockage is distended and everything below is not',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'the-same-kidney-with-a-different-length-behind-it',
+    claim:
+      'A blockage at the top of a ureter and one at its bottom stand above the same kidney with a different length of tube between them, so the place decides how much of the tract dilates and not only which side.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'A consequence of the topology, with the standard description of a pelviureteric obstruction dilating the collecting system while leaving the ureter below it undilated.',
+    validation: 'physiology: further down the same ureter puts more of the tract above the same kidney',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'the-capsule-does-not-give',
+    claim:
+      'A kidney is inside a capsule that does not stretch readily, so a collecting system that fills takes its room from the parenchyma next to it. The dilated pelvis and the thinned parenchyma are the same volume counted twice.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'Standard descriptions of the renal capsule as a layer that does not stretch readily, and of parenchymal thinning accompanying a dilated collecting system.',
+    validation: 'physiology: the room the collecting system gains comes mostly out of the parenchyma',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'the-spared-side-is-not-in-the-picture',
+    claim:
+      'The side with nothing above it is unchanged **by this model**. Nothing is claimed about what happens to the other kidney in a person.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'A consequence of the topology rather than a clinical observation: this model does nothing on a side that has no blockage above it.',
+    validation: 'physiology: the spared kidney is untouched, whatever the amount',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'atlas-proportions',
+    claim:
+      'The kidney\'s and the collecting system\'s semi-axes, from which every volume, ratio and thickness the scene reports is computed.',
+    confidence: CONFIDENCE.ILLUSTRATIVE,
+    source:
+      'Measured off the landmark kidney builder in `src/scenes/renal/organs/kidney.js`, so the picture and the arithmetic are the same organ.',
+    note:
+      'Illustrative proportions, not anatomy. They were chosen there to read as a kidney at thumbnail size. No volume here is millilitres and no semi-axis is a dimension of anybody.',
+    validation: 'calibration: the urinary tract scene is built from the volumes the model was given',
+    layer: LAYER.CALIBRATION,
+  },
+  {
+    id: 'retained-load-and-capsule-give',
+    claim:
+      'How much backs up at the top of the axis, and how far the capsule itself yields.',
+    confidence: CONFIDENCE.CALIBRATION,
+    source:
+      'Calibrations this repository chose: the load was calibrated so that the dilation and the thinning are both visible across the range without the collecting system reaching the capsule, and the give was chosen so that the capsule takes only a minority share of the retained volume.',
+    note:
+      'The claim that the room comes out of the parenchyma is a claim about that ratio and nothing else, which is why a test fixes the ratio rather than either constant.',
+    validation: 'calibration: the capsule takes only a minority share of what backs up',
+    layer: LAYER.CALIBRATION,
+  },
+  {
+    id: 'dilation-factors',
+    claim:
+      'How far a distended ureter and a distended bladder are drawn against their own resting size.',
+    confidence: CONFIDENCE.ILLUSTRATIVE,
+    source:
+      'Chosen to be legible. Unlike the kidney, where the thickness follows from two volumes, these are illustrative drawn values.',
+    note:
+      'They say *distended* and do not say *how much*. No calibre in the tract is solved from anything, and none is a measurement.',
+    validation: 'calibration: a distended stretch is plainly distended and an undistended one is plainly not',
+    layer: LAYER.CALIBRATION,
+  },
+  {
+    id: 'thinned-below',
+    claim:
+      'The share of its resting thickness below which the parenchyma is reported as thinned rather than as merely narrower.',
+    confidence: CONFIDENCE.ILLUSTRATIVE,
+    source:
+      'A reporting threshold for the copy, chosen so that it fires where the change is visible on screen.',
+    note:
+      'Illustrative, and chosen. It is not a grade and not a clinical threshold: this model grades nothing, and a geometry could not be a grade.',
+    validation: 'calibration: the thinned threshold fires where the drawing changes and nowhere else',
+    layer: LAYER.CALIBRATION,
+  },
+  {
+    id: 'a-thin-parenchyma-reads-as-a-failing-kidney',
+    claim:
+      'What a kidney behind an obstruction is actually doing — whether it is filtering, how much, and whether it recovers — is not represented here in any form.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source:
+      'A scope decision. There is no kidney function in this model at all, and nothing is carried from `renal-filtration`, which is a separate model with its own scope.',
+    note:
+      'A parenchyma drawn thin looks like a kidney that has stopped working, and this model says nothing of the kind. The thickness is a thickness in a drawing.',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'thickness-is-not-volume',
+    claim:
+      'The parenchyma\'s thickness falls faster than its volume does, so the picture reads worse than the volume is.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'Solid geometry: a thin shell round a large cavity still holds a good deal, which is why the two numbers diverge.',
+    validation: 'physiology: the thickness falls faster than the volume, and the model says both',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'a-level-reads-as-a-stage',
+    claim:
+      'Nothing in this model says a blockage moves from one level to another, or that a person passes through the five in order.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source:
+      'A scope decision, and the reason the level is a control rather than a point on the axis: five arrangements, with how much has backed up as a separate thing.',
+    note:
+      'Five levels in a list read as five degrees of one illness. They are not, and the axis underneath them is not how far along anybody is.',
+    layer: LAYER.EXTERNAL,
+  },
+]);
+
+export const LOBAR_COLLAPSE_EVIDENCE = defineEvidence('lobar-collapse', [
+  {
+    id: 'the-gas-is-absorbed-and-not-replaced',
+    claim:
+      'A lobe whose bronchus is obstructed absorbs the gas already in it and is not refilled, so it loses volume. It does not keep its volume and become denser in place.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'Standard descriptions of resorption atelectasis distal to an obstructed bronchus, and of loss of volume as its defining feature.',
+    validation: 'physiology: a collapsed lobe loses volume rather than keeping it',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'the-room-is-accounted-for',
+    claim:
+      'The room the lobe stops occupying is taken by something: the remaining lobes of the same lung expand into it, and what is left over is taken by the hemithorax itself getting smaller. A chest does not acquire a space.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'Standard descriptions of compensatory expansion of the remaining lobes and of displacement of adjacent structures towards a collapsed lobe.',
+    validation: 'physiology: the room the lobe vacates is accounted for, all of it',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'towards-the-side-it-happened-on',
+    claim:
+      'The structures at the middle are drawn towards the side the collapse is on, and the direction is a property of which bronchus rather than of how much has gone.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'Standard descriptions of mediastinal displacement towards the affected side in lobar and lung collapse.',
+    validation: 'physiology: the middle is drawn towards the side the collapse is on',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'collapse-is-not-consolidation',
+    claim:
+      'Consolidation fills the airspaces while the lobe keeps its volume, so nothing is drawn towards it; collapse loses volume, so everything nearby is. The two are opposite on a picture of volume and alike on a picture of density.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'Standard descriptions of consolidation as a volume-preserving airspace-filling process, against collapse as a volume-losing one.',
+    validation: 'physiology: a collapsed lobe loses volume rather than keeping it',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'the-other-side-takes-none-of-it',
+    claim:
+      'Compensation happens within one hemithorax. The other lung is unchanged **by this model** — not a claim that it is unaffected in a person, but that a volume lost on one side is not offered to the other.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'A consequence of there being two pleural cavities with the mediastinum between them; compensatory expansion is described as ipsilateral.',
+    validation: 'physiology: the other lung takes none of it',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'atlas-lobe-shares',
+    claim:
+      'Each lobe\'s share of its own side, from which every volume in the model is computed.',
+    confidence: CONFIDENCE.ILLUSTRATIVE,
+    source:
+      'Copied from `LOBE_VOLUME_SHARES` in the respiratory atlas, whose own provenance and open question are recorded there and in `docs/medical-notes.md`.',
+    note:
+      'Illustrative here: the model inherits the atlas\'s figures rather than asserting them, and reports every lobe against its own resting volume rather than in any absolute unit.',
+    validation: 'calibration: the lobar collapse model and the lung atlas divide a lung the same way',
+    layer: LAYER.CALIBRATION,
+  },
+  {
+    id: 'how-the-room-divides',
+    claim:
+      'How much of the vacated room the rest of the lung takes, against how much the hemithorax takes by getting smaller.',
+    confidence: CONFIDENCE.CALIBRATION,
+    source:
+      'A calibration this repository chose, so that both halves of the answer are legible at once: at one nothing at the midline would move, and at zero no lobe would expand.',
+    note:
+      'Not a measured proportion. A real chest divides it differently from case to case, and the model claims only that the two together are all of it.',
+    validation: 'calibration: both halves of the answer are visible at the top of the axis',
+    layer: LAYER.CALIBRATION,
+  },
+  {
+    id: 'the-face-the-shift-is-spread-over',
+    claim:
+      'The area the hemithorax\'s share of the volume is spread over to become the distance the midline is drawn across.',
+    confidence: CONFIDENCE.ILLUSTRATIVE,
+    source:
+      'A calibration chosen so the gap between the two midline bars is legible. The first value put a whole lower lobe at seven pixels.',
+    note:
+      'Illustrative, and chosen. **It is not a tracheal deviation, not a mediastinal shift anybody measured, and not millimetres.** The scene draws the resting midline beside it so what is read is a gap rather than an absolute distance.',
+    validation: 'calibration: both halves of the answer are visible at the top of the axis',
+    layer: LAYER.CALIBRATION,
+  },
+  {
+    id: 'a-residual-so-there-is-something-to-point-at',
+    claim:
+      'What is left of a lobe that has lost all the air this model lets it lose.',
+    confidence: CONFIDENCE.ILLUSTRATIVE,
+    source:
+      'Chosen away from zero: a lobe collapsed to nothing would be a lobe the scene had deleted, and there would be no shape left to label.',
+    note:
+      'Illustrative. It is not a residual volume anybody measured, and nothing in the model says how airless a lobe can actually become.',
+    validation: 'calibration: a fully collapsed lobe is still a shape there is something to point at',
+    layer: LAYER.CALIBRATION,
+  },
+  {
+    id: 'nothing-here-is-gas-exchange',
+    claim:
+      'What a collapsed lobe does to anybody\'s blood is not represented here in any form.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source:
+      'A scope decision. There is no oxygen, no shunt, no saturation, no blood flow and no hypoxic vasoconstriction in this model.',
+    note:
+      'A lobe drawn airless reads as a person who is short of breath. Nothing here supports that: the model computes a volume and stops.',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'the-expansion-has-no-shape',
+    claim:
+      'The remaining lobes expand in proportion to what each already had, which is the only division this model has any basis for.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source:
+      'A scope decision. A real lung does not expand evenly, and neither the shape nor the direction of compensatory expansion is claimed.',
+    note:
+      'The proportional division is a default, not a finding. Nothing in the model says where in a lobe the expansion goes.',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'six-arrangements-are-not-six-degrees',
+    claim:
+      'Nothing in this model says a blockage moves from one bronchus to another, or that the six choices are an order.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source:
+      'A scope decision, and the reason the bronchus is a control rather than a point on the axis.',
+    note:
+      'Six places in a list read as six degrees of one illness. The axis underneath them is how much of one lobe\'s air has gone, not how far along anybody is.',
+    layer: LAYER.EXTERNAL,
+  },
+]);
+
+export const LUMBAR_DISC_EVIDENCE = defineEvidence('lumbar-disc-herniation', [
+  {
+    id: 'two-tissues-one-threshold',
+    claim:
+      'The disc is an annulus fibrosus enclosing a nucleus pulposus, and the difference between a disc that is deformed and material that has left one is whether the annulus still closes behind it.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'Standard descriptions of the intervertebral disc as two tissues, and of displacement of nuclear material through a defect in the annulus.',
+    validation: 'physiology: the ring closing behind it is one threshold, not a degree',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'the-direction-decides-what-is-there',
+    claim:
+      'What displaced material can reach is decided by the direction it goes rather than by how far it has gone: straight back is the canal, and posterolaterally is the nerve root.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'Standard descriptions of the posterolateral direction as the one in which displaced material most often approaches a nerve root, and of central displacement approaching the canal instead.',
+    validation: 'physiology: what it can reach is decided by the direction, not by how far it went',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'past-the-ring-is-not-reaching-anything',
+    claim:
+      'Material can be past the annulus and reach nothing, and the two events are separate. A containment state and a spatial relation are different facts.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'A consequence of the geometry, and the standard observation that displaced disc material is frequently present without contacting a neural structure.',
+    validation: 'physiology: passing the ring and reaching something are two separate events',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'a-narrow-target-and-a-wide-one',
+    claim:
+      'The canal is wide and the nerve root is narrow, so the same displacement means a different share of what it met. An indentation is only meaningful against the width of the thing indented.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'Solid geometry, over the atlas\'s own calibres for the canal and the root.',
+    validation: 'physiology: how far in is reported against the structure’s own width, and is bounded',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'atlas-clearances',
+    claim:
+      'The nucleus\'s half-depth, the annulus behind it, and the clearance from the nucleus to the canal and to the nerve root, from which every distance here is computed.',
+    confidence: CONFIDENCE.ILLUSTRATIVE,
+    source:
+      'Measured off `buildSpine()` in `src/scenes/musculoskeletal/organs/spine.js`, so the picture and the arithmetic are the same column.',
+    note:
+      'Illustrative. The spine atlas declares itself not anatomically validated and says no height, width, angle or curve in it is a measurement. **Nothing derived from it is millimetres.**',
+    validation: 'calibration: the disc model and the spine atlas measure the same column',
+    layer: LAYER.CALIBRATION,
+  },
+  {
+    id: 'how-far-the-axis-goes',
+    claim:
+      'The furthest the axis carries the material.',
+    confidence: CONFIDENCE.CALIBRATION,
+    source:
+      'A calibration this repository chose, so that every direction can reach what lies that way before the top of the axis — including the furthest — without the material leaving the picture.',
+    note:
+      'Not a distance anybody travels. It exists so the three directions are comparable across one axis.',
+    validation: 'calibration: every direction arrives before the top of the axis, and the far one arrives last',
+    layer: LAYER.CALIBRATION,
+  },
+  {
+    id: 'the-containment-state-is-not-the-classification',
+    claim:
+      'Nothing in this model is a bulge, a protrusion, an extrusion or a sequestration.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source:
+      'A scope decision. Those categories are defined on measured geometry in a chosen plane, with rules about the base against the depth, and this model has neither a plane nor a base.',
+    note:
+      'A two-valued containment state sitting beside those four words will be read as the first two of them. The card, the scope panel and the visual mapping each say it is not.',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'overlap-is-not-contact-in-anybody',
+    claim:
+      'Two drawn shapes overlapping on screen is not a radiological finding of root contact and not a finding in a person.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source:
+      'A scope decision, and the reason the read-out says "in this drawing" in as many words rather than "yes".',
+    note:
+      'The clearance it is measured against comes from an atlas that is not anatomically validated, so the overlap inherits that and nothing more.',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'no-symptom-is-produced-or-implied',
+    claim:
+      'Whether anybody feels anything is not represented here in any form, and cannot be inferred from a containment state or an overlap.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source:
+      'A scope decision, and the sharpest one in this model: there is no nerve here in any sense beyond a drawn tube with a position.',
+    note:
+      'The read-out prints "not in this model" where a symptom would go rather than omitting the row, because an absent row reads as an oversight and this absence is the claim. `physiology: there is no symptom anywhere in the output` holds the absence open.',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'one-pair-of-roots',
+    claim:
+      'Which root a displacement takes — the one traversing the level or the one exiting it — is not available in this drawing and is not claimed.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source:
+      'A property of the atlas: it draws one pair of roots at the detailed level, leaving above the disc.',
+    note:
+      'The two lateral directions reach the same drawn root at two places along it. That is a statement about this drawing and not about anatomy.',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'no-time-and-no-cause',
+    claim:
+      'How a disc comes to displace material, how long it takes, and what becomes of it afterwards are not in this model.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source:
+      'A scope decision. The axis is how far the material has gone, not how it got there or how long ago.',
+    note:
+      'There is no inflammation and no chemistry either: a disc here displaces, and nothing about it irritates anything.',
+    layer: LAYER.EXTERNAL,
+  },
+]);
+
+export const RETINAL_DETACHMENT_EVIDENCE = defineEvidence('retinal-detachment', [
+  {
+    id: 'the-macula-is-one-place-at-the-back',
+    claim:
+      'The macula is a discrete region at the posterior pole, so whether it lies inside a separation is a question about position rather than about how much retina has come away.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'Standard descriptions of the macula as a discrete region at the posterior pole, and of retinal detachment as separation of the neurosensory retina from the pigment epithelium.',
+    validation: 'physiology: whether the macula is in it is decided by position, not by size',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'the-periphery-is-far-from-it',
+    claim:
+      'A separation beginning at the periphery is the better part of a right angle away from the macula, so it has a long way to reach before the macula is inside it; one beginning at the back is inside almost at once.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'The geometry of a sphere with the macula at one pole, over the eye atlas\'s own positions.',
+    validation: 'physiology: a peripheral start has a long way to go and a posterior one does not',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'area-and-macula-are-independent',
+    claim:
+      'The area detached rises with the reach alone and is the same whichever way the separation started, so it cannot answer the question about the macula. A small separation can include it and a large one can miss it.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'Solid geometry: the area of a spherical cap depends on its half-angle and not on where its axis points.',
+    validation: 'physiology: the area is a cap on a sphere and rises with the reach alone',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'macula-on-and-off-are-two-pictures',
+    claim:
+      'The two states are a scenario rather than a sequence. Nothing here says one becomes the other.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'The standard clinical distinction, taken **only** as a statement about whether the macula lies inside the separated area.',
+    validation: 'physiology: how much further it has to reach is reported, and reaches zero exactly once',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'atlas-globe-and-angles',
+    claim:
+      'The globe, its coats and the angular distance from each named origin to the macula, from which every figure here is computed.',
+    confidence: CONFIDENCE.ILLUSTRATIVE,
+    source:
+      'Measured off `buildEyeball()` in `src/scenes/sensory/organs/eyeball.js`, so the picture and the arithmetic are the same eye.',
+    note:
+      'Illustrative. The angles are angles of that drawing, and the area is a share of that sphere. **No figure here is a measurement of anybody.**',
+    validation: 'calibration: the detachment model and the eye atlas measure the same globe',
+    layer: LAYER.CALIBRATION,
+  },
+  {
+    id: 'how-far-the-arc-goes',
+    claim:
+      'The widest the separation is drawn, in degrees of arc from its origin.',
+    confidence: CONFIDENCE.CALIBRATION,
+    source:
+      'A calibration this repository chose, so a peripheral separation can reach the macula before the top of the axis while leaving a long span in which it plainly has not.',
+    note:
+      'Without it the scene could never show the thing it exists to show. It is not an extent anybody has.',
+    validation: 'calibration: a peripheral separation arrives late and a posterior one at once',
+    layer: LAYER.CALIBRATION,
+  },
+  {
+    id: 'the-lift-is-drawn-not-measured',
+    claim:
+      'How far the retina is drawn standing off the layer behind it.',
+    confidence: CONFIDENCE.ILLUSTRATIVE,
+    source:
+      'Chosen to be visible. At the atlas\'s own spacing between the coats a separation is a few pixels and cannot be seen at all.',
+    note:
+      'Illustrative, and much larger than that spacing. The height says *separated*; it does not say *how high*, and it is not a measurement.',
+    validation: 'calibration: the drawn lift is far larger than the atlas’s own coat spacing, and says so',
+    layer: LAYER.CALIBRATION,
+  },
+  {
+    id: 'no-vision-is-produced-or-implied',
+    claim:
+      'What anybody can see is not represented here in any form and cannot be inferred from an area or a macula state.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source:
+      'A scope decision. There is no acuity, no field, no contrast and no perception in this model — a separated retina here is a surface that has moved.',
+    note:
+      'The read-out prints "not in this model" where sight would go rather than omitting the row, because an absent row reads as an oversight and this absence is the claim.',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'no-prognosis-follows-from-the-macula',
+    claim:
+      'Whether the macula is inside the separation says nothing here about what recovers, how much, or when.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source:
+      'A scope decision, and the sharpest one in this model: it is the thing most often said about this subject and the thing the model most firmly does not compute.',
+    note:
+      'The two states are a position against an edge. Nothing connects them to an outcome anywhere in this repository.',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'no-cause-and-no-kind',
+    claim:
+      'Tear, traction, exudate, myopia and trauma are not distinguished, and no mechanism of separation is represented.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source:
+      'A scope decision. The model has a cap and a position, and no account of how either came about.',
+    note:
+      'A reader who takes the five origins for five causes is reading something that is not there: they are five places.',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'no-gravity-and-no-fluid',
+    claim:
+      'The inferior origin behaves exactly like the superior one, because there is no gravity and no fluid in this model.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source:
+      'A scope decision, and a visible one: the two origins are the same angular distance from the macula and therefore give the same answer.',
+    note:
+      'A real detachment does not spread evenly or circularly. Both the shape and the direction of spread are outside this model.',
+    layer: LAYER.EXTERNAL,
+  },
+]);
+
+export const CATARACT_EVIDENCE = defineEvidence('cataract', [
+  {
+    id: 'only-what-is-behind-the-opening',
+    claim:
+      'Light reaches the back of the eye through the pupil, so only the part of the lens behind that opening is in the way of anything.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'Standard descriptions of the pupil as the aperture through which light reaches the retina.',
+    validation: 'physiology: only the part of the lens behind the opening is in the way of anything',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'three-places-in-the-lens',
+    claim:
+      'Nuclear, cortical and posterior subcapsular opacity are three distinct locations within the lens, not three degrees of one.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'Standard descriptions of the three as distinct sites of lens opacity.',
+    validation: 'physiology: a clear lens is clear, and three places are not three stages',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'area-in-the-lens-is-not-area-in-the-path',
+    claim:
+      'How much of the lens has clouded does not say how much of the light\'s way it stands in: a cloud over most of the lens can stand in none of a small pupil, and one over a twelfth of it can stand in most.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'The geometry of two concentric discs, over the atlas\'s own lens and pupil.',
+    validation: 'physiology: how much of the lens has clouded does not say how much is in the way',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'the-aperture-decides-which-matters',
+    claim:
+      'Opening the pupil changes which part of the lens is in use, and so reverses which of two opacities stands in more of the light\'s way — without either opacity changing.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'A consequence of the same geometry: the intersection of a fixed band with a growing disc.',
+    validation: 'physiology: opening the pupil reverses which one is in the way',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'atlas-lens-and-pupil',
+    claim:
+      'The lens\'s radius across the light\'s way and the pupil the atlas draws, from which both shares are computed.',
+    confidence: CONFIDENCE.ILLUSTRATIVE,
+    source:
+      'Measured off `buildEyeball()` in `src/scenes/sensory/organs/eyeball.js`, so the picture and the arithmetic are the same eye.',
+    note:
+      'Illustrative. Both shares are shares of drawn circles. **No radius or area here is a measurement of anybody.**',
+    validation: 'calibration: the cataract model and the eye atlas measure the same lens',
+    layer: LAYER.CALIBRATION,
+  },
+  {
+    id: 'the-bands-and-the-two-apertures',
+    claim:
+      'The inner and outer radii of each named opacity, and the two pupil sizes.',
+    confidence: CONFIDENCE.CALIBRATION,
+    source:
+      'Calibrations this repository chose: the bands are a reading of where the three named opacities sit, and the apertures were chosen so that one of them contains the middle alone and the other most of the lens.',
+    note:
+      'What the numbers have to deliver is the reversal — with a smaller spread between the apertures, or overlapping bands, the scene would have nothing to show. The reversal is what a test fixes, not the values.',
+    validation: 'calibration: the two apertures produce the reversal the scene exists for',
+    layer: LAYER.CALIBRATION,
+  },
+  {
+    id: 'the-share-is-not-a-transmission',
+    claim:
+      'The share this model reports is an area inside a drawn aperture. It is not a transmission, not an attenuation and not a loss of anything.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source:
+      'A scope decision. There is no light physics in this model: nothing is scattered, refracted or absorbed, and a ray either crosses the clouded area or does not.',
+    note:
+      'A percentage beside a clouded lens will be read as a percentage of light. It is a percentage of a hole.',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'no-vision-is-produced-or-implied',
+    claim:
+      'What anybody can see is not represented here in any form and cannot be inferred from either share.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source:
+      'A scope decision. No acuity, no contrast sensitivity, no glare, no colour and no refraction.',
+    note:
+      'The read-out prints "not in this model" where sight would go rather than omitting the row, because an absent row reads as an oversight and this absence is the claim.',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'no-indication-for-anything',
+    claim:
+      'Nothing here says when a lens should be replaced, treated or left alone, and no output is a threshold for any of that.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source:
+      'A scope decision, and a firm one: a share rising towards a hundred per cent invites exactly that reading.',
+    note:
+      'The decision rests on things this model has none of — what somebody needs to do, what they can see, and what they want.',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'two-apertures-are-not-two-light-levels',
+    claim:
+      'The pupil is a hole of a chosen size here. Nothing says what made it that size or what it is responding to.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source:
+      'A scope decision: this model has no light in it, so it cannot have a response to light in it either.',
+    note:
+      'A reader who takes the wide pupil for darkness and the narrow one for daylight is reading something that is not there.',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'an-even-band-at-one-depth',
+    claim:
+      'Each opacity is an even band of the lens at a single depth, and the depth is carried for the drawing alone.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source:
+      'A scope decision. Nothing in the arithmetic depends on the depth, and a real opacity is neither even nor confined to a band.',
+    note:
+      'The model is a comparison of two areas seen along the axis. Depth would matter to a model of light, and there is no light here.',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'no-time-and-no-cause',
+    claim:
+      'Age, steroid, diabetes and trauma are not represented, and nothing here says one place becomes another or that any of them progresses.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source:
+      'A scope decision. The axis is how opaque one place is, not how far along anybody is.',
+    note:
+      'Three places in a list read as three stages. They are not, and nothing in the model connects them.',
+    layer: LAYER.EXTERNAL,
+  },
+]);
+
+export const BPPV_EVIDENCE = defineEvidence('bppv', [
+  {
+    id: 'only-what-lies-in-the-plane-drives-it',
+    claim:
+      'A particle in a canal can only be driven along the loop by the part of gravity lying in that loop\'s plane. The part along the normal presses it against the wall and moves it nowhere.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'Vector decomposition against a plane, applied to the atlas\'s own canal normals.',
+    validation: 'physiology: a loop can only be driven by the gravity lying in its plane',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'the-level-loop-and-the-standing-one',
+    claim:
+      'The lateral canal lies approximately level with the head upright, so upright gravity runs along its normal; the posterior canal\'s plane already holds gravity. Two loops in one ear, at one head position, are therefore in completely different states.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'Standard descriptions of the semicircular canals as three loops in three planes, with the lateral one approximately level in an upright head.',
+    validation: 'physiology: two loops in one ear, at one head position, are in different states',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'the-head-moves-and-the-planes-go-with-it',
+    claim:
+      'Taking the head back brings gravity into the plane of a canal that held none of it, which is why the head\'s position is the whole of the question.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'Standard descriptions of benign paroxysmal positional vertigo as loose particles moving under gravity when the head changes position, taken only as far as the geometry.',
+    validation: 'physiology: taking the head back brings gravity into the level loop’s plane',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'a-still-head-has-already-settled',
+    claim:
+      'A particle in a loop whose plane already holds gravity sits at that loop\'s lowest point, so an upright head shows no travel at all. Travel is measured from there.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'A consequence of the quasi-static treatment: with no inertia and nothing holding it, the particle is wherever the in-plane pull points.',
+    validation: 'physiology: the particle starts where it already was, not somewhere convenient',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'atlas-canal-planes',
+    claim:
+      'The normals of the canal planes and the radius of the loop, from which every angle here is computed.',
+    confidence: CONFIDENCE.ILLUSTRATIVE,
+    source:
+      'Measured off `buildEar()` in `src/scenes/sensory/organs/ear.js`, so the picture and the arithmetic are the same labyrinth.',
+    note:
+      'Illustrative. The atlas draws the three canals on three cardinal planes, which a real labyrinth does not; the claims here are about which plane, not about the angles between them.',
+    validation: 'calibration: the canal model and the ear atlas use the same planes and the same loop',
+    layer: LAYER.CALIBRATION,
+  },
+  {
+    id: 'the-heads-path-is-chosen',
+    claim:
+      'The rotation the axis carries the head through, and how far it goes.',
+    confidence: CONFIDENCE.CALIBRATION,
+    source:
+      'A calibration this repository chose: enough to bring the level loop\'s plane plainly into gravity, otherwise the scene could never show what it exists to show.',
+    note:
+      '**It is not the angle of any named manoeuvre**, and no point on the axis corresponds to a step of one. What it has to deliver is that the level loop begins at nothing and ends holding most of it.',
+    validation: 'calibration: the head’s path takes the level loop from nothing to nearly all of it',
+    layer: LAYER.CALIBRATION,
+  },
+  {
+    id: 'where-the-ampulla-is-put',
+    claim:
+      'Where on each loop the ampulla sits, which is the end `towardsAmpulla` names a direction against.',
+    confidence: CONFIDENCE.CALIBRATION,
+    source:
+      'Not measured but chosen so that each loop has a named end: **the ear atlas draws each canal as a plain loop of tube with no ampulla on it**, so there was nothing in the anatomy to take an angle from.',
+    note:
+      '**The body the scene draws at that angle is a structure this layer adds**, and the visual mapping says so. What the angles have to deliver is only that the loop has a named end, so a direction of travel can be a fact about the arc rather than the sign of a subtraction — nothing in the model depends on the ampulla being in one place rather than another, and **no angle here is where an ampulla is in anybody**.',
+    validation: 'calibration: the ampulla is an end this scene names, not one the atlas draws',
+    layer: LAYER.CALIBRATION,
+  },
+  {
+    id: 'no-eye-movement-is-derived',
+    claim:
+      'The direction of any nystagmus is not computed here. Nothing in this model is an eye, a muscle or a direction of gaze.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source:
+      'A scope decision, and the sharpest one in this model. A canal\'s plane is related to the plane of the response it drives; the model does not take that step.',
+    note:
+      'The read-out prints "not derived here" where a nystagmus would go rather than omitting the row, because an absent row reads as an oversight and this absence is the claim.',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'quasi-static-and-nothing-else',
+    claim:
+      'The particle is drawn where it would end up, not where it is on the way. There is no inertia, no fluid, no drag, no cupula and no time.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source:
+      'A scope decision. Everything that makes this subject a matter of seconds rather than positions is outside the model.',
+    note:
+      'Latency, duration and fatigue all live in the physics this model does not have, which is why none of them appears anywhere in it.',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'the-two-turns-are-not-mirror-images-here',
+    claim:
+      'In this drawing the posterior loop answers a turn either way identically, and only the lateral loop makes the two turns different pictures.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source:
+      'A property of the atlas: it draws one ear, and the turn is symmetric about the posterior loop\'s plane.',
+    note:
+      '**A statement about this drawing, not about ears.** A reader who takes the two turns for two sides of a head is reading something that is not there.',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'one-particle-standing-for-many',
+    claim:
+      'The particle is drawn as a single body, and nothing here says how many there are or whether they move together.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source:
+      'A scope decision. A single body has a position, which is what the model needs; a cloud of them would need the physics the model does not have.',
+    note:
+      'Nothing about the size of the drawn particle is a size, and nothing about there being one is a count.',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'no-symptom-and-no-manoeuvre',
+    claim:
+      'Vertigo, nausea and the effect of any repositioning procedure are not represented here in any form.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source:
+      'A scope decision. The axis is a head position, not a step of a procedure, and nothing in the model is a person.',
+    note:
+      'A head going back on an axis reads as a manoeuvre being performed. It is one rotation, chosen so the geometry is visible.',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'three-cardinal-planes',
+    claim:
+      'The atlas puts the three canals on three cardinal planes, which a real labyrinth does not.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source:
+      'A property of the atlas, which declares its own proportions to be drawn rather than measured.',
+    note:
+      'The claims here are about *which* plane rather than about the angles between them, so the simplification does not reach them — but no angle reported is an angle in anybody.',
+    layer: LAYER.EXTERNAL,
+  },
+]);
+
+export const PRESSURE_INJURY_EVIDENCE = defineEvidence('pressure-injury', [
+  {
+    id: 'trapped-tissue-is-squeezed-from-both-sides',
+    claim:
+      'Tissue lying between a load at the surface and a bone underneath is deformed from above and from below at once, so the profile of deformation against depth has its peak at that interface rather than at the skin.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'Standard descriptions of pressure injury as deformation of soft tissue between an external surface and underlying bone.',
+    validation: 'physiology: over a prominence the worst of it is deep, not at the skin',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'over-soft-tissue-it-fades-downwards',
+    claim:
+      'With no prominence beneath it, the squeeze decays downwards from the surface and the skin at the top takes the most of it. The picture a reader arrives with is one of the two the model has.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'A consequence of a load applied at one surface with nothing resisting it from the other side.',
+    validation: 'physiology: over soft tissue the squeeze fades downwards from the skin',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'two-shapes-rather-than-two-amounts',
+    claim:
+      'The two grounds differ in the shape of the profile, not in its size: over bone the skin is squeezed **less** while the deep layer is squeezed far more, which no single amount could do.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'A consequence of the two terms: the deep term is present or absent, and each term is normalised against the profile it is part of.',
+    validation: 'physiology: the two grounds are two shapes, not two amounts',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'a-profile-capped-at-its-surface-cannot-make-the-claim',
+    claim:
+      'The arithmetic is deliberately not clamped. A model whose deformation could never exceed its surface value could not represent an injury that begins deep, so the deep term has to be able to carry the profile above it.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'A design consequence, and the reason the model is written the way it is: the clamped version was written first and flattened both ends of the profile into the same value.',
+    validation: 'physiology: a profile whose peak could not exceed its surface is refused',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'how-hard-never-changes-which-depth',
+    claim:
+      'The axis is a magnitude. Which depth takes the most of it is settled by what lies underneath, and pressing harder changes the amount without changing the answer.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'A consequence of the load entering both terms as a common factor.',
+    validation: 'physiology: how hard the surface is pressed changes the amount, never the answer',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'the-atlas-depths-and-the-floor-the-bone-sits-at',
+    claim:
+      'The depths of the named layers, and the depth the second term decays from, which is the block’s own floor.',
+    confidence: CONFIDENCE.ILLUSTRATIVE,
+    source:
+      'Taken from `LAYER_DISPLAY_THICKNESS` in `src/scenes/integumentary/organs/skinBlock.js`, so the profile and the block drawn beside it are the same block.',
+    note:
+      '**Illustrative, and the atlas says so of itself**: it declares its layer thicknesses deliberately not to scale, with the epidermis drawn some twenty times too thick because a line cannot carry what a reader needs to see in it. No thickness or ratio may be read off any of this.',
+    validation: 'calibration: the profile’s depths are the skin atlas’s own, floor included',
+    layer: LAYER.CALIBRATION,
+  },
+  {
+    id: 'reach-and-trapped-are-chosen',
+    claim:
+      'How far a squeeze reaches from the surface it is applied at, and how much harder trapped tissue is squeezed than tissue directly under the load.',
+    confidence: CONFIDENCE.CALIBRATION,
+    source:
+      'Calibrations this repository chose so both shapes are legible across the range: too short a reach and nothing at the top reaches the bottom, too long and the two peaks merge into one flat block.',
+    note:
+      '**Neither is a ratio anybody measured.** What they have to deliver is that the deep peak exists and is the larger one, which is what the tests fix — the consequence rather than the values.',
+    validation: 'calibration: the calibrations deliver the deep peak the claim needs',
+    layer: LAYER.CALIBRATION,
+  },
+  {
+    id: 'no-stage-is-produced-or-implied',
+    claim:
+      'This model does not stage a pressure injury and cannot be made to. No output here is a stage, a grade or a threshold.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source:
+      'A scope decision, and the sharpest one in this model. Staging rests on what tissue is visible and what has been lost; this model has neither, and a geometry could not be a stage.',
+    note:
+      'The read-out prints "not in this model" where a stage would go rather than omitting the row, because an absent row reads as an oversight and this absence is the claim. `tests/pressure-injury-physiology.test.js` searches the whole output for a field that reads as a stage.',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'nothing-happens-to-the-tissue-but-deformation',
+    claim:
+      'Tissue deforms in this model and nothing else happens to it: no death, no loss, no depth of loss, no ulcer and no wound.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source:
+      'A scope decision. Nothing converts a deformation into an injury, and a threshold at which one became the other would be a claim this model has no basis for.',
+    note:
+      'The scene colours the longest bar and nothing else, so that a reader sees which depth is squeezed most rather than a patch of damaged tissue.',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'deform-is-not-a-mechanical-quantity',
+    claim:
+      'The number each depth carries is unscaled and comparative. It is not a stress, a strain, a pressure, a modulus or a displacement.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source:
+      'A scope decision: the two terms are shapes chosen to be the two shapes, and no mechanics was solved to obtain them.',
+    note:
+      'Each depth is reported as a share of the profile’s own peak, so the numbers compare depths inside one picture. Comparing them between two grounds, or between two positions on the axis, is not supported.',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'the-prominence-is-a-structure-the-scene-adds',
+    claim:
+      'The bone under the load is drawn by this scene, not by the anatomy it stands on.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source:
+      'A property of the atlas: `buildSkinBlock()` is a specimen of skin and has no skeleton in it.',
+    note:
+      'Its apex is placed at the block’s own floor so the thing drawn and the thing computed are the same thing, and the visual mapping declares that the scene added it. **Nothing about its shape or size is a bone in anybody.**',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'no-time-no-blood-and-no-person',
+    claim:
+      'There is no duration, no relief, no perfusion, no ischaemia, no inflammation and no repair, and no temperature, moisture, friction or continence. There is no person, no body position and no support surface.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source:
+      'A scope decision. Everything that makes this subject a matter of hours and of care is outside a model whose axis is how hard a surface is pressed.',
+    note:
+      '**The axis is how hard, not how long.** A reader who takes a position on it for an elapsed time is reading something that is not there, which is why the progress label names the load rather than a duration.',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'four-depths-standing-for-a-continuum',
+    claim:
+      'The profile is continuous and only four named depths are reported from it.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source:
+      'A presentation decision: the four are the layers a reader can name, and a curve with no names on it would not answer the question the scene asks.',
+    note:
+      'Nothing about there being four is a count of layers, and the deep interface is a place rather than a tissue.',
+    layer: LAYER.EXTERNAL,
+  },
+]);
+
+export const BREAST_LESION_EVIDENCE = defineEvidence('breast-lesion', [
+  {
+    id: 'every-duct-system-begins-at-the-nipple',
+    claim:
+      'Every duct system in the gland converges on the nipple and runs outwards from it, so a position in the breast is a matter of which system it is on and how far out along it.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'Standard descriptions of the breast as duct systems converging on the nipple.',
+    validation: 'physiology: every duct system begins at the same place',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'further-out-is-not-nearer',
+    claim:
+      'Because the systems run outwards in different directions and the drainage route leaves from one corner of the gland, moving out along one course takes a place **towards** that route while moving out along another takes it **further away**.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'A consequence of the arrangement: the courses share a start and differ in direction, and the route is at one side.',
+    validation: 'physiology: further out along a duct is not nearer the route — on some courses it is further',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'the-lobules-are-at-the-far-ends',
+    claim:
+      'The lobules hang off the peripheral ends of the ducts, so how far out a position is settles which part of the duct system it is in — and the four courses pass through the same parts in the same order.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'Standard descriptions of the duct system ending peripherally in lobules.',
+    validation: 'physiology: how far out settles which part of the duct system a place is in',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'which-part-is-not-which-quadrant',
+    claim:
+      'Which part of a duct system a place is in is a fact about how far out it is, not about which direction the course happens to point.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'A consequence of the four courses being the same shape of course in four directions.',
+    validation: 'physiology: the four courses pass through the same parts in the same order',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'the-tail-is-a-different-place',
+    claim:
+      'The axillary tail is gland tissue lying along the drainage route, and no position on any duct\'s axis ever reaches it: it is reached by choosing it.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source:
+      'Standard descriptions of the axillary tail as gland tissue extending towards the axilla, taken only as far as the geometry.',
+    validation: 'physiology: the axillary tail is a different place, not a later one',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'the-atlas-courses-and-the-route',
+    claim:
+      'The four duct courses, their lobules, the axillary tail and the node group beyond it, from which every position and distance here is computed.',
+    confidence: CONFIDENCE.ILLUSTRATIVE,
+    source:
+      'Sampled off `buildBreast()` in `src/scenes/reproductive/organs/breast.js`, so a place this model computes is a place on a structure that is on screen.',
+    note:
+      '**Illustrative, and the atlas says so of itself**: it declares itself not anatomically validated and its duct and lobule counts to be display counts. The four courses are four of the atlas\'s own eight, and the quadrant names say where each happens to point.',
+    validation: 'calibration: the lesion model and the breast atlas use the same courses',
+    layer: LAYER.CALIBRATION,
+  },
+  {
+    id: 'where-the-parts-are-divided',
+    claim:
+      'Where along a course the large duct gives way to its terminal part, and where the lobular end begins.',
+    confidence: CONFIDENCE.CALIBRATION,
+    source:
+      'Calibrations this repository chose, placed so that the part called `lobular-end` is the part the atlas hangs its lobules off.',
+    note:
+      '**Neither is a length in anybody**, and neither is a boundary anybody measured. What they have to deliver is that the far end is where the lobules are, which is what a calibration test fixes.',
+    validation: 'calibration: the part boundaries put the lobular end where the lobules are',
+    layer: LAYER.CALIBRATION,
+  },
+  {
+    id: 'nothing-spreads-anywhere-in-this-model',
+    claim:
+      'No cell moves, no lesion advances, no node is involved and no route carries anything. The route is drawn because the gland drains that way, and every distance is between two drawn points.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source:
+      'A scope decision, and the sharpest one in this model. A picture of a marker sliding towards the axilla says "it spread" whether or not anything computed it, which is why the route never reacts and the marker never grows.',
+    note:
+      'The read-out prints "nothing spreads in this model" where such a row would go rather than omitting it, and `tests/breast-lesion-model.test.js` holds the route and the node group byte-identical across every position on every course.',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'the-marker-has-no-size',
+    claim:
+      'The marker is a place. It has no diameter, no volume, no growth, no margin and no shape.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source:
+      'A scope decision. A marker that grew along the axis would be a diameter, and nothing in this model could say what it was a diameter of.',
+    note:
+      'It is drawn at **one fixed size** at every position on every course, which a model test measures, and the visual mapping declares that the fixed size is the claim.',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'the-part-names-are-not-diagnoses',
+    claim:
+      '`large-duct`, `terminal-duct` and `lobular-end` name where on a drawn course a point is.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source:
+      'A scope decision about words rather than about arithmetic: the two things disease in this organ is named after are also the two parts of the system, and a reader will carry one across to the other.',
+    note:
+      '**They are not histological types.** Nothing here distinguishes in-situ from invasive, names a cell, or classifies anything, and a reader who reads "lobular" as a diagnosis is reading something that is not there.',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'one-drainage-route-in-this-picture',
+    claim:
+      'The gland has a single drawn drainage route here, the one running towards the axilla.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source:
+      'A property of the atlas, which draws the axillary route and no other.',
+    note:
+      'A breast has more than one. **The absence of the others is a property of the drawing, not a claim that they do not exist**, and no comparison between routes is available here.',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'no-stage-no-prognosis-and-no-biology',
+    claim:
+      'There is no stage, no grade, no probability, no prognosis, no cell type, no receptor, no histology and no cause, and no imaging, screening, biopsy or treatment.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source:
+      'A scope decision. Staging rests on size, on nodes and on what is elsewhere in a person, and this model has none of the three.',
+    note:
+      'A physiology test scans every output name for a field reading as a spread, a size or a stage, so the absences cannot be filled in quietly.',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'four-of-eight-and-a-chosen-baseline',
+    claim:
+      'Four of the atlas\'s eight duct systems are offered, with the upper outer one as the baseline.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source:
+      'A presentation decision: four directions are enough to make the comparison and eight would be a thicket.',
+    note:
+      '**Neither the choice nor the baseline says anything about where anything occurs in people.** The upper outer course is the baseline because it is the one the other three are compared against — it is the course on which the distance falls.',
+    layer: LAYER.EXTERNAL,
+  },
+]);
+
+/** @see src/models/higherBrainFunction.js, docs/model-evidence/higher-brain-function.md */
+export const HIGHER_BRAIN_FUNCTION_EVIDENCE = defineEvidence('higher-brain-function', [
+  {
+    id: 'repetition-has-a-route-of-its-own',
+    claim:
+      'Repetition of a heard word can fail while comprehension of the same word and the fluency of spontaneous speech are preserved, so the pathway carrying it is separable from the ones carrying the other two.',
+    confidence: CONFIDENCE.SUPPORTED,
+    source:
+      'The classical connectionist account of the aphasias — Wernicke and Lichtheim, and Geschwind\u2019s disconnection syndromes — as given in standard neurology and neuroanatomy texts.',
+    validation: 'physiology: repetition can fail while comprehension and fluency do not',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'anterior-and-posterior-dissociate',
+    claim:
+      'A lesion of the dominant inferior frontal gyrus takes fluency with comprehension preserved; a lesion of the dominant posterior superior temporal region takes comprehension with fluency preserved.',
+    confidence: CONFIDENCE.SUPPORTED,
+    source: 'The standard clinical descriptions of Broca and Wernicke aphasia.',
+    validation: 'physiology: an anterior lesion takes fluency and a posterior one takes comprehension',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'outside-the-perisylvian-zone-repetition-survives',
+    claim:
+      'Lesions that spare the perisylvian language cortex but separate it from the rest of the hemisphere leave repetition intact while taking initiation or meaning, which is what distinguishes the transcortical aphasias from the perisylvian ones.',
+    confidence: CONFIDENCE.SUPPORTED,
+    source: 'The standard clinical descriptions of the transcortical aphasias and their watershed territories.',
+    validation: 'physiology: a lesion outside the perisylvian zone leaves repetition intact',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'language-is-left-in-the-right-handed',
+    claim:
+      'In a right-handed person, language and the formulas for skilled movement are, in the great majority of cases, in the left hemisphere.',
+    confidence: CONFIDENCE.SUPPORTED,
+    source:
+      'Standard accounts of hemispheric dominance, which put left-hemisphere language at roughly nineteen in twenty right-handers. The model takes the representative case and refuses any other handedness.',
+    validation: 'physiology: language and praxis sit in one hemisphere in a right-handed brain',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'spatial-attention-is-not-in-the-language-hemisphere',
+    claim:
+      'Spatial attention is not lateralised with language: hemispatial neglect follows lesions of the non-dominant parietal lobe, and the same lesion on the dominant side produces aphasic and apraxic deficits instead of neglect.',
+    confidence: CONFIDENCE.SUPPORTED,
+    source: 'Standard clinical descriptions of hemispatial neglect and of the right parietal attention system.',
+    validation:
+      'physiology: spatial attention is not in the language hemisphere, so one parietal lobe is not the mirror of the other',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'a-new-memory-needs-one-medial-temporal-lobe',
+    claim:
+      'Forming new episodic memories requires medial temporal structures on at least one side: unilateral damage does not produce an amnesic syndrome, and bilateral damage does.',
+    confidence: CONFIDENCE.SUPPORTED,
+    source: 'Standard accounts of the amnesic syndrome and of the hippocampal\u2013fornix\u2013mamillary\u2013anterior thalamic circuit.',
+    validation: 'physiology: a new memory needs a medial temporal lobe on one side or the other',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'reading-and-writing-dissociate',
+    claim:
+      'Reading can be lost while writing is preserved, when the visual route into the language hemisphere is interrupted rather than the language cortex itself; a lesion of the angular gyrus takes both together instead.',
+    confidence: CONFIDENCE.SUPPORTED,
+    source: 'D\u00e9jerine\u2019s account of alexia without agraphia, as given in standard texts, and the standard description of angular gyrus lesions.',
+    validation: 'physiology: reading needs the visual route into language and writing does not',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'the-callosum-carries-the-other-hand',
+    claim:
+      'Skilled movement of the non-dominant hand depends on the corpus callosum, so a callosal lesion can leave one hand apraxic while the other is not.',
+    confidence: CONFIDENCE.SUPPORTED,
+    source: 'Standard descriptions of callosal disconnection and sympathetic (left-hand) apraxia.',
+    validation: 'physiology: the callosum carries the left hand, so cutting it spares the right',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'naming-needs-the-word-form',
+    claim:
+      'Producing a word means retrieving its sound form before it can be planned, so naming fails when the posterior temporal store or the route out of it is damaged \u2014 not only when the frontal end is.',
+    confidence: CONFIDENCE.SUPPORTED,
+    source:
+      'The classical account of word production in the Wernicke\u2013Lichtheim scheme, and the clinical descriptions of Wernicke and conduction aphasia, both of which include prominent naming failure.',
+    validation: 'physiology: naming needs the word\u2019s sound form, so it fails wherever that is cut off',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'frontal-subcortical-circuits-share-a-signature',
+    claim:
+      'The prefrontal cortex, the striatum, the pallidum and the mediodorsal thalamus form closed circuits, and a lesion anywhere along one produces the behavioural picture of a lesion of the cortex it starts from \u2014 which is why a small deep infarct can present as a frontal syndrome.',
+    confidence: CONFIDENCE.SUPPORTED,
+    source:
+      'The frontal\u2013subcortical circuits as described by Alexander, DeLong and Strick and taken up in the clinical literature on caudate and thalamic infarcts.',
+    validation: 'physiology: a frontal\u2013subcortical circuit reads the same wherever it is cut',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'three-prefrontal-patterns',
+    claim:
+      'Dorsolateral, orbitofrontal and medial frontal damage take different things: the ability to change tack, the ability to hold a response back, and the drive to start at all.',
+    confidence: CONFIDENCE.SUPPORTED,
+    source: 'The standard clinical description of the three prefrontal syndromes.',
+    validation: 'physiology: the three prefrontal patterns come apart',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'the-prefrontal-patterns-are-not-this-separate-in-people',
+    claim:
+      'The model produces the three prefrontal patterns as three separable circuits, each with its own behaviour.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source:
+      'The circuits are anatomically distinct, but the syndromes named after them overlap heavily in practice: real lesions rarely respect one circuit, and apathy, disinhibition and dysexecutive features commonly appear together.',
+    note:
+      'Known weakness, and the direction this part of the model is most likely to mislead in: it will show a cleaner dissociation than a person presents with. The circuits are the claim; the tidiness of the three pictures is not.',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'the-gerstmann-cluster-is-not-settled',
+    claim:
+      'The model produces agraphia, acalculia, finger agnosia and left\u2013right disorientation together from one dominant angular gyrus, as the classical teaching has it.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source:
+      'The classical localisation of the Gerstmann tetrad to the dominant angular gyrus, which later work has repeatedly questioned: the four rarely occur in isolation and may reflect damage to underlying white matter rather than one cortical area.',
+    note:
+      'Known weakness. This is the model\u2019s least secure claim and the direction it is most likely to be wrong in: the tetrad is drawn from one gyrus because that is what the classical account says, not because this model has evidence that the four dissociate together.',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'transmission-is-a-product-of-steps',
+    claim:
+      'How well a task gets through is computed as the product of the integrity of every node and connection along its route, and a task takes the best of its routes.',
+    confidence: CONFIDENCE.ILLUSTRATIVE,
+    source:
+      'Invented arithmetic. No source gives a transmission for a cortical route; the product was chosen because a chain is no better than its worst link.',
+    note:
+      'Illustrative. The number is not a measurement of anything and has no unit. What the model claims is the ordering it produces \u2014 more damage transmits less, and damage on one route does not touch another \u2014 never the value.',
+  },
+  {
+    id: 'the-three-step-thresholds',
+    claim: 'Where a transmission stops being called intact and starts being called impaired, and then lost.',
+    confidence: CONFIDENCE.CALIBRATION,
+    source:
+      'A calibration this repository chose so that a half-taken lesion reads as impaired rather than as lost, and a structure completely gone reads as lost.',
+    note:
+      'Calibration. Two cut points on a dimensionless scale, chosen so the three steps are reachable. No output of this model is a score, a severity scale or a test result.',
+  },
+  {
+    id: 'one-mesh-per-named-structure',
+    claim:
+      'A lesion is declared as named structures of the atlas, whole or as a stated share of one, because a named mesh is the smallest thing the atlas can show.',
+    confidence: CONFIDENCE.APPROXIMATION,
+    source:
+      'The distributed atlas: the corpus callosum is one mesh with no splenium, body or genu, and the precentral gyrus is one mesh with no somatotopy.',
+    note:
+      'An approximation of the substrate, not of the medicine. A posterior callosal lesion is drawn as the whole commissure and a precentral lesion takes the mouth and the hand together, which is why some real dissociations cannot appear here.',
+  },
+]);
+
+/** @see src/models/cardiacOutput.js, docs/model-evidence/cardiac-output.md */
+export const CARDIAC_OUTPUT_EVIDENCE = defineEvidence('cardiac-output', [
+  {
+    id: 'stroke-volume-definition',
+    claim: 'Stroke volume is end-diastolic minus end-systolic volume, and cardiac output is heart rate times stroke volume with mL converted to L.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source: 'Standard haemodynamic definitions.',
+    validation: 'stroke volume, ejection fraction and cardiac output are what their names mean',
+    layer: LAYER.INTEGRITY,
+  },
+  {
+    id: 'mean-arterial-pressure-is-an-integral',
+    claim: 'Mean arterial pressure is the time average of the arterial pressure over the beat, not the diastolic-plus-a-third estimate.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source: 'Definition of a mean; the bedside estimate is a separate approximation with its own error.',
+    validation: 'mean arterial pressure is the mean of the arterial pressure',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'systemic-pressure-flow-resistance',
+    claim: 'The mean pressure drop across the systemic bed equals the mean flow through it times its resistance, in mmHg·s/mL.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source: 'Steady-flow relation ΔP = Q·R, which the model integrates rather than asserts.',
+    validation: 'the pressure drop across the systemic bed is its flow times its resistance',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'valve-timing-from-flow',
+    claim: 'The window named as ejection is the window in which the aortic valve is carrying flow, so the isovolumic periods are solved rather than assumed.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source: 'Definition of ejection; the alternative is a fixed fraction of the cycle, which is a drawing convention.',
+    validation: 'the aortic valve is open exactly while the ventricle is ejecting',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'afterload-lowers-stroke-volume',
+    claim: 'With filling, contractility and rate held, raising systemic vascular resistance lowers stroke volume and raises the pressure the ventricle must generate.',
+    confidence: CONFIDENCE.SUPPORTED,
+    source: 'Time-varying elastance framework; Suga and Sagawa (1974) for the end-systolic pressure-volume relationship the behaviour follows from. The direction is supported; the size of the fall in this model is not calibrated to any measurement.',
+    validation: 'raising afterload alone lowers stroke volume and raises ventricular pressure',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'contractility-raises-residual-volume',
+    claim: 'Lowering end-systolic elastance alone leaves more blood in the ventricle at end systole, lowers ejection fraction and raises end-diastolic pressure.',
+    confidence: CONFIDENCE.SUPPORTED,
+    source: 'Time-varying elastance framework; Suga and Sagawa (1974). The direction is supported. The elastance value used for the reduced-contractility preset is a teaching choice, not a measured patient value, and the preset is not a model of the heart-failure syndrome.',
+    validation: 'a ventricle with lower contractility ejects less from the same filling conditions',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'filling-costs-pressure',
+    claim: 'Because the end-diastolic pressure-volume relationship is exponential, each further increment of filling buys less output than the last while costing more filling pressure.',
+    confidence: CONFIDENCE.SUPPORTED,
+    source: 'Shape of the non-linear EDPVR; the curvature constant is this repository\u2019s. The model asserts the shape, never where a person\u2019s useful limit lies, and it is not a fluid-responsiveness test.',
+    validation: 'filling more raises filling pressure faster than it raises output',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'settled-beat-or-no-numbers',
+    claim: 'A condition is reported only when all seven compartments repeat over a beat, the conserved volume closes, no valve ran backwards and aortic throughput matches the stroke volume; otherwise no figures are produced at all.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source: 'Definition of a periodic steady state, and of volume conservation in a closed loop.',
+    validation: 'every condition in the declared domain settles into a genuinely periodic beat',
+    layer: LAYER.INTEGRITY,
+  },
+  {
+    id: 'resistance-unit-conversion',
+    claim: 'Resistance in mmHg\u00b7s/mL and in dyn\u00b7s\u00b7cm\u207b\u2075 are the same quantity, related by the mmHg-to-dyn/cm\u00b2 factor and nothing else.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source: 'Unit definitions; checked against the independent bedside route SVR = 80\u00b7(MAP\u2212CVP)/CO.',
+    validation: 'resistance converts between the model unit and the clinical one, checked two ways',
+    layer: LAYER.INTEGRITY,
+  },
+  {
+    id: 'reference-heart-parameters',
+    claim: 'The reference condition — elastance 2.74 mmHg/mL, stressed volume 710 mL, systemic resistance 1.1 mmHg\u00b7s/mL, rate 70/min — produces a beat in the range a healthy adult is described by.',
+    confidence: CONFIDENCE.CALIBRATION,
+    source: 'Chosen so that the reference case lands where the textbooks put a normal adult; the same values the heart-failure model starts its progression from. Nobody measured them.',
+    note: 'These are calibration parameters of a lumped seven-compartment model, not measurements of a person. Reading the elastance against a clinically derived Ees would be reading a fitted constant as a finding.',
+  },
+  {
+    id: 'reduced-contractility-preset-magnitude',
+    claim: 'The reduced-contractility preset lowers end-systolic elastance to 1.2 mmHg/mL and changes nothing else.',
+    confidence: CONFIDENCE.ILLUSTRATIVE,
+    source: 'Chosen so the difference is legible on screen at the reference filling; no source sets this value and none was sought.',
+    note: 'Illustrative. The model claims the direction and the mechanism, never the size of the fall, and this preset is not a representation of any clinical syndrome or of any patient.',
+  },
+  {
+    id: 'stressed-volume-is-not-blood-volume',
+    claim: 'The conserved quantity is stressed volume plus the chambers\u2019 contents, which is what generates pressure.',
+    confidence: CONFIDENCE.APPROXIMATION,
+    source: 'Standard lumped-parameter treatment of unstressed and stressed volume, applied to a seven-compartment loop with no venous tone, no interstitium and no lymphatic return.',
+    note: 'Not total blood volume, and a change in it is not a volume of fluid given to anybody. The model has no compartment fluid could leave to, so it must not be read as a fluid balance.',
+  },
+  {
+    id: 'intervention-is-an-input-change',
+    claim: 'An intervention changes the model\u2019s inputs and the solver produces whatever follows; no output is multiplied.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source: 'A property of the implementation, and the one this module exists to hold.',
+    validation: 'an intervention changes inputs, and nothing else in the pipeline',
+    layer: LAYER.INTEGRITY,
+  },
+  {
+    id: 'dobutamine-direction-and-rate',
+    claim: 'In the cited heart-failure cohort, dobutamine raised cardiac output by raising stroke volume, lowered systemic vascular resistance and lowered filling pressure, with no change in heart rate over 2.5\u201310 \u00b5g/kg/min.',
+    confidence: CONFIDENCE.SUPPORTED,
+    source: 'Leier et al., Circulation 1978;58:466\u2013475 \u2014 thirteen patients with cardiomyopathic heart failure, crossover. Read here as the published abstract only; the full text was not obtained. **thin.**',
+    validation: 'dobutamine reproduces the directions the cited study reports',
+    layer: LAYER.EXTERNAL,
+    note: 'A phenotype-specific direction at one dose range, not a general treatment effect and not a magnitude. The unchanged heart rate is the study\u2019s finding in that range; at higher doses and in other populations dobutamine is chronotropic and arrhythmogenic, and neither is modelled.',
+  },
+  {
+    id: 'intervention-response-sizes',
+    claim: 'Dobutamine multiplies end-systolic elastance by 1.5 and systemic resistance by 0.85; the volume intervention adds 120 mL of stressed volume.',
+    confidence: CONFIDENCE.ILLUSTRATIVE,
+    source: 'No source for these magnitudes; illustrative values chosen so the contrast between the two interventions is legible on screen.',
+    validation: 'calibration: the cardiac-output interventions keep their chosen illustrative sizes',
+    layer: LAYER.CALIBRATION,
+    note: 'Illustrative. These are not doses, cannot be combined, and must never be read as the response a person would have. The cited study\u2019s own effect sizes are not transferable to this model\u2019s parameters.',
+  },
+  {
+    id: 'volume-intervention-is-not-fluid',
+    claim: 'The volume intervention raises the model\u2019s circulating stressed volume by one schematic step.',
+    confidence: CONFIDENCE.APPROXIMATION,
+    source: 'Standard lumped treatment of stressed volume, applied to a closed loop with no interstitium, no lymphatics and no venous tone.',
+    note: 'Not a fluid bolus. The model has no compartment fluid could leave to, so it cannot say how much anyone should be given, at what rate, or whether they should be.',
+  },
+  {
+    id: 'resistance-lesson-direction',
+    claim: 'With filling, contractility and rate held, raising systemic vascular resistance lowers stroke volume and cardiac output while mean arterial pressure rises, and the fractional loss of stroke volume is larger in the lower-elastance ventricle.',
+    confidence: CONFIDENCE.SUPPORTED,
+    source: 'Follows from the time-varying elastance framework rather than from a measurement; the lesson\u2019s stored answers are re-derived from the solver on every run.',
+    validation: 'the resistance lesson teaches what the model actually does',
+    layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'vasoconstriction-direction',
+    claim: 'The vasoconstrictor action of a vasopressor, taken out on its own, raises systemic vascular resistance; the introductory lesson changes that input and nothing else.',
+    confidence: CONFIDENCE.SUPPORTED,
+    source: 'The defining action of a vasoconstrictor on arteriolar tone, from standard pharmacology. No study was read for this work and none is cited for a magnitude. **thin.**',
+    validation: 'the vasoconstrictor action changes the systemic resistance and holds the other three exactly',
+    layer: LAYER.INTEGRITY,
+    note: 'An isolated action, not a drug: no \u03b21 effect on contractility or rate, no venoconstriction, no baroreflex. It is never called noradrenaline, whose other actions can leave cardiac output unchanged or raise it (F-182).',
+  },
+  {
+    id: 'vasoconstriction-size',
+    claim: 'The lesson\u2019s vasoconstrictor action multiplies systemic resistance by 1.5.',
+    confidence: CONFIDENCE.ILLUSTRATIVE,
+    source: 'No source for this magnitude; chosen so the lesson\u2019s constricted condition lands near the reference circulation\u2019s mean pressure inside the verified domain.',
+    note: 'Illustrative. Not a dose, not a response a person would have, and not fitted to any study.',
+  },
+  {
+    id: 'lesson-same-pressure-different-output',
+    claim: 'Two circulations can have about the same mean arterial pressure and clearly different cardiac output, because the pressure across the systemic bed is flow times resistance.',
+    confidence: CONFIDENCE.SUPPORTED,
+    source: 'Follows from the steady pressure\u2013flow\u2013resistance relation across the systemic bed; the lesson\u2019s three conditions are re-solved and its claims re-derived on every run.',
+    validation: 'what the lesson claims is what the solver says',
+    layer: LAYER.INTEGRITY,
+    note: 'The two circulations differ in elastance and in resistance. Neither is a patient, and the second is not the first after any treatment.',
+  },
+  {
+    id: 'lesson-output-direction-is-read',
+    claim: 'Which way cardiac output moves when the lesson adds the vasoconstrictor action is read from the solution, and the lesson says it as found rather than as a rule.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source: 'A property of the implementation: the sentence is chosen from the solved direction, and the copy has one for each direction.',
+    validation: 'which way the output moved from A to B is read from the solution',
+    layer: LAYER.INTEGRITY,
+  },
+  {
+    id: 'phase-scaled-systole',
+    claim: 'Systolic duration is a fixed fraction of the cycle, so raising the rate compresses systole and diastole in the same proportion.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source: 'A property of the activation function, which is defined on normalised phase. In a real heart systole shortens proportionally less than diastole as rate rises.',
+    note: 'Known to point the wrong way: loss of diastolic filling time with tachycardia is under-represented here, so the rate at which filling begins to limit output is later in this model than in a person. The rate control is bounded and this limitation is on the scene\u2019s scope panel; narrowing the range would not remove it.',
+  },
+  {
+    id: 'no-reflex-regulation',
+    claim: 'Each control acts alone: nothing in the model responds to the pressure or the flow that results.',
+    confidence: CONFIDENCE.UNCERTAIN,
+    source: 'No baroreflex, no chemoreflex, no neurohormonal axis and no autoregulation are implemented.',
+    note: 'This is what makes a one-factor experiment readable, and it is also the largest gap between the model and a person: in a person none of these four can be moved without the others responding. Nothing here may be read as what would happen to a patient.',
+  },
+]);
+
 export const EVIDENCE_REGISTRIES = [
   CIRCULATION_EVIDENCE,
+  CARDIAC_OUTPUT_EVIDENCE,
+  HIGHER_BRAIN_FUNCTION_EVIDENCE,
   COPD_EVIDENCE,
   ASTHMA_EVIDENCE,
   PORTAL_EVIDENCE,
   HEPATORENAL_EVIDENCE,
+  PULMONARY_EDEMA_EVIDENCE,
+  PNEUMONIA_EVIDENCE,
+  PULMONARY_EMBOLISM_EVIDENCE,
+  BILIARY_EVIDENCE,
+  ACHALASIA_EVIDENCE,
+  PROSTATIC_ENLARGEMENT_EVIDENCE,
+  BOWEL_OBSTRUCTION_EVIDENCE,
+  UTERINE_FIBROID_EVIDENCE,
+  GOITRE_EVIDENCE,
+  KNEE_OA_EVIDENCE,
+  ACL_EVIDENCE,
+  CUFF_EVIDENCE,
+  HIP_OA_EVIDENCE,
+  URINARY_OBSTRUCTION_EVIDENCE,
+  LOBAR_COLLAPSE_EVIDENCE,
+  LUMBAR_DISC_EVIDENCE,
+  RETINAL_DETACHMENT_EVIDENCE,
+  CATARACT_EVIDENCE,
+  BPPV_EVIDENCE,
+  PRESSURE_INJURY_EVIDENCE,
+  BREAST_LESION_EVIDENCE,
 ];

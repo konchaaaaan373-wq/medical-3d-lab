@@ -1,0 +1,329 @@
+/* Work-owned anatomy shell presentation.
+ *
+ * Integrated main mounts `mountAnatomyShellPresentation()` only after the real
+ * anatomy panel exists; this scoped stylesheet then follows
+ * `data-anatomy-shell="calm"`. Scene state, camera state and anatomy controls
+ * remain owned by the existing App and panel implementations. */
+
+#ui[data-anatomy-shell='calm'] .global-scene-nav {
+  border-radius: 9px;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.12);
+}
+
+#ui[data-anatomy-shell='calm'] .title-card {
+  max-width: min(39vw, 340px);
+  padding: 12px 15px 13px;
+  border-radius: 7px;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.12);
+  backdrop-filter: blur(9px) saturate(1.02);
+  -webkit-backdrop-filter: blur(9px) saturate(1.02);
+}
+
+#ui[data-anatomy-shell='calm'] .title-card > .eyebrow {
+  display: none;
+}
+
+#ui[data-anatomy-shell='calm'] .title-card > .title {
+  font-size: clamp(19px, 2.3vw, 26px);
+  line-height: 1.14;
+}
+
+#ui[data-anatomy-shell='calm'] .title-card > .title-ja {
+  font-size: clamp(13px, 1.35vw, 16px);
+  line-height: 1.3;
+}
+
+#ui[data-anatomy-shell='calm'] .title-trust-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+  margin-top: 8px;
+}
+
+#ui[data-anatomy-shell='calm'] .title-card .status-badge,
+#ui[data-anatomy-shell='calm'] .title-card .clinical-review-badge {
+  min-height: 28px;
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 0 2px 8px;
+  border: 0;
+  border-left: 2px solid currentColor;
+  border-radius: 0;
+  background: transparent;
+  font-size: 12px;
+  line-height: 1.4;
+  opacity: 1;
+}
+
+#ui[data-anatomy-shell='calm'] .anatomy-shell-about {
+  margin-top: 6px;
+  border-top: 1px solid var(--border);
+}
+
+#ui[data-anatomy-shell='calm'] .anatomy-shell-about-toggle {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-dim);
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+#ui[data-anatomy-shell='calm'] .anatomy-shell-about-toggle:hover,
+#ui[data-anatomy-shell='calm'] .anatomy-shell-about-toggle:focus-visible {
+  color: var(--ink);
+}
+
+#ui[data-anatomy-shell='calm'] .anatomy-shell-about-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+#ui[data-anatomy-shell='calm'] .anatomy-shell-about-copy > .subtitle {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0 0 8px;
+  color: var(--ink-dim);
+  font-size: 13px;
+  line-height: 1.6;
+  letter-spacing: 0;
+}
+
+/* Anatomy has no temporal stage. Its stage heading is a permanent explanation,
+ * not an operation. Keep the real camera/display controls and their educational
+ * boundary, but release the broad lower card back to the model. */
+#ui[data-anatomy-shell='calm'] .console > .stage-readout {
+  display: none;
+}
+
+#ui[data-anatomy-shell='calm'] .console {
+  width: fit-content;
+  max-width: 100%;
+  align-self: flex-start;
+  gap: 5px;
+  padding: 7px 9px 8px;
+  border-radius: 7px;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.12);
+  backdrop-filter: blur(9px) saturate(1.02);
+  -webkit-backdrop-filter: blur(9px) saturate(1.02);
+}
+
+/*
+ * One line where it fits, two where it does not — never a control off the edge.
+ *
+ * This said `flex-wrap: nowrap` at every width, and the console above it is
+ * `width: fit-content`, so the row's own width was supposed to size the box.
+ * Engines do not agree on that sum: at 768px Chromium measures the row's
+ * content as 245 and gives it 245, WebKit measures the same 245 of content and
+ * gives it 231 (F-137). With `nowrap` the 14px difference is a control outside
+ * a box that hides its scrollbar — invisible, not clipped.
+ *
+ * Wrapping removes the dependency instead of arguing with it. Where the box is
+ * wide enough the row is still one line, because a wrapping row's max-content
+ * is its one-line width and `fit-content` takes it. Where an engine sizes the
+ * box short, the row uses a second line and every control stays on screen.
+ * It wraps at every width this rule reaches: below 431px `product-shell-b6.css`
+ * takes over with a six-column grid, and there is no band left where the row
+ * scrolls sideways behind a hidden scrollbar.
+ */
+#ui[data-anatomy-shell='calm'] .console .button-row {
+  gap: 4px;
+}
+
+/*
+ * And the buttons keep the height this product asks for, rather than the one
+ * an engine happens to give them.
+ *
+ * With `nowrap` every button was stretched to the tallest in the single line,
+ * so they all came out at 36 and nobody had to say so. Allowing the row to
+ * wrap made that implicit: Chromium still renders 36, WebKit sizes several of
+ * them shorter, and the viewport report noticed — `button.btn.utility` joined
+ * the list of controls under the 32px the product states for scene chrome
+ * (`MEASURED_TARGET.intent.scene` in `src/app/viewports.js`), nine of them
+ * where there had been four. None were under the 24px floor, so nothing
+ * failed; it was simply a number this change moved.
+ *
+ * 32px is the figure already written down, so it is the one written here. The
+ * phone keeps its own 44 from `product-shell-b6.css`, which is stricter and
+ * wins below 430px.
+ */
+#ui[data-anatomy-shell='calm'] .console .button-row .btn {
+  min-height: 32px;
+}
+
+#ui[data-anatomy-shell='calm'] .console .disclaimer {
+  max-width: 52ch;
+  color: var(--ink-dim);
+}
+
+#ui[data-anatomy-shell='calm'] .anatomy-info,
+#ui[data-anatomy-shell='calm'] .anatomy-panel,
+#ui[data-anatomy-shell='calm'] .inspection-panel {
+  border-radius: 7px;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.12);
+  backdrop-filter: blur(9px) saturate(1.02);
+  -webkit-backdrop-filter: blur(9px) saturate(1.02);
+}
+
+@media (max-width: 560px) {
+  #ui[data-anatomy-shell='calm'] .title-card {
+    max-width: min(48vw, 210px);
+    padding: 10px 11px 11px;
+  }
+
+  #ui[data-anatomy-shell='calm'] .title-card > .title {
+    font-size: clamp(17px, 5.4vw, 21px);
+  }
+
+  #ui[data-anatomy-shell='calm'] .title-card > .title-ja {
+    font-size: 13px;
+  }
+
+  #ui[data-anatomy-shell='calm'] .anatomy-shell-about-toggle {
+    min-height: 44px;
+  }
+
+  #ui[data-anatomy-shell='calm'] .console {
+    max-width: calc(100% - 64px);
+  }
+}
+
+@media (max-height: 460px) and (min-aspect-ratio: 8 / 5) {
+  #ui[data-anatomy-shell='calm'] .title-card,
+  #ui[data-anatomy-shell='calm'][data-anatomy-compact='landscape'] .title-card {
+    max-width: min(34vw, 310px);
+    padding: 6px 10px;
+    box-shadow: none;
+  }
+
+  #ui[data-anatomy-shell='calm'] .title-trust-badges {
+    margin-top: 0;
+  }
+
+  #ui[data-anatomy-shell='calm'] .anatomy-shell-about {
+    margin-top: 2px;
+  }
+
+  #ui[data-anatomy-shell='calm'] .anatomy-shell-about-toggle {
+    min-height: 44px;
+    font-size: 13px;
+  }
+
+  #ui[data-anatomy-shell='calm'] .anatomy-shell-about-copy > .subtitle {
+    max-height: 88px;
+    overflow: auto;
+  }
+
+  #ui[data-anatomy-shell='calm'] .console {
+    padding: 5px 7px 6px;
+    box-shadow: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #ui[data-anatomy-shell='calm'] .anatomy-shell-about-toggle {
+    scroll-behavior: auto;
+  }
+}
+
+/* ---- The disclosure's own summary, on a phone ------------------------------
+   `applyWidth()` moves the model's title lines into
+   `.anatomy-shell-about-identity` at 430px and under, because at that width
+   the title card has stopped being a card and the screen had no model name on
+   it at all. The summary therefore reads as the model, and 「情報・設定」 drops
+   to a quiet second line under it — the label is still there for a screen
+   reader and for anyone wondering what opening it will show.
+
+   Above 430px the identity span is empty and this collapses to nothing, so the
+   control is exactly what it was.
+
+   Every branch below is scoped to `#ui[data-anatomy-shell='calm']`, because
+   this stylesheet may not reach a scene the adapter has not opted in, and
+   `tests/anatomy-shell-presentation.test.js` checks each one. The first
+   version of this block used `#ui[data-anatomy]` as well and went red there —
+   which is also what made a mutation run further up look like it had caught
+   something it had not. */
+#ui[data-anatomy-shell='calm'] .anatomy-shell-about-identity:empty {
+  display: none;
+}
+
+@media (max-width: 430px) {
+  #ui[data-anatomy-shell='calm'] .anatomy-shell-about-toggle {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1px;
+    min-width: 0;
+  }
+
+  #ui[data-anatomy-shell='calm'] .anatomy-shell-about-identity {
+    /* A column, so the children stack without this rule having to give them a
+       `display` of their own. It did, and `display: block` on
+       `h1.title.lang-en` beat `#ui[data-lang='ja'] .lang-en { display: none }`
+       — same specificity, later sheet — so the phone showed the model's name
+       in both languages at once while every other surface showed one.
+       A layout rule that sets `display` on something with a language class is
+       a language switch it does not know it is overriding. */
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.24;
+    letter-spacing: -0.01em;
+  }
+
+  /* The title lines keep their own `lang-en` / `lang-ja` switching; what they
+     must not keep is the heading margin they had as a card heading. */
+  #ui[data-anatomy-shell='calm'] .anatomy-shell-about-identity > * {
+    margin: 0;
+    font-size: inherit;
+    font-weight: inherit;
+    line-height: inherit;
+    /* Two lines, not an ellipsis. `触れて学ぶ脳の解剖` truncated to the width
+       that is left beside the chrome chips reads `触れて学ぶ…` — Japanese puts
+       the noun last, so a tail ellipsis removes exactly the word the reader
+       needs. Wrapping costs one 16 px line and keeps 脳. */
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+  }
+
+  /* `display: -webkit-box` above would otherwise re-show the hidden language,
+     for the same reason the first version of this block did: it is a `display`
+     on an element carrying `lang-en` / `lang-ja`. The language switch is
+     restated here, at a specificity that wins, rather than left to chance. */
+  #ui[data-anatomy-shell='calm'][data-lang='ja'] .anatomy-shell-about-identity > .lang-en,
+  #ui[data-anatomy-shell='calm'][data-lang='en'] .anatomy-shell-about-identity > .lang-ja {
+    display: none;
+  }
+
+  /* The model's name takes the room that is left and no more. Without this the
+     summary sized to its text and pushed the chrome chips beside it into a
+     vertical stack down the right-hand edge. */
+  #ui[data-anatomy-shell='calm'] .title-card > .anatomy-shell-about {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  #ui[data-anatomy-shell='calm'] .title-card > .rail-buttons {
+    flex: 0 0 auto;
+  }
+
+  #ui[data-anatomy-shell='calm'] .anatomy-shell-about-label {
+    /* 12px, not 11: `tests/type-floor.test.js` holds a floor for this product
+       and a secondary label is exactly the kind of text that gets shrunk to
+       fit and then cannot be read on the device it was shrunk for. */
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-dim);
+  }
+}

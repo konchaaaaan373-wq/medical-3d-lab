@@ -1,246 +1,406 @@
-import { productBadgesForScene } from '../access/features.js';
-import {
-  EXPLORER_ROUTE,
-  LAB_ROUTE,
-  PUBLIC_SCENES,
-  sceneRoute,
-  statusById,
-} from '../catalog/index.js';
+import { PUBLIC_MANIFEST } from '../catalog/publicManifest.js';
 import { createLanguageToggle } from '../components/LanguageToggle.js';
-import { el } from '../utils/dom.js';
+import {
+  HERO_ORGANS,
+  heroOrgansForModels,
+} from '../data/landingHero.js';
+import { BRAND, pageTitle } from '../data/brand.js';
+import { MODELS_ROUTE, SCENES, sceneById } from '../catalog/index.js';
+import { isPathologyModelScene, pathologyModelScenes } from '../catalog/pathologyModels.js';
+import { createLandingOrganHero } from './landingOrganHero.js';
+import { createLandingFlowField } from './landingFlowField.js';
+import { el, skipLink } from '../utils/dom.js';
+import { inLanguage } from '../utils/language.js';
+import { createShellHeader } from '../components/ShellHeader.js';
+import { createSiteFooter } from '../components/SiteFooter.js';
+import { createModelCard } from '../components/ModelCard.js';
+import { createWordmark } from '../components/Wordmark.js';
+import { patientExplanationScenes } from '../access/patientPurpose.js';
+import { betaUnlocked } from './releaseGate.js';
 
-const TRUST_ROUTE = '#/trust';
+const dual = (en, ja, className = '') => [
+  el('span', { class: `${className} lang-en`.trim(), text: en }),
+  el('span', { class: `${className} lang-ja`.trim(), text: ja }),
+];
 
 /**
- * WebGL-independent product entry point.
+ * BYOKI MOTION's front door (ADR 2026-09-30).
  *
- * It deliberately imports catalogue/copy only — never Three.js or a scene
- * module. Someone can understand the product, its trust levels and the free vs
- * professional-use split even when WebGL is unavailable.
+ * ## What it has to do in five seconds
+ *
+ * Say what this is — models of pathophysiology you move — and put one of them
+ * a press away. So, top to bottom: the name and the promise with one action;
+ * the published disease models, each as a picture, a name and a question; two
+ * short paragraphs on why the models move and whom they speak to; the footer.
+ * It is deliberately not a corporate landing page and does not grow sections.
+ *
+ * ## What it stopped being
+ *
+ * An anatomy atlas's title over a daily-rotating organ. The organs are not gone —
+ * they are the anatomy shelf, one line below the models here and a section of
+ * `#/models` — but the page no longer opens on a specimen, because the product
+ * is not an atlas. There is no 3D on this page at all: the hero's motion is a
+ * 2D field of lanes and points (`landingFlowField.js`), which costs no model
+ * download and says "things move and respond" without claiming to be any
+ * organ.
+ *
+ * Which models appear is read from the public manifest and nothing else. Under
+ * the preview unlock the list is every disease model, as the other indexes do.
  */
-export function createLanding({ ui, accountButton = null }) {
-  const featured = PUBLIC_SCENES.filter((scene) => ['production', 'reviewed'].includes(scene.status));
-  const diseaseCount = PUBLIC_SCENES.filter((scene) => scene.disease).length;
+export function createLanding({
+  ui,
+  accountButton = null,
+  manifest = PUBLIC_MANIFEST,
+  patientScenes = safePatientScenes(),
+  scenes = null,
+} = {}) {
+  const models = [...(manifest?.models ?? [])];
+  const diseaseModels = scenes ?? diseaseModelScenes(models);
+  // By the category rule every surface uses (`pathologyModels.js`), read off
+  // the catalogue entry rather than trusted from the row.
+  const anatomyModels = models.filter((model) => !isPathologyModelScene(sceneById(model.sceneId)));
+  const languageToggle = createLanguageToggle((mode) => {
+    ui.dataset.lang = mode;
+  });
+  const flow = safeFlowField();
 
+  const hero = el('section', {
+    class: 'bm-hero',
+    id: 'content',
+    tabindex: '-1',
+    'data-skip-target': '',
+    'aria-labelledby': 'bm-hero-title',
+  }, [
+    flow ? el('div', { class: 'bm-hero-motion', 'aria-hidden': 'true' }, [flow.element]) : null,
+    el('div', { class: 'bm-hero-copy' }, [
+      el('h1', { class: 'bm-hero-title', id: 'bm-hero-title' }, [createWordmark({ size: 'xl' })]),
+      el('p', { class: 'bm-hero-tagline' }, dual(BRAND.tagline.en, BRAND.tagline.ja)),
+      // English on both sides: it is the product's one-line definition, and
+      // the Japanese reader is shown it as the name's gloss.
+      el('p', { class: 'bm-hero-definition', lang: 'en', text: BRAND.description }),
+      // The models are the next thing on this page, so the action goes there
+      // rather than to another page: arriving → a model is one press and a
+      // card. The href is still the model index, for a new tab or no script.
+      el('a', {
+        class: 'bm-cta',
+        href: MODELS_ROUTE,
+        on: {
+          click: (event) => {
+            if (event.metaKey || event.ctrlKey || event.shiftKey || event.button === 1) return;
+            const target = document.getElementById('bm-models');
+            if (!target) return;
+            event.preventDefault();
+            target.scrollIntoView?.({ block: 'start', behavior: prefersReducedMotionSafe() ? 'auto' : 'smooth' });
+            target.focus?.({ preventScroll: true });
+          },
+        },
+      }, [
+        ...dual('See the models', 'モデルを見る'),
+        el('span', { class: 'bm-cta-arrow', 'aria-hidden': 'true', text: '→' }),
+      ]),
+    ]),
+  ].filter(Boolean));
+
+  const element = el('main', { class: 'bm-landing' }, [
+    createShellHeader({
+      current: 'home',
+      accountButton,
+      languageToggle: languageToggle.element,
+      models,
+    }),
+    hero,
+    el('section', { class: 'bm-section bm-models', id: 'bm-models', tabindex: '-1', 'aria-labelledby': 'bm-models-title' }, [
+      el('header', { class: 'bm-section-head' }, [
+        el('h2', { class: 'bm-section-title', id: 'bm-models-title' }, dual('Disease models', '病態モデル')),
+        diseaseModels.length > 1
+          ? el('a', { class: 'bm-section-link', href: MODELS_ROUTE }, dual('All models →', 'すべてのモデル →'))
+          : null,
+      ]),
+      diseaseModels.length
+        ? el('div', { class: `bm-model-list${diseaseModels.length === 1 ? ' is-single' : ''}` },
+            diseaseModels.map((scene, index) => createModelCard(scene, { headingLevel: 3, feature: index === 0 })))
+        : el('p', { class: 'bm-empty', role: 'status' }, dual(
+            'Disease models will appear here as they are published.',
+            '公開した病態モデルから、ここに表示します。'
+          )),
+      anatomyModels.length ? anatomyLine(anatomyModels) : null,
+    ]),
+    el('section', { class: 'bm-section bm-concept', 'aria-labelledby': 'bm-concept-title' }, [
+      el('h2', { class: 'bm-concept-title', id: 'bm-concept-title' }, dual(
+        'Disease does not stand still.',
+        '病態は、静止していない。'
+      )),
+      el('div', { class: 'bm-concept-body' }, [
+        el('p', {}, dual(
+          `A condition changes, the body responds, and an intervention changes it again. In ${BRAND.name} you move that chain of cause and effect yourself.`,
+          `状態が変わり、身体が反応し、介入によってさらに変化する。${BRAND.name}では、その因果関係を自分で動かして理解します。`
+        )),
+        el('ol', { class: 'bm-loop', 'aria-label': inLanguage('How a model is used', 'モデルの使い方') },
+          [
+            ['Look', '見る'],
+            ['Move', '動かす'],
+            ['The state changes', '状態が変わる'],
+            ['See why', 'なぜ変わったかが分かる'],
+          ].map(([en, ja], index) =>
+            el('li', { class: `bm-loop-step${index === 2 ? ' is-change' : ''}` }, dual(en, ja))
+          )),
+      ]),
+    ]),
+    audienceSection(patientScenes),
+    createSiteFooter(),
+  ]);
+
+  ui.append(skipLink(), element);
+  languageToggle.init();
+  // Sized to the hero once the hero has a size.
+  if (flow) {
+    flow.attach(hero);
+  }
+  document.title = pageTitle();
+
+  return {
+    element,
+    destroy() {
+      flow?.destroy();
+      languageToggle.element.remove();
+      element.remove();
+    },
+  };
+}
+
+/**
+ * The disease models the manifest opens, as catalogue entries, in its order.
+ * Under the preview unlock: every disease model in the catalogue.
+ *
+ * @param {ReadonlyArray<import('../catalog/publicManifest.js').PublicModel>} models
+ */
+function diseaseModelScenes(models) {
+  if (safeUnlocked()) return pathologyModelScenes(SCENES);
+  return pathologyModelScenes(models.map((model) => sceneById(model.sceneId)).filter(Boolean));
+}
+
+/**
+ * The anatomy, as one line under the models: it is there when a model needs
+ * it, and it is not what the page is about.
+ *
+ * @param {ReadonlyArray<object>} anatomyModels
+ */
+function anatomyLine(anatomyModels) {
+  return el('nav', { class: 'bm-anatomy-line', 'aria-label': inLanguage('Anatomy', '解剖') }, [
+    el('span', { class: 'bm-anatomy-lead' }, dual('Check the anatomy', '解剖を確認する')),
+    el('span', { class: 'bm-anatomy-organs' }, anatomyModels.map((model) =>
+      el('a', { class: 'bm-anatomy-link', href: model.route }, dual(model.organLabel, model.organLabelJa))
+    )),
+  ]);
+}
+
+/**
+ * Medical | Patient, said in two short columns.
+ *
+ * The switch itself is in the header, and only where a model offers the
+ * patient side — which, on the released product, none yet does: a patient
+ * explanation opens only after the model's current medical review
+ * (`patientPurpose.js`). So this says that, rather than describing a switch
+ * the reader cannot find.
+ *
+ * @param {ReadonlyArray<object>} patientScenes
+ */
+function audienceSection(patientScenes) {
+  const offered = patientScenes.length > 0;
+  return el('section', { class: 'bm-section bm-audience', 'aria-labelledby': 'bm-audience-title' }, [
+    el('h2', { class: 'bm-section-title', id: 'bm-audience-title' }, dual('One model, two readers', 'ひとつのモデル、ふたつの読み手')),
+    el('div', { class: 'bm-audience-columns' }, [
+      el('div', { class: 'bm-audience-column is-medical' }, [
+        el('h3', { class: 'bm-audience-name' }, dual('Medical', '医療者向け')),
+        el('p', {}, dual(
+          'The mechanism in clinical terms — preload, afterload, SVR — with the figures the model computes and where its numbers came from.',
+          '前負荷・後負荷・SVR といった用語と、モデルが計算した数値、その出どころまで。機序を、医学の言葉で。'
+        )),
+      ]),
+      el('div', { class: 'bm-audience-column is-patient' }, [
+        el('h3', { class: 'bm-audience-name' }, dual('Patient', '患者向け')),
+        el('p', {}, dual(
+          'The same model and the same motion, told in plain words: what happens in the body, and what it means.',
+          '同じモデル、同じ動きを、平易な言葉で。からだの中で何が起きて、それが何を意味するのか。'
+        )),
+        offered
+          ? null
+          : el('p', { class: 'bm-audience-note' }, dual(
+              'Patient explanations open model by model, after each has passed a current medical review.',
+              '患者向けの説明は、医学レビューを終えたモデルから順に公開します。'
+            )),
+      ]),
+    ]),
+  ]);
+}
+
+/** `node --test` has no `matchMedia`; no preference is "motion is fine". */
+function prefersReducedMotionSafe() {
+  try {
+    return Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  } catch {
+    return false;
+  }
+}
+
+/** The hero's field, or nothing where a canvas cannot be made (tests, old browsers). */
+function safeFlowField() {
+  try {
+    if (typeof window === 'undefined' || typeof document === 'undefined') return null;
+    let field = null;
+    return {
+      element: el('div', { class: 'bm-hero-motion-slot' }),
+      attach(host) {
+        field = createLandingFlowField({ host });
+        this.element.replaceChildren(field.element);
+        // The hero is in the document now; measure it after its first layout.
+        globalThis.requestAnimationFrame?.(() => field?.resize?.());
+      },
+      destroy() {
+        field?.destroy();
+      },
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** `node --test` has no `window`; the safe answers are "not unlocked" and "none". */
+function safeUnlocked() {
+  try {
+    return betaUnlocked();
+  } catch {
+    return false;
+  }
+}
+
+function safePatientScenes() {
+  try {
+    return patientExplanationScenes();
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * The anatomy shelf — `#/anatomy` (and `#/organs`, `#/explore`) in the beta.
+ *
+ * Organs by name, one live model at a time, chosen from a row of organs. It
+ * was the landing page's hero until the BYOKI MOTION rebrand moved the front
+ * door to the disease models (ADR 2026-09-30); it is kept whole, because the
+ * anatomy is a product layer with its own quality bar (`CLAUDE.md`), and a
+ * disease model's 「解剖を確認」 lands here or on the organ's own model.
+ *
+ * It intentionally has no search, filters, empty organ categories or prepared
+ * cards. With one published model the real model is the catalogue; when the
+ * manifest grows, its rows become explicit choices.
+ */
+export function createPublicModelsExplorer({
+  ui,
+  accountButton = null,
+  manifest,
+  heroCandidates = HERO_ORGANS,
+} = {}) {
+  const models = [...(manifest?.models ?? [])];
+  const heroModels = heroOrgansForModels(models, heroCandidates);
+  const organHero = heroModels.length
+    ? createLandingOrganHero({
+        organs: heroModels,
+        compact: true,
+        showOpenLink: false,
+        // The page heading already names the sole model. Keep an in-canvas
+        // identity only when the manifest actually offers a choice.
+        showIdentity: models.length > 1,
+      })
+    : null;
   const languageToggle = createLanguageToggle((mode) => {
     ui.dataset.lang = mode;
   });
 
-  const shellLink = (href, en, ja, className = 'landing-button') =>
-    el('a', { class: className, href }, [
-      el('span', { class: 'lang-en', text: en }),
-      el('span', { class: 'lang-ja', text: ja }),
-    ]);
+  const summary = models.length === 0
+    ? [
+        'No 3D anatomy model is available at the moment.',
+        '現在利用できる3D解剖モデルはありません。',
+      ]
+    : models.length === 1 && models[0].organId === 'brain'
+      ? [
+          'Rotate and zoom the brain to inspect the spatial relationship between its colour-coded structures.',
+          '脳を回転・拡大し、色分けされた部位の位置関係を確認できます。',
+        ]
+      : [
+          'The structures a disease model points at, by name. Choose an organ, then rotate and zoom it to see where each part lies.',
+          '病態モデルが指す場所を、名前で確かめるための解剖です。臓器を選び、回転・拡大して部位の位置関係を確認できます。',
+        ];
+  const heading = models.length === 1
+    ? [models[0].titleEn, models[0].titleJa]
+    : ['Anatomy', '解剖'];
 
-  const badge = (scene) => {
-    const status = statusById(scene.status);
-    return el('span', { class: `landing-status is-${scene.status}` }, [
-      el('span', { class: 'lang-en', text: status?.label ?? scene.status }),
-      el('span', { class: 'lang-ja', text: status?.labelJa ?? scene.status }),
-    ]);
-  };
-
-  const accessBadges = (scene) =>
-    el(
-      'span',
-      { class: 'landing-access-badges', 'aria-label': 'Available product modes' },
-      productBadgesForScene(scene).map((item) =>
-        el('span', { class: `landing-access-badge is-${item.kind}` }, [
-          el('span', { class: 'lang-en', text: item.label }),
-          el('span', { class: 'lang-ja', text: item.labelJa }),
+  const element = el('main', { class: 'explorer public-models' }, [
+    createShellHeader({
+      current: 'models',
+      accountButton,
+      languageToggle: languageToggle.element,
+      models,
+    }),
+    el('header', {
+      class: 'explorer-header public-models-header',
+      id: 'content',
+      tabindex: '-1',
+      'data-skip-target': '',
+    }, [
+      el('nav', { class: 'eyebrow bm-trail', 'aria-label': inLanguage('Breadcrumb', '現在地') }, [
+        el('a', { class: 'bm-trail-parent', href: MODELS_ROUTE }, dual('Models', 'モデル')),
+        el('span', { class: 'bm-trail-separator', 'aria-hidden': 'true', text: '/' }),
+        el('span', {}, dual(
+          models.length === 0 ? 'Publication status' : 'Anatomy',
+          models.length === 0 ? '公開状況' : '解剖'
+        )),
+      ]),
+      el('h1', { class: 'title' }, dual(heading[0], heading[1])),
+      el('p', { class: 'subtitle' }, dual(summary[0], summary[1])),
+    ]),
+    organHero
+      ? el('section', {
+          class: 'public-models-focus',
+          'aria-label': 'Published anatomy model / 公開中の解剖モデル',
+        }, [organHero.element])
+      : el('section', {
+          class: 'panel public-models-empty',
+          role: 'status',
+        }, [
+          el('p', {}, dual(
+            'Model links appear only when a 3D anatomy model is available.',
+            '利用できる3D解剖モデルがある場合に、モデルへのボタンを表示します。'
+          )),
+          el('a', { class: 'explorer-shell-link', href: '#/' }, dual(
+            'Back to the top page',
+            'トップへ戻る'
+          )),
+        ]),
+    organHero
+      ? el('nav', {
+          class: 'public-models-actions',
+          'aria-label': 'Selected model actions / 選択中モデルの操作',
+        }, [
+          organHero.actionElement,
+          organHero.infoElement,
         ])
-      )
-    );
+      : null,
+    createSiteFooter(),
+  ].filter(Boolean));
 
-  const sceneCard = (scene) =>
-    el('a', { class: 'landing-scene-card', href: sceneRoute(scene) }, [
-      el('div', { class: 'landing-scene-head' }, [
-        el('div', { class: 'landing-scene-title' }, [
-          el('span', { class: 'lang-en', text: scene.titleEn }),
-          el('span', { class: 'lang-ja', text: scene.titleJa }),
-        ]),
-        badge(scene),
-      ]),
-      el('p', { class: 'landing-scene-copy' }, [
-        el('span', { class: 'lang-en', text: scene.description }),
-        el('span', { class: 'lang-ja', text: scene.descriptionJa }),
-      ]),
-      accessBadges(scene),
-      el('span', { class: 'landing-scene-open', 'aria-hidden': 'true', text: '→' }),
-    ]);
-
-  const productMode = ({ mark, title, titleJa, body, bodyJa, note, noteJa, paid = false }) =>
-    el('article', { class: `landing-mode${paid ? ' is-paid' : ''}` }, [
-      el('div', { class: 'landing-mode-mark', 'aria-hidden': 'true', text: mark }),
-      el('h3', { class: 'landing-mode-title' }, [
-        el('span', { class: 'lang-en', text: title }),
-        el('span', { class: 'lang-ja', text: titleJa }),
-      ]),
-      el('p', { class: 'landing-mode-copy' }, [
-        el('span', { class: 'lang-en', text: body }),
-        el('span', { class: 'lang-ja', text: bodyJa }),
-      ]),
-      el('div', { class: 'landing-mode-note' }, [
-        el('span', { class: 'lang-en', text: note }),
-        el('span', { class: 'lang-ja', text: noteJa }),
-      ]),
-    ]);
-
-  const element = el('main', { class: 'landing' }, [
-    el('header', { class: 'landing-nav' }, [
-      el('a', { class: 'landing-brand', href: '#/' }, [
-        el('span', { class: 'landing-brand-mark', text: '3D', 'aria-hidden': 'true' }),
-        el('span', { class: 'landing-brand-name', text: 'Medical 3D Lab' }),
-      ]),
-      el('nav', { class: 'landing-nav-links', 'aria-label': 'Product navigation' }, [
-        shellLink(EXPLORER_ROUTE, 'Models', 'モデル', 'landing-nav-link'),
-        shellLink(TRUST_ROUTE, 'Trust', '信頼性', 'landing-nav-link'),
-        shellLink(LAB_ROUTE, 'Lab', '実験室', 'landing-nav-link'),
-      ]),
-      el('div', { class: 'landing-nav-actions' }, [accountButton, languageToggle.element]),
-    ]),
-
-    el('section', { class: 'landing-hero' }, [
-      el('div', { class: 'landing-hero-copy' }, [
-        el('div', { class: 'landing-eyebrow' }, [
-          el('span', { class: 'lang-en', text: 'Interactive medical mechanisms' }),
-          el('span', { class: 'lang-ja', text: '触って理解する医学モデル' }),
-        ]),
-        el('h1', { class: 'landing-title' }, [
-          el('span', { class: 'lang-en', text: 'See physiology move.' }),
-          el('span', { class: 'lang-ja', text: '病態生理を、動かして理解する。' }),
-        ]),
-        el('p', { class: 'landing-lead' }, [
-          el('span', {
-            class: 'lang-en',
-            text: 'Model-backed 3D explanations for mechanisms that are hard to hold in your head as a static diagram. Accurate core models start free — no account required.',
-          }),
-          el('span', {
-            class: 'lang-ja',
-            text: '静止画だけでは捉えにくい病態生理を、モデルに基づく3Dで可視化します。正確な基本モデルは無料、ログイン不要です。',
-          }),
-        ]),
-        el('div', { class: 'landing-hero-actions' }, [
-          shellLink(EXPLORER_ROUTE, 'Explore free models', '無料モデルを見る', 'landing-button primary'),
-          shellLink('#/heart-failure', 'Open Heart Failure', '心不全モデルを開く', 'landing-button secondary'),
-        ]),
-        el('div', { class: 'landing-hero-facts' }, [
-          el('span', {}, [
-            el('strong', { text: String(PUBLIC_SCENES.length) }),
-            el('span', { class: 'lang-en', text: ' public models' }),
-            el('span', { class: 'lang-ja', text: ' 公開モデル' }),
-          ]),
-          el('span', {}, [
-            el('strong', { text: String(diseaseCount) }),
-            el('span', { class: 'lang-en', text: ' disease mechanisms' }),
-            el('span', { class: 'lang-ja', text: ' 病態モデル' }),
-          ]),
-          el('span', {}, [
-            el('strong', { text: '0' }),
-            el('span', { class: 'lang-en', text: ' logins needed for core models' }),
-            el('span', { class: 'lang-ja', text: ' 基本モデルに必要なログイン' }),
-          ]),
-        ]),
-      ]),
-      el('div', { class: 'landing-hero-visual', 'aria-hidden': 'true' }, [
-        el('div', { class: 'landing-orbit orbit-a' }),
-        el('div', { class: 'landing-orbit orbit-b' }),
-        el('div', { class: 'landing-core' }),
-        el('div', { class: 'landing-node node-a', text: 'FLOW' }),
-        el('div', { class: 'landing-node node-b', text: 'PRESSURE' }),
-        el('div', { class: 'landing-node node-c', text: 'VOLUME' }),
-        el('div', { class: 'landing-node node-d', text: 'TIME' }),
-      ]),
-    ]),
-
-    el('section', { class: 'landing-section' }, [
-      el('div', { class: 'landing-section-head' }, [
-        el('div', {}, [
-          el('p', { class: 'landing-section-kicker lang-en', text: 'Start with the reviewed models' }),
-          el('p', { class: 'landing-section-kicker lang-ja', text: 'まずはレビュー済みモデルから' }),
-          el('h2', { class: 'landing-section-title' }, [
-            el('span', { class: 'lang-en', text: 'One model. Multiple ways to understand it.' }),
-            el('span', { class: 'lang-ja', text: '1つのモデルを、目的に合わせて理解する。' }),
-          ]),
-        ]),
-        shellLink(EXPLORER_ROUTE, 'Browse all public models →', '公開モデル一覧 →', 'landing-inline-link'),
-      ]),
-      el('div', { class: 'landing-scene-grid' }, featured.map(sceneCard)),
-    ]),
-
-    el('section', { class: 'landing-section landing-product' }, [
-      el('div', { class: 'landing-section-head compact' }, [
-        el('div', {}, [
-          el('p', { class: 'landing-section-kicker lang-en', text: 'Free truth, paid professional workflow' }),
-          el('p', { class: 'landing-section-kicker lang-ja', text: '医学モデルは無料、プロ向け利用体験を有料に' }),
-          el('h2', { class: 'landing-section-title' }, [
-            el('span', { class: 'lang-en', text: 'The medical truth is not the paywall.' }),
-            el('span', { class: 'lang-ja', text: '医学的な中身そのものは、課金で隠しません。' }),
-          ]),
-        ]),
-      ]),
-      el('div', { class: 'landing-mode-grid' }, [
-        productMode({
-          mark: '01',
-          title: 'Explore',
-          titleJa: '基本モデル',
-          body: 'Move the core model, inspect the mechanism, and use selected basic explanations without an account.',
-          bodyJa: '基本モデルを動かし、機序を確認し、一部の基本解説までログインなしで利用できます。',
-          note: 'Free',
-          noteJa: '無料',
-        }),
-        productMode({
-          mark: '02',
-          title: 'Patient explanation',
-          titleJa: '患者説明',
-          body: 'Consultation-room presenter, guided patient-facing steps and printable general handouts over the same model.',
-          bodyJa: '同じモデルを使った診察室向けプレゼンター、患者向けステップ解説、一般説明用の印刷資料。',
-          note: 'Professional mode',
-          noteJa: 'プロ向け有料モード',
-          paid: true,
-        }),
-        productMode({
-          mark: '03',
-          title: 'Medical education',
-          titleJa: '医学教育',
-          body: 'Prediction, reasoning and structured teaching guides that return to the exact model state you started from.',
-          bodyJa: '予測・推論・体系的な教育ガイド。終了後は開始前のモデル状態へ正確に戻ります。',
-          note: 'Professional mode',
-          noteJa: 'プロ向け有料モード',
-          paid: true,
-        }),
-      ]),
-    ]),
-
-    el('section', { class: 'landing-trust' }, [
-      el('div', {}, [
-        el('p', { class: 'landing-section-kicker lang-en', text: 'Trust is visible' }),
-        el('p', { class: 'landing-section-kicker lang-ja', text: '信頼度を隠さない' }),
-        el('h2', { class: 'landing-section-title' }, [
-          el('span', { class: 'lang-en', text: 'Reviewed models and experiments do not share one shelf.' }),
-          el('span', { class: 'lang-ja', text: 'レビュー済みモデルと実験モデルを、同じ棚に置かない。' }),
-        ]),
-        el('p', { class: 'landing-trust-copy' }, [
-          el('span', { class: 'lang-en', text: 'Public models carry their maturity and medical-review state. Evidence packages, review scope and unresolved limitations are inspectable without opening WebGL.' }),
-          el('span', { class: 'lang-ja', text: '公開モデルでは実装成熟度と医学レビュー状態を分けて表示します。証拠パッケージ、レビュー範囲、未解決の限界はWebGLを開かず確認できます。' }),
-        ]),
-      ]),
-      el('div', { class: 'landing-trust-actions' }, [
-        shellLink(TRUST_ROUTE, 'Review & evidence', 'レビューと証拠', 'landing-button secondary'),
-        shellLink(EXPLORER_ROUTE, 'Public catalogue', '公開カタログ', 'landing-button ghost'),
-        shellLink(LAB_ROUTE, 'Experimental Lab', '実験モデルを見る', 'landing-button ghost'),
-      ]),
-    ]),
-
-    el('footer', { class: 'landing-footer' }, [
-      el('span', { text: 'Medical 3D Lab' }),
-      el('span', { class: 'lang-en', text: 'Educational conceptual models — not patient-specific diagnosis or treatment.' }),
-      el('span', { class: 'lang-ja', text: '教育目的の概念モデルです。個別患者の診断・治療を行うものではありません。' }),
-    ]),
-  ]);
-
-  ui.append(element);
+  ui.append(skipLink(), element);
   languageToggle.init();
-  document.title = 'Medical 3D Lab — interactive physiology';
-  return { element };
+  void organHero?.mount();
+  document.title = pageTitle('解剖 / Anatomy');
+
+  return {
+    element,
+    organHero,
+    destroy() {
+      organHero?.destroy();
+      languageToggle.element.remove();
+      element.remove();
+    },
+  };
 }

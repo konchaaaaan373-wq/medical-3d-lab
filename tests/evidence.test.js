@@ -2,15 +2,38 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import {
+  ACHALASIA_EVIDENCE,
+  ACL_EVIDENCE,
   ASSERTABLE,
   ASTHMA_EVIDENCE,
+  BILIARY_EVIDENCE,
+  CARDIAC_OUTPUT_EVIDENCE,
+  BOWEL_OBSTRUCTION_EVIDENCE,
   CIRCULATION_EVIDENCE,
   CONFIDENCE,
+  GOITRE_EVIDENCE,
   COPD_EVIDENCE,
+  CUFF_EVIDENCE,
   EVIDENCE_REGISTRIES,
   HEPATORENAL_EVIDENCE,
+  HIGHER_BRAIN_FUNCTION_EVIDENCE,
+  HIP_OA_EVIDENCE,
+  URINARY_OBSTRUCTION_EVIDENCE,
+  LOBAR_COLLAPSE_EVIDENCE,
+  LUMBAR_DISC_EVIDENCE,
+  RETINAL_DETACHMENT_EVIDENCE,
+  CATARACT_EVIDENCE,
+  BPPV_EVIDENCE,
+  PRESSURE_INJURY_EVIDENCE,
+  BREAST_LESION_EVIDENCE,
+  KNEE_OA_EVIDENCE,
+  PULMONARY_EDEMA_EVIDENCE,
+  PNEUMONIA_EVIDENCE,
+  PULMONARY_EMBOLISM_EVIDENCE,
   LAYER,
   PORTAL_EVIDENCE,
+  PROSTATIC_ENLARGEMENT_EVIDENCE,
+  UTERINE_FIBROID_EVIDENCE,
   defineEvidence,
 } from '../src/models/evidence.js';
 
@@ -44,19 +67,62 @@ import {
  */
 const FILE_LAYERS = {
   'circulation-physiology.test.js': LAYER.EXTERNAL,
+  'cardiac-output-physiology.test.js': LAYER.EXTERNAL,
   'respiratory-physiology.test.js': LAYER.EXTERNAL,
   'portal-haemodynamics.test.js': LAYER.EXTERNAL,
   'hepatorenal-physiology.test.js': LAYER.EXTERNAL,
+  'biliary-physiology.test.js': LAYER.EXTERNAL,
+  'achalasia-physiology.test.js': LAYER.EXTERNAL,
+  'prostatic-enlargement-physiology.test.js': LAYER.EXTERNAL,
+  'bowel-obstruction-physiology.test.js': LAYER.EXTERNAL,
+  'uterine-fibroid-physiology.test.js': LAYER.EXTERNAL,
+  'multinodular-goitre-physiology.test.js': LAYER.EXTERNAL,
+  'urinary-obstruction-physiology.test.js': LAYER.EXTERNAL,
+  'lobar-collapse-physiology.test.js': LAYER.EXTERNAL,
+  'lumbar-disc-herniation-physiology.test.js': LAYER.EXTERNAL,
+  'retinal-detachment-physiology.test.js': LAYER.EXTERNAL,
+  'cataract-physiology.test.js': LAYER.EXTERNAL,
+  'bppv-physiology.test.js': LAYER.EXTERNAL,
+  'pressure-injury-physiology.test.js': LAYER.EXTERNAL,
+  'breast-lesion-physiology.test.js': LAYER.EXTERNAL,
+  'knee-osteoarthritis-physiology.test.js': LAYER.EXTERNAL,
+  'acl-injury-physiology.test.js': LAYER.EXTERNAL,
+  'rotator-cuff-tear-physiology.test.js': LAYER.EXTERNAL,
+  'hip-osteoarthritis-physiology.test.js': LAYER.EXTERNAL,
+  'higher-brain-function-physiology.test.js': LAYER.EXTERNAL,
   'calibration.test.js': LAYER.CALIBRATION,
 };
 const layerOf = (file) => FILE_LAYERS[file] ?? LAYER.INTEGRITY;
 
 const DOSSIERS = {
   circulation: 'docs/model-evidence/circulation.md',
+  'cardiac-output': 'docs/model-evidence/cardiac-output.md',
+  'higher-brain-function': 'docs/model-evidence/higher-brain-function.md',
   copd: 'docs/model-evidence/copd.md',
   asthma: 'docs/model-evidence/asthma.md',
   'portal-hypertension': 'docs/model-evidence/cirrhosis-portal-hypertension.md',
   'hepatorenal-syndrome': 'docs/model-evidence/hepatorenal-syndrome.md',
+  'pulmonary-edema': 'docs/model-evidence/pulmonary-edema.md',
+  'pneumonia-consolidation': 'docs/model-evidence/pneumonia.md',
+  'pulmonary-embolism': 'docs/model-evidence/pulmonary-embolism.md',
+  'biliary-obstruction': 'docs/model-evidence/biliary-obstruction.md',
+  achalasia: 'docs/model-evidence/achalasia.md',
+  'benign-prostatic-enlargement': 'docs/model-evidence/benign-prostatic-enlargement.md',
+  'bowel-obstruction': 'docs/model-evidence/bowel-obstruction.md',
+  'uterine-fibroid': 'docs/model-evidence/uterine-fibroid.md',
+  'multinodular-goitre': 'docs/model-evidence/multinodular-goitre.md',
+  'urinary-obstruction': 'docs/model-evidence/urinary-obstruction.md',
+  'lobar-collapse': 'docs/model-evidence/lobar-collapse.md',
+  'lumbar-disc-herniation': 'docs/model-evidence/lumbar-disc-herniation.md',
+  'retinal-detachment': 'docs/model-evidence/retinal-detachment.md',
+  'cataract': 'docs/model-evidence/cataract.md',
+  'bppv': 'docs/model-evidence/bppv.md',
+  'pressure-injury': 'docs/model-evidence/pressure-injury.md',
+  'breast-lesion': 'docs/model-evidence/breast-lesion.md',
+  'knee-osteoarthritis': 'docs/model-evidence/knee-osteoarthritis.md',
+  'acl-injury': 'docs/model-evidence/acl-injury.md',
+  'rotator-cuff-tear': 'docs/model-evidence/rotator-cuff-tear.md',
+  'hip-osteoarthritis': 'docs/model-evidence/hip-osteoarthritis.md',
 };
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
@@ -181,13 +247,70 @@ test('each scene records the direction it is known to get wrong', () => {
 test('the registries cover every model-backed scene and nothing is duplicated across them', () => {
   assert.deepEqual(
     EVIDENCE_REGISTRIES.map((registry) => registry[0].scene),
-    ['circulation', 'copd', 'asthma', 'portal-hypertension', 'hepatorenal-syndrome']
+    [
+      'circulation',
+      'cardiac-output',
+      'higher-brain-function',
+      'copd',
+      'asthma',
+      'portal-hypertension',
+      'hepatorenal-syndrome',
+      'pulmonary-edema',
+      'pneumonia-consolidation',
+      'pulmonary-embolism',
+      'biliary-obstruction',
+      'achalasia',
+      'benign-prostatic-enlargement',
+      'bowel-obstruction',
+      'uterine-fibroid',
+      'multinodular-goitre',
+      'knee-osteoarthritis',
+      'acl-injury',
+      'rotator-cuff-tear',
+      'hip-osteoarthritis',
+      'urinary-obstruction',
+      'lobar-collapse',
+      'lumbar-disc-herniation',
+      'retinal-detachment',
+      'cataract',
+      'bppv',
+      'pressure-injury',
+      'breast-lesion',
+    ]
   );
   assert.ok(CIRCULATION_EVIDENCE.length >= 8);
+  assert.ok(CARDIAC_OUTPUT_EVIDENCE.length >= 8);
+  assert.ok(HIGHER_BRAIN_FUNCTION_EVIDENCE.length >= 8);
   assert.ok(COPD_EVIDENCE.length >= 8);
   assert.ok(ASTHMA_EVIDENCE.length >= 8);
   assert.ok(PORTAL_EVIDENCE.length >= 8);
   assert.ok(HEPATORENAL_EVIDENCE.length >= 8);
+  assert.ok(PULMONARY_EDEMA_EVIDENCE.length >= 8);
+  assert.ok(PNEUMONIA_EVIDENCE.length >= 8);
+  assert.ok(PULMONARY_EMBOLISM_EVIDENCE.length >= 8);
+  // Shorter than the others on purpose. This model's content is an ordering
+  // and two pieces of physiology on top of it; padding the registry to match a
+  // count would mean writing claims the model does not make.
+  assert.ok(BILIARY_EVIDENCE.length >= 6);
+  assert.ok(ACHALASIA_EVIDENCE.length >= 6);
+  // Shorter for the same reason: this model is geometry, and a registry padded
+  // past what the geometry asserts would be claims nobody could defend.
+  assert.ok(PROSTATIC_ENLARGEMENT_EVIDENCE.length >= 6);
+  assert.ok(BOWEL_OBSTRUCTION_EVIDENCE.length >= 8);
+  assert.ok(UTERINE_FIBROID_EVIDENCE.length >= 8);
+  assert.ok(GOITRE_EVIDENCE.length >= 8);
+  assert.ok(KNEE_OA_EVIDENCE.length >= 8);
+  assert.ok(ACL_EVIDENCE.length >= 8);
+  assert.ok(CUFF_EVIDENCE.length >= 8);
+  assert.ok(HIP_OA_EVIDENCE.length >= 8);
+  assert.ok(URINARY_OBSTRUCTION_EVIDENCE.length >= 8);
+  assert.ok(LOBAR_COLLAPSE_EVIDENCE.length >= 8);
+  assert.ok(LUMBAR_DISC_EVIDENCE.length >= 8);
+  assert.ok(RETINAL_DETACHMENT_EVIDENCE.length >= 8);
+  assert.ok(CATARACT_EVIDENCE.length >= 8);
+  assert.ok(BPPV_EVIDENCE.length >= 8);
+  assert.ok(PRESSURE_INJURY_EVIDENCE.length >= 8);
+  assert.ok(BREAST_LESION_EVIDENCE.length >= 8);
 });
 
 test('every named test lives in a file whose layer matches the entry', () => {

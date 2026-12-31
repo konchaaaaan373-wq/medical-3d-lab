@@ -1,22 +1,32 @@
-import { el } from '../utils/dom.js';
+import { pageTitle } from '../data/brand.js';
+import { el, skipLink } from '../utils/dom.js';
+import { createShellHeader } from '../components/ShellHeader.js';
+import { inLanguage } from '../utils/language.js';
 import { createLanguageToggle } from '../components/LanguageToggle.js';
 import { createExplorerSearchControls } from '../components/ExplorerSearchControls.js';
 import { createClinicalReviewDetails } from '../components/ClinicalReviewDetails.js';
 import { prefersReducedMotion } from '../utils/motion.js';
+import { hasOrganPreview, mountOrganPreview } from './organPreview.js';
 import '../styles/clinical-review.css';
 import {
   EXPLORER_ROUTE,
   LAB_ROUTE,
   LAB_SCENES,
-  LANDING_ROUTE,
   PUBLIC_SCENES,
+  organById,
   sceneById,
   sceneRoute,
-  statusById,
   systemsWithOrgans,
 } from '../catalog/index.js';
-import { clinicalReviewPresentation } from '../catalog/clinicalReview.js';
-import { productBadgesForScene } from '../access/features.js';
+import { PUBLIC_MANIFEST } from '../catalog/publicManifest.js';
+import { PATHOLOGY_CATEGORY, isPathologyModelScene } from '../catalog/pathologyModels.js';
+import { sceneCardText, sceneOpenLabel, sceneReviewBadge, sceneStatusBadge } from '../components/SceneCardParts.js';
+import { createPublicModelsExplorer } from './Landing.js';
+import { RELEASED_SCENES, isSceneReleased } from '../catalog/release.js';
+import { betaUnlocked } from './releaseGate.js';
+import { activeUsesForScene, productBadgesForScene } from '../access/features.js';
+import { patientExplanationScenes } from '../access/patientPurpose.js';
+import { PATIENT_ROUTE } from '../catalog/index.js';
 import { readSceneLibrary, toggleSceneFavorite } from './sceneLibrary.js';
 import {
   emptyOrganMatchesExplorerFilters,
@@ -28,8 +38,9 @@ import {
  * Catalogue surface shared by the public Organ Explorer and Experimental Lab.
  *
  * Both are projections of the same scene manifest. Public excludes Prototype;
- * Lab includes Prototype (and the declared backlog) explicitly. Neither route
- * imports Three.js or a scene module.
+ * Lab includes Prototype (and the declared backlog) explicitly. Public organ
+ * previews lazy-load only the reusable overview geometry near the viewport;
+ * the catalogue itself stays complete without WebGL.
  *
  * Favorites and recents store scene IDs only — never model controls, patient
  * information, account state or clinical data.
@@ -40,10 +51,38 @@ import {
  *
  * @param {{ui:HTMLElement, accountButton?:HTMLElement, scope?:'public'|'lab'}} mounts
  */
-export function createExplorer({ ui, accountButton = null, scope = 'public' }) {
+export function createExplorer({
+  ui,
+  accountButton = null,
+  scope = 'public',
+  publicManifest = PUBLIC_MANIFEST,
+} = {}) {
   const isLab = scope === 'lab';
-  const scopedScenes = isLab ? LAB_SCENES : PUBLIC_SCENES;
-  const scopedIds = new Set(scopedScenes.map((scene) => scene.id));
+  const beta = !isLab && !betaUnlocked();
+  if (beta) {
+    return createPublicModelsExplorer({
+      ui,
+      accountButton,
+      manifest: publicManifest,
+    });
+  }
+  // During the beta the public catalogue is what the release opens, and nothing
+  // else. It used to be the *whole* catalogue with the unopened models listed
+  // as "to be updated", so that the roadmap stayed visible — but the roadmap
+  // then outnumbered the product twenty-six to one, and an index that is mostly
+  // things you cannot have is not an index. The unopened work keeps being
+  // built, stays in the repository, and is visible to a developer through the
+  // preview unlock; `#/trust` still lists every model's review state, opened or
+  // not. `PUBLIC_SCENES` keeps its own meaning for when the beta ends.
+  const scopedScenes = isLab ? LAB_SCENES : beta ? RELEASED_SCENES : PUBLIC_SCENES;
+  // Favourites and recents are shortcuts, so they only ever hold models this
+  // reader can open. A model the release is holding back would be a link into
+  // the "to be updated" page, offered as if it were somewhere they had been.
+  // In the public scope that is already true of `scopedScenes`; the check stays
+  // because Lab is scoped by status rather than by the release.
+  const scopedIds = new Set(
+    scopedScenes.filter((scene) => isLab || isSceneReleased(scene)).map((scene) => scene.id)
+  );
   const systems = systemsWithOrgans(scopedScenes, {
     includePlanned: isLab,
     includeEmptyOrgans: false,
@@ -52,6 +91,8 @@ export function createExplorer({ ui, accountButton = null, scope = 'public' }) {
   const systemViews = new Map();
   const jumpLinks = new Map();
   const favoriteButtons = new Map();
+  const previewMounts = [];
+  const previewCleanups = [];
 
   const bilingual = (en, ja, className = '') =>
     el('span', { class: className }, [
@@ -59,30 +100,9 @@ export function createExplorer({ ui, accountButton = null, scope = 'public' }) {
       el('span', { class: 'lang-ja', text: ja }),
     ]);
 
-  const badge = (statusId) => {
-    const status = statusById(statusId);
-    if (!status?.badge) return null;
-    return el('span', { class: `status-badge is-${statusId}`, title: status.note }, [
-      el('span', { class: 'lang-en', text: status.label }),
-      el('span', { class: 'lang-ja', text: status.labelJa }),
-    ]);
-  };
+  const badge = sceneStatusBadge;
 
-  const reviewBadge = (scene) => {
-    if (isLab) return null;
-    const review = clinicalReviewPresentation(scene);
-    return el(
-      'span',
-      {
-        class: `status-badge clinical-review-badge is-${review.status}`,
-        title: 'Clinical-review attestation is tracked separately from model maturity.',
-      },
-      [
-        el('span', { class: 'lang-en', text: review.en }),
-        el('span', { class: 'lang-ja', text: review.ja }),
-      ]
-    );
-  };
+  const reviewBadge = (scene) => (isLab ? null : sceneReviewBadge(scene));
 
   const productBadges = (scene) =>
     el(
@@ -96,6 +116,29 @@ export function createExplorer({ ui, accountButton = null, scope = 'public' }) {
           el('span', { class: 'lang-ja', text: labelJa }),
         ]);
       })
+    );
+
+  const useLabels = Object.freeze({
+    patient: ['Patient explanation', '患者説明'],
+    education: ['Medical education', '医学教育'],
+    'clinical-learning': ['Clinical case learning', '臨床ケース学習'],
+  });
+
+  // Only uses a reader may act on today. A declared-but-gated patient use is
+  // explained once, in the three-uses section, never printed on a card.
+  const useBadges = (scene) =>
+    el(
+      'span',
+      { class: 'explorer-use-badges', 'aria-label': 'Available uses / 利用できる用途' },
+      activeUsesForScene(scene).map((id) => {
+        const labels = useLabels[id];
+        return labels
+          ? el('span', { class: `explorer-use-badge is-${id}` }, [
+              el('span', { class: 'lang-en', text: labels[0] }),
+              el('span', { class: 'lang-ja', text: labels[1] }),
+            ])
+          : null;
+      }).filter(Boolean)
     );
 
   function favoriteButtonFor(scene) {
@@ -116,21 +159,42 @@ export function createExplorer({ ui, accountButton = null, scope = 'public' }) {
     return button;
   }
 
+  /**
+   * One model in the catalogue.
+   *
+   * Every card here is openable. During the beta the public scope is the
+   * released set, and Lab's scope is the prototypes it exists to hold, so
+   * there is no third state for this to render.
+   *
+   * There used to be one: a model the release had not opened kept its card as
+   * a `span` rather than an anchor, so that the catalogue still said what was
+   * being built. That was the roadmap-in-the-index design, and it went with
+   * the anatomy beta — twenty-six dashed cards ahead of one real one is not an
+   * index. `#/trust` still lists every model's review state, opened or not.
+   */
   const sceneCard = (scene, system, organ) => {
-    const link = el('a', { class: 'explorer-scene', href: sceneRoute(scene) }, [
-      el('span', { class: 'explorer-scene-title' }, [
-        el('span', { class: 'lang-en', text: scene.titleEn }),
-        el('span', { class: 'lang-ja', text: scene.titleJa }),
+    const body = [
+      el('span', { class: 'explorer-scene-kicker' }, [
+        // The same rule as the breadcrumb 「病態モデル ›」 and `#/pathology`
+        // (`catalog/pathologyModels.js`): one definition of the category, so
+        // a scene is not a disease model in one place and 解剖・生理 in another.
+        bilingual(
+          isPathologyModelScene(scene) ? PATHOLOGY_CATEGORY.en : 'Anatomy & physiology',
+          isPathologyModelScene(scene) ? PATHOLOGY_CATEGORY.ja : '解剖・生理',
+          'explorer-scene-kind'
+        ),
         badge(scene.status),
       ]),
-      productBadges(scene),
-      reviewBadge(scene),
-      el('span', { class: 'explorer-scene-note' }, [
-        el('span', { class: 'lang-en', text: scene.description }),
-        el('span', { class: 'lang-ja', text: scene.descriptionJa }),
+      ...sceneCardText(scene),
+      el('span', { class: 'explorer-scene-footer' }, [
+        useBadges(scene),
+        sceneOpenLabel(),
       ]),
-    ]);
-    const children = [link, favoriteButtonFor(scene)];
+      el('span', { class: 'explorer-scene-trust' }, [productBadges(scene), reviewBadge(scene)]),
+    ].filter(Boolean);
+
+    const card = el('a', { class: 'explorer-scene', href: sceneRoute(scene) }, body);
+    const children = [card, favoriteButtonFor(scene)];
     if (!isLab) children.push(createClinicalReviewDetails(scene));
     const element = el('div', { class: 'explorer-scene-shell' }, children);
     return { scene, system, organ, element };
@@ -168,10 +232,33 @@ export function createExplorer({ ui, accountButton = null, scope = 'public' }) {
           }
         : null;
 
+    const preview = !isLab && hasOrganPreview(organ.id)
+      ? el('div', {
+          class: `explorer-organ-preview is-${organ.id}`,
+          'aria-hidden': 'true',
+          'data-organ': organ.id,
+        }, [el('span', { class: 'explorer-preview-placeholder', text: organ.labelJa })])
+      : null;
+    if (preview) previewMounts.push({ element: preview, organId: organ.id });
+
+    const diseaseCount = organ.scenes.filter(isPathologyModelScene).length;
     const element = el('div', { class: `explorer-organ${organ.scenes.length ? '' : ' is-empty'}` }, [
-      el('h3', { class: 'explorer-organ-name' }, [
-        el('span', { class: 'lang-en', text: organ.label }),
-        el('span', { class: 'lang-ja', text: organ.labelJa }),
+      el('div', { class: 'explorer-organ-identity' }, [
+        el('div', { class: 'explorer-organ-heading' }, [
+          el('h3', { class: 'explorer-organ-name' }, [
+            el('span', { class: 'lang-ja', text: organ.labelJa }),
+            el('span', { class: 'lang-en', text: organ.label }),
+          ]),
+          diseaseCount
+            ? bilingual(
+                `${diseaseCount} pathophysiology model${diseaseCount === 1 ? '' : 's'}`,
+                `病態モデル ${diseaseCount}件`,
+                'explorer-organ-model-count'
+              )
+            : null,
+        ]),
+        preview,
+        preview ? previewCaption() : null,
       ]),
       el('div', { class: 'explorer-scenes' }, [
         ...scenes.map((record) => record.element),
@@ -201,6 +288,19 @@ export function createExplorer({ ui, accountButton = null, scope = 'public' }) {
   };
 
   const sections = systems.map(systemSection);
+  // The skip link targets the first catalogue section, so it lands past the
+  // search and the jump links rather than on the header.
+  //
+  // It must **not** take that section's id: every section already carries
+  // `system-<id>`, which its own jump pill scrolls to. Overwriting the first
+  // one with `content` left that pill pointing at an element that no longer
+  // existed, so the first system in the catalogue was the one system you could
+  // not jump to. The skip link is given the id the section already has.
+  const skipTargetId = sections[0]?.id ?? null;
+  if (sections[0]) {
+    sections[0].setAttribute('tabindex', '-1');
+    sections[0].setAttribute('data-skip-target', '');
+  }
   const totalScenes = scopedScenes.length;
 
   let searchControls = null;
@@ -209,18 +309,11 @@ export function createExplorer({ ui, accountButton = null, scope = 'public' }) {
     searchControls?.setLanguage(mode);
   });
 
-  const headerActions = el('div', { class: 'explorer-header-actions' }, [
-    el('a', { class: 'explorer-shell-link', href: LANDING_ROUTE }, [
-      el('span', { class: 'lang-en', text: 'Home' }),
-      el('span', { class: 'lang-ja', text: 'ホーム' }),
-    ]),
-    el('a', { class: 'explorer-shell-link', href: isLab ? EXPLORER_ROUTE : LAB_ROUTE }, [
-      el('span', { class: 'lang-en', text: isLab ? 'Public models' : 'Lab' }),
-      el('span', { class: 'lang-ja', text: isLab ? '公開モデル' : '実験室' }),
-    ]),
+  const shellHeader = createShellHeader({
+    current: isLab ? 'lab' : 'models',
     accountButton,
-    languageToggle.element,
-  ]);
+    languageToggle: languageToggle.element,
+  });
 
   const jump = el(
     'nav',
@@ -281,14 +374,37 @@ export function createExplorer({ ui, accountButton = null, scope = 'public' }) {
     recentShelf,
   ]);
 
+  // A filter that can only ever answer "none" is not a filter. Patient
+  // explanation is offered as a use on a card only after a versioned clinical
+  // review, so while no listed model has one, the 患者説明 chip is left out —
+  // and patient explanation has its own entrance by question (`#/patient`).
+  const patientUseListed = scopedScenes.some((scene) => activeUsesForScene(scene).includes('patient'));
   const search = createExplorerSearchControls({
     scope,
+    modes: patientUseListed ? undefined : ['all', 'education', 'clinical-learning'],
     onChange: (filters) => {
       activeFilters = filters;
       applyFilters();
     },
   });
   searchControls = search;
+
+  // The organs there is actually something to open, named from the manifest.
+  // "brain and heart" printed over one brain model is the claim this avoids.
+  //
+  // The sentence below used to repeat that list by hand — "the beta is aiming
+  // at the brain and the heart" — two lines under this comment, and it went
+  // false the moment the liver was published: a reader saw "Open now: the
+  // brain and heart and liver" above a scope claiming two. The enumeration is
+  // gone rather than corrected, because a second copy of the published list is
+  // the thing that goes stale, not the words in it.
+  const betaOrganLabels = PUBLIC_MANIFEST.organs.map((organId) => organById(organId));
+  const betaOrgansEn = betaOrganLabels
+    .map((organ, index) => organ?.label?.toLowerCase() ?? PUBLIC_MANIFEST.organs[index])
+    .join(' and ');
+  const betaOrgansJa = betaOrganLabels
+    .map((organ, index) => organ?.labelJa ?? PUBLIC_MANIFEST.organs[index])
+    .join('と');
 
   const headerTitle = isLab
     ? ['Experimental Lab', '実験モデル']
@@ -298,12 +414,29 @@ export function createExplorer({ ui, accountButton = null, scope = 'public' }) {
         'Prototype scenes and planned questions live here, explicitly separated from the public catalogue.',
         'Prototypeシーンと開発予定の問いを、公開カタログから明確に分離して掲載します。',
       ]
-    : [
-        'Explore anatomy and pathophysiology with model maturity and clinical-review status shown separately. Work in progress lives in the Lab.',
-        '解剖・病態モデルを、モデル成熟度と医学レビュー状態を分けて確認できます。開発中のモデルは実験室に掲載します。',
-      ];
+    : beta
+      ? [
+          `Beta: 3D anatomy — free, no account. Open now: the ${betaOrgansEn}. Each organ is published when its anatomy is finished, never a disease model in its place. The disease and physiology models are still being built and are not listed here.`,
+          `β版：3D解剖モデルです（無料・登録不要）。いま公開しているのは${betaOrgansJa}。解剖が仕上がった臓器から公開します——代わりに病態モデルを出すことはしません。病態・生理のモデルは開発中で、ここには載せていません。`,
+        ]
+      : [
+          'Explore anatomy and pathophysiology with model maturity and clinical-review status shown separately. Work in progress lives in the Lab.',
+          '解剖・病態モデルを、モデル成熟度と医学レビュー状態を分けて確認できます。開発中のモデルは実験室に掲載します。',
+        ];
 
-  const productKey = isLab
+  const productKey = beta
+    ? el('div', { class: 'explorer-product-key is-beta' }, [
+        el('span', { class: 'explorer-access-badge is-free' }, [
+          el('span', { class: 'lang-en', text: `Beta — ${betaOrgansEn} anatomy` }),
+          el('span', { class: 'lang-ja', text: `β版 — ${betaOrgansJa}の解剖を公開中` }),
+        ]),
+        bilingual(
+          'An open model has its mesh, its licence and its sources on the record, and a publication decision tied to the exact file being served. Model maturity and clinical review are shown separately on every card, because they are different claims.',
+          '公開しているモデルは、メッシュの出典とライセンスを記録し、実際に配信しているファイルに結びつけた公開判断を持つものです。実装の成熟度と医学レビューの状態は、別々の主張なのでカードに別々に表示します。',
+          'explorer-product-note'
+        ),
+      ])
+    : isLab
     ? el('div', { class: 'explorer-product-key is-lab' }, [
         el('span', { class: 'explorer-access-badge is-lab' }, [
           el('span', { class: 'lang-en', text: 'Experimental' }),
@@ -332,7 +465,44 @@ export function createExplorer({ ui, accountButton = null, scope = 'public' }) {
         ),
       ]);
 
-  const element = el('div', { class: `explorer${isLab ? ' is-lab' : ' is-public'}` }, [
+  const useLanes = isLab
+    ? null
+    : el('section', { class: 'explorer-use-lanes', 'aria-label': 'Three product uses' }, [
+        el('div', { class: 'explorer-use-lanes-heading' }, [
+          bilingual('Three ways to use the models', '3つの使い方', 'explorer-use-lanes-title'),
+          bilingual(
+            'The same physiology needs a different explanation and safety boundary for each setting.',
+            '同じ病態でも、用途ごとに説明の深さと安全境界を分けます。',
+            'explorer-use-lanes-note'
+          ),
+        ]),
+        el('div', { class: 'explorer-use-lane-grid' }, [
+          useLane('01', 'Patient explanation', '患者説明',
+            'A calm visual story with plain language and only the controls needed for conversation. Shown on a model only after a versioned clinical review; models still under review carry no patient badge.',
+            '平易な言葉と必要最小限の操作で、患者さんとの会話に使える説明。版を固定した医学レビュー完了後にモデルごとに有効化し、レビュー未完了のモデルには患者説明バッジを表示しません。',
+            '',
+            // Its own entrance, by question — only when there is one to open.
+            patientExplanationScenes().length
+              ? el('a', { class: 'explorer-use-lane-link', href: PATIENT_ROUTE }, [
+                  bilingual('Find by question →', '知りたいことから選ぶ →'),
+                ])
+              : null),
+          useLane('02', 'Medical education', '医学教育',
+            'Mechanism, comparison, prediction and feedback from one internally consistent model.',
+            '1つの整合したモデルで、機序・比較・予測・フィードバックまで学ぶ。'),
+          useLane('03', 'Clinical case learning', '臨床ケース学習',
+            'Currently limited to case-based review of mechanism. Patient-specific dose adjustment (for example dobutamine, DOB), treatment recommendation, diagnosis, severity grading and decision support are not provided in this product. Any future clinical decision support would be a separately validated product.',
+            '現在提供するのは症例ベースの機序確認までです。患者別の用量調整（ドブタミン（DOB）など）、治療推奨、診断、重症度判定、意思決定支援は本製品では提供しません。将来の臨床意思決定支援は、別途検証された製品として扱います。',
+            'is-clinical'),
+        ]),
+      ]);
+
+  // A `main` landmark, not a `div`: the Explorer is the page on this route, and
+  // a screen reader's landmark list is how somebody reaches it without tabbing
+  // through the header. The skip link targets the first catalogue section
+  // rather than this element, so it lands past the search and the jump links.
+  const element = el('main', { class: `explorer${isLab ? ' is-lab' : ' is-public'}` }, [
+    shellHeader,
     el('header', { class: 'panel explorer-header' }, [
       el('p', { class: 'eyebrow', text: 'medical-3d-lab' }),
       el('h1', { class: 'title' }, [
@@ -344,9 +514,9 @@ export function createExplorer({ ui, accountButton = null, scope = 'public' }) {
         el('span', { class: 'lang-ja', text: subtitle[1] }),
       ]),
       productKey,
+      useLanes,
       search.element,
       jump,
-      headerActions,
     ]),
     libraryShelf,
     noResults,
@@ -357,37 +527,97 @@ export function createExplorer({ ui, accountButton = null, scope = 'public' }) {
           class: 'lang-en',
           text: isLab
             ? 'Lab is intentionally experimental. Prototype scenes may use stylised anatomy or placeholder motion and must not be read as reviewed medical models.'
-            : 'Educational conceptual models. Clinical-review attestation is shown separately from product/model maturity; Prototype work is kept in the Experimental Lab.',
+            : beta
+              ? 'Educational conceptual models. Model maturity and versioned clinical review are different trust signals and are shown separately on every open card. The models still being built are not listed here; Sources & review records the state of every one of them, opened or not.'
+              : 'Educational conceptual models. Clinical-review attestation is shown separately from product/model maturity; Prototype work is kept in the Experimental Lab.',
         }),
         el('span', {
           class: 'lang-ja',
           text: isLab
             ? 'Labは意図的に実験段階です。Prototypeには簡略化された解剖や仮の動きが含まれ、レビュー済み医学モデルとして解釈しないでください。'
-            : '教育目的の概念モデルです。医学レビューの状態はモデル成熟度とは別に表示し、PrototypeはExperimental Labに分離しています。',
+            : beta
+              ? '教育目的の概念モデルです。モデルの成熟度と、版を固定した医学レビューは別のTrust指標として各カードに表示します。開発中のモデルはここには載せていません。公開・未公開を問わず、全モデルのレビュー状態は「根拠・レビュー」で確認できます。'
+              : '教育目的の概念モデルです。医学レビューの状態はモデル成熟度とは別に表示し、PrototypeはExperimental Labに分離しています。',
         }),
       ]),
     ]),
   ]);
 
-  ui.append(element);
+  // No sections means an empty shelf, and nothing to skip to. A skip link
+  // pointing at an element that does not exist falls through to the browser's
+  // default, which is the hash navigation this whole fix exists to prevent.
+  ui.append(...(skipTargetId ? [skipLink(skipTargetId)] : []), element);
   languageToggle.init();
   syncLibrary();
   applyFilters();
+  if (!isLab) {
+    for (const mount of previewMounts) {
+      previewCleanups.push(mountOrganPreview(mount.element, mount.organId));
+    }
+  }
 
   // Slash is a conventional catalogue-search shortcut and is otherwise unused
   // on this plain-DOM route. Do not steal it from a text field.
-  window.addEventListener('keydown', (event) => {
+  const searchShortcut = (event) => {
     if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey) return;
     if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
     event.preventDefault();
     search.focus();
-  });
+  };
+  window.addEventListener('keydown', searchShortcut);
 
   document.title = isLab
-    ? 'Experimental Lab — Medical 3D Lab'
-    : 'Organ explorer — Medical 3D Lab';
+    ? pageTitle('Experimental Lab')
+    : pageTitle('解剖 / Anatomy');
 
-  return { element, route: isLab ? LAB_ROUTE : EXPLORER_ROUTE, search };
+  return {
+    element,
+    route: isLab ? LAB_ROUTE : EXPLORER_ROUTE,
+    search,
+    dispose() {
+      window.removeEventListener('keydown', searchShortcut);
+      while (previewCleanups.length) previewCleanups.pop()?.();
+    },
+  };
+
+  /**
+   * What the preview actually does on this device, so the caption never
+   * promises a rotation the reader asked not to see, or a hover a touch screen
+   * cannot make.
+   */
+  function previewCaption() {
+    const caption = el('span', { class: 'explorer-preview-caption' });
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    const coarse = window.matchMedia?.('(pointer: coarse)');
+    const render = () => {
+      const [en, ja] = reduced?.matches
+        ? ['Still 3D orientation preview (reduced motion)', '3D概観・静止画（動きを減らす設定を反映）']
+        : coarse?.matches
+          ? ['Slow 3D orientation preview · pauses while touched', '3D概観・ゆっくり自動回転（触れている間は停止）']
+          : ['Slow 3D orientation preview · pauses on hover', '3D概観・ゆっくり自動回転（ポインタを重ねると停止）'];
+      caption.replaceChildren(
+        el('span', { class: 'lang-en', text: en }),
+        el('span', { class: 'lang-ja', text: ja })
+      );
+    };
+    render();
+    reduced?.addEventListener?.('change', render);
+    coarse?.addEventListener?.('change', render);
+    previewCleanups.push(() => {
+      reduced?.removeEventListener?.('change', render);
+      coarse?.removeEventListener?.('change', render);
+    });
+    return caption;
+  }
+
+  function useLane(number, titleEn, titleJa, noteEn, noteJa, className = '', link = null) {
+    return el('article', { class: `explorer-use-lane ${className}`.trim() }, [
+      el('span', { class: 'explorer-use-lane-number', text: number }),
+      bilingual(titleEn, titleJa, 'explorer-use-lane-title'),
+      bilingual(noteEn, noteJa, 'explorer-use-lane-note'),
+      link,
+    ]);
+  }
 
   function libraryShortcut(scene, recent = false) {
     return el('a', { class: 'explorer-library-link', href: sceneRoute(scene) }, [

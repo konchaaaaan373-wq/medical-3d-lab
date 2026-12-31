@@ -27,6 +27,7 @@ import {
   PALETTE,
   PROGRESS_LABEL,
   RANGE,
+  RELATED,
   STAGES,
   STORY_LABEL,
 } from '../../../../data/portalHypertension.js';
@@ -68,6 +69,7 @@ export class PortalHypertensionScene {
     subtitle: 'One network, flow conserved · a portal pressure gradient, which is not an HVPG',
     subtitleJa: '流量保存が成り立つ 1 つのネットワーク ｜ 表示しているのは門脈圧較差であり、HVPG ではありません',
     stages: STAGES,
+    related: RELATED,
     legend: LEGEND,
     range: RANGE,
     progressLabel: PROGRESS_LABEL,
@@ -112,10 +114,6 @@ export class PortalHypertensionScene {
     this.liver.object.position.set(-1.1, 0.15, 0);
     this.liver.object.scale.setScalar(0.92);
 
-    this.spleen = buildSpleen({ color: '#8f4a5a', opacity: 0.72 });
-    this.spleen.object.position.set(2.5, -1.62, 0);
-    this.spleen.object.scale.setScalar(0.42);
-
     this.vessels = buildPortalVasculature({
       portal: PALETTE.portal,
       splanchnic: PALETTE.splanchnic,
@@ -123,6 +121,17 @@ export class PortalHypertensionScene {
       collateral: PALETTE.collateral,
       tips: PALETTE.tips,
     });
+
+    this.spleen = buildSpleen({ color: '#8f4a5a', opacity: 0.72 });
+    const spleenScale = 0.42;
+    this.spleen.object.scale.setScalar(spleenScale);
+    // Placed by its hilum rather than by its centre. The splenic vein has to
+    // leave the notch it is drawn leaving, and a centre typed here beside the
+    // vessel's own start is two numbers that have to be kept in step by hand —
+    // which they were not.
+    this.spleen.object.position
+      .copy(this.vessels.origins.splenic)
+      .addScaledVector(this.spleen.hilum, -spleenScale);
 
     // One stream per destination, so that "where the blood goes" is something
     // the reader watches rather than reads. Each one's rate is a flow.
@@ -243,7 +252,10 @@ export class PortalHypertensionScene {
 
     // The liver's colour follows how scarred it is. Presentation.
     const scarring = clamp((state.resistances.intrahepaticMultiple - 1) / 9);
-    this.liver.object.material.color.copy(HEALTHY_LIVER).lerp(SCARRED_LIVER, scarring);
+    // The liver is nine segment meshes now, each with its own material, so
+    // there is no single `object.material` to reach for. Cirrhosis colours the
+    // whole parenchyma, and saying so is what the organ asks for.
+    this.liver.setParenchymaColor(HEALTHY_LIVER.clone().lerp(SCARRED_LIVER, scarring));
 
     // Streams: rate and brightness follow the flows, so the picture and the
     // read-out cannot disagree about where the blood is going.
@@ -260,6 +272,37 @@ export class PortalHypertensionScene {
   }
 
   // --- what the interface reads --------------------------------------------
+
+  /**
+   * The one framing a guided explanation asks for here.
+   *
+   * Presentation only — the camera, and nothing the model is set to.
+   *
+   * The scene's own shot centres the whole drawing, which is right until a
+   * patient explanation opens: the console then takes the bottom of the frame
+   * and takes the splanchnic bed's label with it — and the splanchnic bed is
+   * where the blood this scene is about arrives from. One framing, the scene's
+   * own line of sight, aimed low enough that every label the explanation points
+   * at is in the band the panels leave.
+   *
+   * Measured rather than guessed — `scripts/check-patient-explanation.mjs`
+   * projects the anchors through the reader's own camera and fails when one
+   * lands under the console.
+   *
+   * @type {Readonly<Record<string, {target: THREE.Vector3, distance: number, direction: THREE.Vector3}>>}
+   */
+  static guideFramings = Object.freeze({
+    system: Object.freeze({
+      target: new THREE.Vector3(0.05, -1.66, 0),
+      distance: 13.6,
+      direction: new THREE.Vector3(1.55, 1.15, 12.6).normalize(),
+    }),
+  });
+
+  /** Framings a guided explanation may ask for. Presentation only. */
+  getGuideFramings() {
+    return PortalHypertensionScene.guideFramings;
+  }
 
   getAnnotations() {
     const anchors = this.vessels.anchors;

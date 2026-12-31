@@ -15,7 +15,7 @@
   transform: translate(-50%, -50%);
   width: min(100vw, calc(100vh * var(--reel-aspect, 0.5625)));
   height: min(100vh, calc(100vw / var(--reel-aspect, 0.5625)));
-  box-shadow: 0 0 0 1px rgba(140, 175, 225, 0.14);
+  box-shadow: 0 0 0 1px rgba(241, 238, 232, 0.105);
 }
 
 /* Clean mode: nothing but the video and the out-of-frame controls. */
@@ -43,7 +43,7 @@
   position: absolute;
   inset: 0;
   /* Centred on the headline, not on the hearts, so they stay visible behind it. */
-  background: radial-gradient(58% 30% at 50% 34%, rgba(4, 6, 12, 0.9) 0%, rgba(4, 6, 12, 0.55) 55%, rgba(4, 6, 12, 0) 100%);
+  background: radial-gradient(58% 30% at 50% 34%, rgba(13, 12, 10, 0.9) 0%, rgba(13, 12, 10, 0.55) 55%, rgba(13, 12, 10, 0) 100%);
   opacity: 0;
   transition: opacity 120ms linear;
 }
@@ -144,7 +144,7 @@
   gap: 0.1em;
   padding: 0.5em 1.4em;
   border-radius: 999px;
-  background: rgba(6, 11, 20, 0.72);
+  background: rgba(18, 17, 15, 0.72);
   border: 1px solid var(--border);
   backdrop-filter: blur(6px);
 }
@@ -171,7 +171,7 @@
   max-width: 52%;
   padding: 0.55em 1.1em;
   border-radius: 0.9em;
-  background: rgba(6, 11, 20, 0.74);
+  background: rgba(18, 17, 15, 0.74);
   border: 1px solid var(--border);
   text-align: right;
 }
@@ -261,6 +261,15 @@
 }
 
 /* ---------- out-of-frame controls ---------- */
+/*
+ * The row wraps, and is bounded by the viewport.
+ *
+ * It gained a download control, and at 390px that pushed both ends off the
+ * screen — the 9:16 chip half off the left, "Exit (Esc)" half off the right.
+ * Photographed by `npm run shots:phone -- --scene copd --preview`
+ * (`6-reel-controls.png`); `verify:ui` does not open this surface, so nothing
+ * measured it.
+ */
 .reel-chrome {
   position: fixed;
   left: 50%;
@@ -269,10 +278,13 @@
   z-index: 30;
   display: flex;
   align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  max-width: calc(100vw - 16px);
   gap: 8px;
   padding: 5px;
   border-radius: 999px;
-  background: rgba(8, 13, 24, 0.9);
+  background: rgba(21, 20, 18, 0.9);
   border: 1px solid var(--border);
   pointer-events: auto;
 }
@@ -301,7 +313,7 @@
 }
 
 .reel-chip.is-current {
-  color: #04121a;
+  color: #161513;
   background: var(--accent);
 }
 
@@ -319,6 +331,30 @@
 
 .reel-frame[data-format='wide'] .reel-cards {
   top: 6%;
+}
+
+/*
+ * A short frame has no empty band for the figures, so they are read over the
+ * model instead of beside it.
+ *
+ * At 16:9 and 1:1 the comparison fills the frame — measured, not assumed: a
+ * 16:9 recording of heart failure has both ventricles spanning nearly the whole
+ * height, and the same is true on screen (F-171). Moving the cards has nowhere
+ * to go and pulling the camera back shrinks the subject to make room for its
+ * own caption. So the cards get the backing the marker and the callout already
+ * use, and stay where the reader expects them.
+ *
+ * `paintReelFrame` mirrors this for the exported frame; the colour and the
+ * formats it applies to are checked against this rule in
+ * `tests/video-export.test.js`.
+ */
+.reel-frame[data-format='wide'] .reel-cards,
+.reel-frame[data-format='square'] .reel-cards {
+  /* Faded at the foot rather than cut off there. A flat band ends in a hard
+     horizontal seam across the subject — measured, on both surfaces, and worse
+     than the overlap it fixes. The hook's scrim fades for the same reason. */
+  background: linear-gradient(to bottom, rgba(13, 12, 10, 0.78) 0%, rgba(13, 12, 10, 0.62) 55%, rgba(13, 12, 10, 0) 100%);
+  padding: 0.7em 0.9em 2.2em;
 }
 
 .reel-frame[data-format='wide'] .reel-card-ef {

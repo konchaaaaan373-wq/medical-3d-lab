@@ -1,0 +1,871 @@
+[
+  {
+    "sceneId": "brain-anatomy",
+    "card": "docs/model-cards/brain-anatomy.md",
+    "modelSources": [
+      "src/data/brainAnatomy.js",
+      "src/scenes/nervous/scenes/brainAnatomy/BrainAnatomyScene.js",
+      "src/scenes/shared/anatomy/tapGesture.js"
+    ],
+    "cardRevision": 33,
+    "modelDigest": "d62c3881d2d2905a",
+    "cardUpdatedAt": "2026-09-21"
+  },
+  {
+    "sceneId": "heart-anatomy",
+    "card": "docs/model-cards/heart-anatomy.md",
+    "modelSources": [
+      "src/data/heartAnatomy.js",
+      "src/scenes/cardiovascular/scenes/heartAnatomy/HeartAnatomyScene.js",
+      "src/scenes/cardiovascular/scenes/heartAnatomy/displayRange.js"
+    ],
+    "cardRevision": 28,
+    "modelDigest": "110895884470177e",
+    "cardUpdatedAt": "2026-10-01"
+  },
+  {
+    "sceneId": "circulation",
+    "card": "docs/model-cards/circulation.md",
+    "modelSources": [
+      "src/models/circulation.js"
+    ],
+    "cardRevision": 1,
+    "modelDigest": "0a67bd0905f7da24",
+    "cardUpdatedAt": "2026-09-01"
+  },
+  {
+    "sceneId": "amyloid-beta",
+    "card": "docs/model-cards/amyloid-beta.md",
+    "modelSources": [
+      "src/scenes/nervous/scenes/amyloidBeta/aggregationLayout.js"
+    ],
+    "cardRevision": 1,
+    "modelDigest": "ea8cb8877ba161ba",
+    "cardUpdatedAt": "2026-09-01"
+  },
+  {
+    "sceneId": "heart-failure",
+    "card": "docs/model-cards/heart-failure.md",
+    "modelSources": [
+      "src/models/cardiacMechanics.js",
+      "src/scenes/cardiovascular/scenes/heartFailure/hemodynamics.js"
+    ],
+    "cardRevision": 6,
+    "modelDigest": "6c780d2c28064878",
+    "cardUpdatedAt": "2026-09-22"
+  },
+  {
+    "sceneId": "cardiac-output",
+    "card": "docs/model-cards/cardiac-output.md",
+    "modelSources": [
+      "src/models/cardiacOutput.js",
+      "src/models/cardiacInterventions.js",
+      "src/models/cardiacMechanics.js",
+      "src/models/cardiacOutputLesson.js"
+    ],
+    "cardRevision": 11,
+    "modelDigest": "774fbda2f939e076",
+    "cardUpdatedAt": "2026-09-30"
+  },
+  {
+    "sceneId": "copd-hyperinflation",
+    "card": "docs/model-cards/copd.md",
+    "modelSources": [
+      "src/models/copd.js"
+    ],
+    "cardRevision": 1,
+    "modelDigest": "dba620896116f885",
+    "cardUpdatedAt": "2026-09-01"
+  },
+  {
+    "sceneId": "asthma-heterogeneity",
+    "card": "docs/model-cards/asthma.md",
+    "modelSources": [
+      "src/models/asthma.js"
+    ],
+    "cardRevision": 1,
+    "modelDigest": "89f769461dfcb12c",
+    "cardUpdatedAt": "2026-09-01"
+  },
+  {
+    "sceneId": "portal-hypertension",
+    "card": "docs/model-cards/cirrhosis-portal-hypertension.md",
+    "modelSources": [
+      "src/models/portalHypertension.js"
+    ],
+    "cardRevision": 1,
+    "modelDigest": "245e7f99e62403ba",
+    "cardUpdatedAt": "2026-09-01"
+  },
+  {
+    "sceneId": "hepatorenal-syndrome",
+    "card": "docs/model-cards/hepatorenal-syndrome.md",
+    "modelSources": [
+      "src/models/hepatorenal.js"
+    ],
+    "cardRevision": 1,
+    "modelDigest": "2a16fb0c8e7bbb87",
+    "cardUpdatedAt": "2026-09-01"
+  },
+  {
+    "sceneId": "renal-filtration",
+    "card": "docs/model-cards/renal-filtration.md",
+    "modelSources": [
+      "src/models/renalFiltration.js"
+    ],
+    "cardRevision": 1,
+    "modelDigest": "f44ece5fcda21a9f",
+    "cardUpdatedAt": "2026-09-01"
+  },
+  {
+    "sceneId": "pulmonary-edema",
+    "card": "docs/model-cards/pulmonary-edema.md",
+    "modelSources": [
+      "src/models/pulmonaryEdema.js",
+      "src/data/pulmonaryEdema.js"
+    ],
+    "cardRevision": 5,
+    "modelDigest": "194489b7a2f3cd2c",
+    "cardUpdatedAt": "2026-09-11"
+  },
+  {
+    "sceneId": "myocardial-ischemia",
+    "card": "docs/model-cards/myocardial-ischemia.md",
+    "modelSources": [
+      "src/models/myocardialIschemia.js",
+      "src/models/coronaryTerritories.js",
+      "src/scenes/cardiovascular/organs/coronaryAnatomy.js"
+    ],
+    "cardRevision": 4,
+    "modelDigest": "0ed5f2af9c21f469",
+    "cardUpdatedAt": "2026-09-06"
+  },
+  {
+    "sceneId": "pneumonia-consolidation",
+    "card": "docs/model-cards/pneumonia.md",
+    "modelSources": [
+      "src/models/pneumonia.js",
+      "src/data/pneumonia.js"
+    ],
+    "cardRevision": 3,
+    "modelDigest": "2d65f69551066cf5",
+    "cardUpdatedAt": "2026-09-11"
+  },
+  {
+    "sceneId": "pulmonary-embolism",
+    "card": "docs/model-cards/pulmonary-embolism.md",
+    "modelSources": [
+      "src/models/pulmonaryEmbolism.js",
+      "src/data/pulmonaryEmbolism.js"
+    ],
+    "cardRevision": 3,
+    "modelDigest": "ec21bac12525a747",
+    "cardUpdatedAt": "2026-09-11"
+  },
+  {
+    "sceneId": "lung-anatomy",
+    "card": "docs/model-cards/lung-anatomy.md",
+    "modelSources": [
+      "src/data/lungAnatomyScene.js",
+      "src/scenes/respiratory/scenes/lungAnatomy/LungAnatomyScene.js",
+      "src/scenes/shared/anatomy/OrganAnatomyScene.js",
+      "src/scenes/shared/anatomy/tapGesture.js"
+    ],
+    "cardRevision": 14,
+    "modelDigest": "4fc91f9aa37cecc7",
+    "cardUpdatedAt": "2026-09-21"
+  },
+  {
+    "sceneId": "liver-anatomy",
+    "card": "docs/model-cards/liver-anatomy.md",
+    "modelSources": [
+      "src/data/liverAnatomyScene.js",
+      "src/scenes/hepatobiliary/scenes/liverAnatomy/LiverAnatomyScene.js",
+      "src/scenes/shared/anatomy/OrganAnatomyScene.js",
+      "src/scenes/shared/anatomy/tapGesture.js"
+    ],
+    "cardRevision": 14,
+    "modelDigest": "23d963c1a0bc641a",
+    "cardUpdatedAt": "2026-09-21"
+  },
+  {
+    "sceneId": "kidney-anatomy",
+    "card": "docs/model-cards/kidney-anatomy.md",
+    "modelSources": [
+      "src/data/kidneyAnatomyScene.js",
+      "src/scenes/renal/scenes/kidneyAnatomy/KidneyAnatomyScene.js",
+      "src/scenes/shared/anatomy/OrganAnatomyScene.js",
+      "src/scenes/shared/anatomy/tapGesture.js"
+    ],
+    "cardRevision": 14,
+    "modelDigest": "c3a68af5d7269fac",
+    "cardUpdatedAt": "2026-09-21"
+  },
+  {
+    "sceneId": "stomach-anatomy",
+    "card": "docs/model-cards/stomach-anatomy.md",
+    "modelSources": [
+      "src/data/stomachAnatomyScene.js",
+      "src/scenes/gastrointestinal/organs/stomachParts.js",
+      "src/scenes/gastrointestinal/scenes/stomachAnatomy/StomachAnatomyScene.js",
+      "src/scenes/shared/anatomy/OrganAnatomyScene.js",
+      "src/scenes/shared/anatomy/tapGesture.js"
+    ],
+    "cardRevision": 13,
+    "modelDigest": "7d3b3246f3460f4e",
+    "cardUpdatedAt": "2026-09-21"
+  },
+  {
+    "sceneId": "intestine-anatomy",
+    "card": "docs/model-cards/intestine-anatomy.md",
+    "modelSources": [
+      "src/data/intestineAnatomyScene.js",
+      "src/scenes/gastrointestinal/organs/colonParts.js",
+      "src/scenes/gastrointestinal/scenes/intestineAnatomy/IntestineAnatomyScene.js",
+      "src/scenes/shared/anatomy/OrganAnatomyScene.js",
+      "src/scenes/shared/anatomy/tapGesture.js"
+    ],
+    "cardRevision": 14,
+    "modelDigest": "101e9045c427fa2c",
+    "cardUpdatedAt": "2026-09-21"
+  },
+  {
+    "sceneId": "pancreas-anatomy",
+    "card": "docs/model-cards/pancreas-anatomy.md",
+    "modelSources": [
+      "src/data/pancreasAnatomyScene.js",
+      "src/scenes/hepatobiliary/organs/pancreasParts.js",
+      "src/scenes/hepatobiliary/scenes/pancreasAnatomy/PancreasAnatomyScene.js",
+      "src/scenes/shared/anatomy/OrganAnatomyScene.js",
+      "src/scenes/shared/anatomy/tapGesture.js"
+    ],
+    "cardRevision": 13,
+    "modelDigest": "c8e00ea201f179c1",
+    "cardUpdatedAt": "2026-09-21"
+  },
+  {
+    "sceneId": "thyroid-anatomy",
+    "card": "docs/model-cards/thyroid-anatomy.md",
+    "modelSources": [
+      "src/data/thyroidAnatomyScene.js",
+      "src/scenes/endocrine/organs/thyroidAnatomy.js",
+      "src/scenes/endocrine/scenes/thyroidAnatomy/ThyroidAnatomyScene.js",
+      "src/scenes/shared/anatomy/OrganAnatomyScene.js",
+      "src/scenes/shared/anatomy/tapGesture.js"
+    ],
+    "cardRevision": 12,
+    "modelDigest": "c5e8a5a818c0fea3",
+    "cardUpdatedAt": "2026-09-21"
+  },
+  {
+    "sceneId": "spleen-anatomy",
+    "card": "docs/model-cards/spleen-anatomy.md",
+    "modelSources": [
+      "src/data/spleenAnatomyScene.js",
+      "src/scenes/hematologic/organs/spleen.js",
+      "src/scenes/hematologic/organs/spleenParts.js",
+      "src/scenes/hematologic/scenes/spleenAnatomy/SpleenAnatomyScene.js",
+      "src/scenes/shared/anatomy/OrganAnatomyScene.js",
+      "src/scenes/shared/anatomy/tapGesture.js"
+    ],
+    "cardRevision": 12,
+    "modelDigest": "929b23d02c32a004",
+    "cardUpdatedAt": "2026-09-21"
+  },
+  {
+    "sceneId": "bladder-anatomy",
+    "card": "docs/model-cards/bladder-anatomy.md",
+    "modelSources": [
+      "src/data/bladderAnatomyScene.js",
+      "src/scenes/renal/organs/bladderParts.js",
+      "src/scenes/renal/scenes/bladderAnatomy/BladderAnatomyScene.js",
+      "src/scenes/shared/anatomy/OrganAnatomyScene.js",
+      "src/scenes/shared/anatomy/tapGesture.js"
+    ],
+    "cardRevision": 11,
+    "modelDigest": "1cb8e6f4a75ccc9e",
+    "cardUpdatedAt": "2026-09-21"
+  },
+  {
+    "sceneId": "biliary-anatomy",
+    "card": "docs/model-cards/biliary-anatomy.md",
+    "modelSources": [
+      "src/data/biliaryAnatomyScene.js",
+      "src/scenes/hepatobiliary/organs/biliaryTree.js",
+      "src/scenes/hepatobiliary/scenes/biliaryAnatomy/BiliaryAnatomyScene.js",
+      "src/scenes/shared/anatomy/OrganAnatomyScene.js",
+      "src/scenes/shared/anatomy/tapGesture.js"
+    ],
+    "cardRevision": 13,
+    "modelDigest": "2e3de599de825159",
+    "cardUpdatedAt": "2026-09-21"
+  },
+  {
+    "sceneId": "esophagus-anatomy",
+    "card": "docs/model-cards/esophagus-anatomy.md",
+    "modelSources": [
+      "src/data/esophagusAnatomyScene.js",
+      "src/scenes/gastrointestinal/organs/esophagusParts.js",
+      "src/scenes/gastrointestinal/scenes/esophagusAnatomy/EsophagusAnatomyScene.js",
+      "src/scenes/shared/anatomy/OrganAnatomyScene.js",
+      "src/scenes/shared/anatomy/tapGesture.js"
+    ],
+    "cardRevision": 11,
+    "modelDigest": "8644e0c36bf9279e",
+    "cardUpdatedAt": "2026-09-21"
+  },
+  {
+    "sceneId": "adrenal-anatomy",
+    "card": "docs/model-cards/adrenal-anatomy.md",
+    "modelSources": [
+      "src/data/adrenalAnatomyScene.js",
+      "src/scenes/endocrine/organs/adrenalAnatomy.js",
+      "src/scenes/endocrine/scenes/adrenalAnatomy/AdrenalAnatomyScene.js",
+      "src/scenes/shared/anatomy/OrganAnatomyScene.js",
+      "src/scenes/shared/anatomy/tapGesture.js"
+    ],
+    "cardRevision": 11,
+    "modelDigest": "a0194f80da8b2d19",
+    "cardUpdatedAt": "2026-09-21"
+  },
+  {
+    "sceneId": "uterus-anatomy",
+    "card": "docs/model-cards/uterus-anatomy.md",
+    "modelSources": [
+      "src/data/uterusAnatomyScene.js",
+      "src/scenes/reproductive/organs/uterusParts.js",
+      "src/scenes/reproductive/scenes/uterusAnatomy/UterusAnatomyScene.js",
+      "src/scenes/shared/anatomy/OrganAnatomyScene.js",
+      "src/scenes/shared/anatomy/tapGesture.js"
+    ],
+    "cardRevision": 14,
+    "modelDigest": "46e8941de9cd5091",
+    "cardUpdatedAt": "2026-09-21"
+  },
+  {
+    "sceneId": "prostate-anatomy",
+    "card": "docs/model-cards/prostate-anatomy.md",
+    "modelSources": [
+      "src/data/prostateAnatomyScene.js",
+      "src/scenes/reproductive/organs/prostateAnatomy.js",
+      "src/scenes/reproductive/scenes/prostateAnatomy/ProstateAnatomyScene.js",
+      "src/scenes/shared/anatomy/OrganAnatomyScene.js",
+      "src/scenes/shared/anatomy/tapGesture.js"
+    ],
+    "cardRevision": 12,
+    "modelDigest": "1d9d736a037ed523",
+    "cardUpdatedAt": "2026-09-21"
+  },
+  {
+    "sceneId": "male-tract-anatomy",
+    "card": "docs/model-cards/male-tract-anatomy.md",
+    "modelSources": [
+      "src/data/maleTractAnatomyScene.js",
+      "src/scenes/reproductive/organs/maleTract.js",
+      "src/scenes/reproductive/scenes/maleTractAnatomy/MaleTractAnatomyScene.js",
+      "src/scenes/shared/anatomy/OrganAnatomyScene.js",
+      "src/scenes/shared/anatomy/tapGesture.js"
+    ],
+    "cardRevision": 11,
+    "modelDigest": "0fd942fa4f0aabf6",
+    "cardUpdatedAt": "2026-09-21"
+  },
+  {
+    "sceneId": "bowel-obstruction",
+    "card": "docs/model-cards/bowel-obstruction.md",
+    "modelSources": [
+      "src/models/bowelObstruction.js"
+    ],
+    "cardRevision": 4,
+    "modelDigest": "a8fb92a692df03ee",
+    "cardUpdatedAt": "2026-09-11"
+  },
+  {
+    "sceneId": "achalasia",
+    "card": "docs/model-cards/achalasia.md",
+    "modelSources": [
+      "src/models/achalasia.js"
+    ],
+    "cardRevision": 2,
+    "modelDigest": "155d95ed453fea94",
+    "cardUpdatedAt": "2026-09-11"
+  },
+  {
+    "sceneId": "hip-osteoarthritis",
+    "card": "docs/model-cards/hip-osteoarthritis.md",
+    "modelSources": [
+      "src/models/hipOsteoarthritis.js"
+    ],
+    "cardRevision": 2,
+    "modelDigest": "bb2599c3fb447c57",
+    "cardUpdatedAt": "2026-09-11"
+  },
+  {
+    "sceneId": "urinary-obstruction",
+    "card": "docs/model-cards/urinary-obstruction.md",
+    "modelSources": [
+      "src/models/urinaryObstruction.js"
+    ],
+    "cardRevision": 2,
+    "modelDigest": "92bb3f9e658ace66",
+    "cardUpdatedAt": "2026-09-11"
+  },
+  {
+    "sceneId": "lobar-collapse",
+    "card": "docs/model-cards/lobar-collapse.md",
+    "modelSources": [
+      "src/models/lobarCollapse.js"
+    ],
+    "cardRevision": 2,
+    "modelDigest": "a237a11a90d30151",
+    "cardUpdatedAt": "2026-09-11"
+  },
+  {
+    "sceneId": "rotator-cuff-tear",
+    "card": "docs/model-cards/rotator-cuff-tear.md",
+    "modelSources": [
+      "src/models/rotatorCuffTear.js"
+    ],
+    "cardRevision": 2,
+    "modelDigest": "cebbe6e9bf13bcd7",
+    "cardUpdatedAt": "2026-09-11"
+  },
+  {
+    "sceneId": "acl-injury",
+    "card": "docs/model-cards/acl-injury.md",
+    "modelSources": [
+      "src/models/aclInjury.js"
+    ],
+    "cardRevision": 2,
+    "modelDigest": "2c9567d53b16146f",
+    "cardUpdatedAt": "2026-09-11"
+  },
+  {
+    "sceneId": "knee-osteoarthritis",
+    "card": "docs/model-cards/knee-osteoarthritis.md",
+    "modelSources": [
+      "src/models/kneeOsteoarthritis.js"
+    ],
+    "cardRevision": 2,
+    "modelDigest": "86ee4cfcd8a1857b",
+    "cardUpdatedAt": "2026-09-11"
+  },
+  {
+    "sceneId": "multinodular-goitre",
+    "card": "docs/model-cards/multinodular-goitre.md",
+    "modelSources": [
+      "src/models/multinodularGoitre.js"
+    ],
+    "cardRevision": 4,
+    "modelDigest": "d61a7403f33e1ffd",
+    "cardUpdatedAt": "2026-09-11"
+  },
+  {
+    "sceneId": "uterine-fibroid",
+    "card": "docs/model-cards/uterine-fibroid.md",
+    "modelSources": [
+      "src/models/uterineFibroid.js"
+    ],
+    "cardRevision": 2,
+    "modelDigest": "335febff74c029ac",
+    "cardUpdatedAt": "2026-09-11"
+  },
+  {
+    "sceneId": "benign-prostatic-enlargement",
+    "card": "docs/model-cards/benign-prostatic-enlargement.md",
+    "modelSources": [
+      "src/models/prostaticEnlargement.js"
+    ],
+    "cardRevision": 2,
+    "modelDigest": "5b6ff585a015f49f",
+    "cardUpdatedAt": "2026-09-11"
+  },
+  {
+    "sceneId": "biliary-obstruction",
+    "card": "docs/model-cards/biliary-obstruction.md",
+    "modelSources": [
+      "src/models/biliaryObstruction.js"
+    ],
+    "cardRevision": 1,
+    "modelDigest": "f3fa13dfdf54fa95",
+    "cardUpdatedAt": "2026-09-11"
+  },
+  {
+    "sceneId": "knee-anatomy",
+    "card": "docs/model-cards/knee-anatomy.md",
+    "modelSources": [
+      "src/data/kneeAnatomyScene.js",
+      "src/scenes/musculoskeletal/organs/kneeJoint.js",
+      "src/scenes/musculoskeletal/scenes/kneeAnatomy/KneeAnatomyScene.js",
+      "src/scenes/shared/anatomy/OrganAnatomyScene.js",
+      "src/scenes/shared/anatomy/tapGesture.js"
+    ],
+    "cardRevision": 12,
+    "modelDigest": "7e3d3aee34dc3623",
+    "cardUpdatedAt": "2026-09-21"
+  },
+  {
+    "sceneId": "shoulder-anatomy",
+    "card": "docs/model-cards/shoulder-anatomy.md",
+    "modelSources": [
+      "src/data/shoulderAnatomyScene.js",
+      "src/scenes/musculoskeletal/organs/shoulderJoint.js",
+      "src/scenes/musculoskeletal/scenes/shoulderAnatomy/ShoulderAnatomyScene.js",
+      "src/scenes/shared/anatomy/OrganAnatomyScene.js",
+      "src/scenes/shared/anatomy/tapGesture.js"
+    ],
+    "cardRevision": 13,
+    "modelDigest": "dd75d82633afa28a",
+    "cardUpdatedAt": "2026-09-21"
+  },
+  {
+    "sceneId": "hip-anatomy",
+    "card": "docs/model-cards/hip-anatomy.md",
+    "modelSources": [
+      "src/data/hipAnatomyScene.js",
+      "src/scenes/musculoskeletal/organs/hipJoint.js",
+      "src/scenes/musculoskeletal/scenes/hipAnatomy/HipAnatomyScene.js",
+      "src/scenes/shared/anatomy/OrganAnatomyScene.js",
+      "src/scenes/shared/anatomy/tapGesture.js"
+    ],
+    "cardRevision": 11,
+    "modelDigest": "7a152feb845985b6",
+    "cardUpdatedAt": "2026-09-21"
+  },
+  {
+    "sceneId": "eye-anatomy",
+    "card": "docs/model-cards/eye-anatomy.md",
+    "modelSources": [
+      "src/data/eyeAnatomyScene.js",
+      "src/scenes/sensory/organs/eyeball.js",
+      "src/scenes/sensory/scenes/eyeAnatomy/EyeAnatomyScene.js",
+      "src/scenes/shared/anatomy/OrganAnatomyScene.js",
+      "src/scenes/shared/anatomy/tapGesture.js"
+    ],
+    "cardRevision": 14,
+    "modelDigest": "733e111bcb8fcfd0",
+    "cardUpdatedAt": "2026-09-21"
+  },
+  {
+    "sceneId": "ear-anatomy",
+    "card": "docs/model-cards/ear-anatomy.md",
+    "modelSources": [
+      "src/data/earAnatomyScene.js",
+      "src/scenes/sensory/organs/ear.js",
+      "src/scenes/sensory/scenes/earAnatomy/EarAnatomyScene.js",
+      "src/scenes/shared/anatomy/OrganAnatomyScene.js",
+      "src/scenes/shared/anatomy/tapGesture.js"
+    ],
+    "cardRevision": 13,
+    "modelDigest": "ddc448c8abeb6e72",
+    "cardUpdatedAt": "2026-09-21"
+  },
+  {
+    "sceneId": "skin-anatomy",
+    "card": "docs/model-cards/skin-anatomy.md",
+    "modelSources": [
+      "src/data/skinAnatomyScene.js",
+      "src/scenes/integumentary/organs/skinBlock.js",
+      "src/scenes/integumentary/scenes/skinAnatomy/SkinAnatomyScene.js",
+      "src/scenes/shared/anatomy/OrganAnatomyScene.js",
+      "src/scenes/shared/anatomy/tapGesture.js"
+    ],
+    "cardRevision": 10,
+    "modelDigest": "9fcb7ce5e960e2fd",
+    "cardUpdatedAt": "2026-09-21"
+  },
+  {
+    "sceneId": "lymph-node-anatomy",
+    "card": "docs/model-cards/lymph-node-anatomy.md",
+    "modelSources": [
+      "src/data/lymphNodeAnatomyScene.js",
+      "src/scenes/hematologic/organs/lymphNode.js",
+      "src/scenes/hematologic/scenes/lymphNodeAnatomy/LymphNodeAnatomyScene.js",
+      "src/scenes/shared/anatomy/OrganAnatomyScene.js",
+      "src/scenes/shared/anatomy/tapGesture.js"
+    ],
+    "cardRevision": 10,
+    "modelDigest": "54af6589e90e109f",
+    "cardUpdatedAt": "2026-09-21"
+  },
+  {
+    "sceneId": "lymphatic-drainage",
+    "card": "docs/model-cards/lymphatic-drainage.md",
+    "modelSources": [
+      "src/data/lymphaticDrainageScene.js",
+      "src/scenes/hematologic/organs/lymphaticRoutes.js",
+      "src/scenes/hematologic/scenes/lymphaticDrainage/LymphaticDrainageScene.js",
+      "src/scenes/shared/anatomy/OrganAnatomyScene.js",
+      "src/scenes/shared/anatomy/tapGesture.js"
+    ],
+    "cardRevision": 11,
+    "modelDigest": "f8e68a1de7df07bf",
+    "cardUpdatedAt": "2026-09-21"
+  },
+  {
+    "sceneId": "breast-anatomy",
+    "card": "docs/model-cards/breast-anatomy.md",
+    "modelSources": [
+      "src/data/breastAnatomyScene.js",
+      "src/scenes/reproductive/organs/breast.js",
+      "src/scenes/reproductive/scenes/breastAnatomy/BreastAnatomyScene.js",
+      "src/scenes/shared/anatomy/OrganAnatomyScene.js",
+      "src/scenes/shared/anatomy/tapGesture.js"
+    ],
+    "cardRevision": 11,
+    "modelDigest": "0e167ad780ee04dc",
+    "cardUpdatedAt": "2026-09-21"
+  },
+  {
+    "sceneId": "spine-anatomy",
+    "card": "docs/model-cards/spine-anatomy.md",
+    "modelSources": [
+      "src/data/spineAnatomyScene.js",
+      "src/scenes/musculoskeletal/organs/spine.js",
+      "src/scenes/musculoskeletal/scenes/spineAnatomy/SpineAnatomyScene.js",
+      "src/scenes/shared/anatomy/OrganAnatomyScene.js",
+      "src/scenes/shared/anatomy/tapGesture.js"
+    ],
+    "cardRevision": 11,
+    "modelDigest": "7b77c3604b10e805",
+    "cardUpdatedAt": "2026-09-21"
+  },
+  {
+    "sceneId": "nose-anatomy",
+    "card": "docs/model-cards/nose-anatomy.md",
+    "modelSources": [
+      "src/data/noseAnatomyScene.js",
+      "src/scenes/respiratory/organs/nose.js",
+      "src/scenes/respiratory/scenes/noseAnatomy/NoseAnatomyScene.js",
+      "src/scenes/shared/anatomy/OrganAnatomyScene.js",
+      "src/scenes/shared/anatomy/tapGesture.js"
+    ],
+    "cardRevision": 6,
+    "modelDigest": "097943caedf5ea1e",
+    "cardUpdatedAt": "2026-09-21"
+  },
+  {
+    "sceneId": "larynx-anatomy",
+    "card": "docs/model-cards/larynx-anatomy.md",
+    "modelSources": [
+      "src/data/larynxAnatomyScene.js",
+      "src/scenes/respiratory/organs/larynx.js",
+      "src/scenes/respiratory/scenes/larynxAnatomy/LarynxAnatomyScene.js",
+      "src/scenes/shared/anatomy/OrganAnatomyScene.js",
+      "src/scenes/shared/anatomy/tapGesture.js"
+    ],
+    "cardRevision": 5,
+    "modelDigest": "589b0e492b82a775",
+    "cardUpdatedAt": "2026-09-21"
+  },
+  {
+    "sceneId": "oral-anatomy",
+    "card": "docs/model-cards/oral-anatomy.md",
+    "modelSources": [
+      "src/data/oralAnatomyScene.js",
+      "src/scenes/gastrointestinal/organs/oralCavity.js",
+      "src/scenes/gastrointestinal/scenes/oralAnatomy/OralAnatomyScene.js",
+      "src/scenes/shared/anatomy/OrganAnatomyScene.js",
+      "src/scenes/shared/anatomy/tapGesture.js"
+    ],
+    "cardRevision": 6,
+    "modelDigest": "5d5cb7f493ad9062",
+    "cardUpdatedAt": "2026-09-21"
+  },
+  {
+    "sceneId": "pelvic-floor-anatomy",
+    "card": "docs/model-cards/pelvic-floor-anatomy.md",
+    "modelSources": [
+      "src/data/pelvicFloorAnatomyScene.js",
+      "src/scenes/musculoskeletal/organs/pelvicFloor.js",
+      "src/scenes/musculoskeletal/scenes/pelvicFloorAnatomy/PelvicFloorAnatomyScene.js",
+      "src/scenes/shared/anatomy/OrganAnatomyScene.js",
+      "src/scenes/shared/anatomy/tapGesture.js"
+    ],
+    "cardRevision": 5,
+    "modelDigest": "f050bccfa30b137b",
+    "cardUpdatedAt": "2026-09-21"
+  },
+  {
+    "sceneId": "hand-anatomy",
+    "card": "docs/model-cards/hand-anatomy.md",
+    "modelSources": [
+      "src/data/handAnatomyScene.js",
+      "src/scenes/musculoskeletal/organs/hand.js",
+      "src/scenes/musculoskeletal/scenes/handAnatomy/HandAnatomyScene.js",
+      "src/scenes/shared/anatomy/OrganAnatomyScene.js",
+      "src/scenes/shared/anatomy/tapGesture.js"
+    ],
+    "cardRevision": 6,
+    "modelDigest": "26ddacd4e36344ed",
+    "cardUpdatedAt": "2026-09-21"
+  },
+  {
+    "sceneId": "foot-anatomy",
+    "card": "docs/model-cards/foot-anatomy.md",
+    "modelSources": [
+      "src/data/footAnatomyScene.js",
+      "src/scenes/musculoskeletal/organs/foot.js",
+      "src/scenes/musculoskeletal/scenes/footAnatomy/FootAnatomyScene.js",
+      "src/scenes/shared/anatomy/OrganAnatomyScene.js",
+      "src/scenes/shared/anatomy/tapGesture.js"
+    ],
+    "cardRevision": 6,
+    "modelDigest": "fc300d1efe563745",
+    "cardUpdatedAt": "2026-09-21"
+  },
+  {
+    "sceneId": "skeleton-overview",
+    "card": "docs/model-cards/skeleton-overview.md",
+    "modelSources": [
+      "src/data/skeletonOverviewScene.js",
+      "src/scenes/musculoskeletal/organs/skeleton.js",
+      "src/scenes/musculoskeletal/scenes/skeletonOverview/SkeletonOverviewScene.js",
+      "src/scenes/shared/anatomy/OrganAnatomyScene.js",
+      "src/scenes/shared/anatomy/tapGesture.js"
+    ],
+    "cardRevision": 6,
+    "modelDigest": "a03be4b16f60148f",
+    "cardUpdatedAt": "2026-09-21"
+  },
+  {
+    "sceneId": "lumbar-disc-herniation",
+    "card": "docs/model-cards/lumbar-disc-herniation.md",
+    "modelSources": [
+      "src/models/lumbarDiscHerniation.js"
+    ],
+    "cardRevision": 2,
+    "modelDigest": "a6d02db1da81e620",
+    "cardUpdatedAt": "2026-09-11"
+  },
+  {
+    "sceneId": "retinal-detachment",
+    "card": "docs/model-cards/retinal-detachment.md",
+    "modelSources": [
+      "src/models/retinalDetachment.js"
+    ],
+    "cardRevision": 3,
+    "modelDigest": "648e223dbc1089eb",
+    "cardUpdatedAt": "2026-09-14"
+  },
+  {
+    "sceneId": "cataract",
+    "card": "docs/model-cards/cataract.md",
+    "modelSources": [
+      "src/models/cataract.js"
+    ],
+    "cardRevision": 2,
+    "modelDigest": "e11f73cd0ea26199",
+    "cardUpdatedAt": "2026-09-11"
+  },
+  {
+    "sceneId": "bppv",
+    "card": "docs/model-cards/bppv.md",
+    "modelSources": [
+      "src/models/bppv.js"
+    ],
+    "cardRevision": 3,
+    "modelDigest": "c1abbe035b48ddd8",
+    "cardUpdatedAt": "2026-09-14"
+  },
+  {
+    "sceneId": "pressure-injury",
+    "card": "docs/model-cards/pressure-injury.md",
+    "modelSources": [
+      "src/models/pressureInjury.js"
+    ],
+    "cardRevision": 2,
+    "modelDigest": "02523d525fd23bd8",
+    "cardUpdatedAt": "2026-09-11"
+  },
+  {
+    "sceneId": "breast-lesion",
+    "card": "docs/model-cards/breast-lesion.md",
+    "modelSources": [
+      "src/models/breastLesion.js"
+    ],
+    "cardRevision": 2,
+    "modelDigest": "664b2206b26f4c69",
+    "cardUpdatedAt": "2026-09-11"
+  },
+  {
+    "sceneId": "neck-anatomy",
+    "card": "docs/model-cards/neck-anatomy.md",
+    "modelSources": [
+      "src/data/neckAnatomyScene.js",
+      "src/scenes/regional/organs/neck.js",
+      "src/scenes/regional/scenes/neckAnatomy/NeckAnatomyScene.js",
+      "src/scenes/shared/anatomy/OrganAnatomyScene.js",
+      "src/scenes/shared/anatomy/tapGesture.js"
+    ],
+    "cardRevision": 10,
+    "modelDigest": "bb161f3007f28119",
+    "cardUpdatedAt": "2026-09-21"
+  },
+  {
+    "sceneId": "elbow-anatomy",
+    "card": "docs/model-cards/elbow-anatomy.md",
+    "modelSources": [
+      "src/data/elbowAnatomyScene.js",
+      "src/scenes/musculoskeletal/organs/elbowJoint.js",
+      "src/scenes/musculoskeletal/scenes/elbowAnatomy/ElbowAnatomyScene.js",
+      "src/scenes/shared/anatomy/OrganAnatomyScene.js",
+      "src/scenes/shared/anatomy/tapGesture.js"
+    ],
+    "cardRevision": 11,
+    "modelDigest": "ee3d3f6ff9d80506",
+    "cardUpdatedAt": "2026-09-21"
+  },
+  {
+    "sceneId": "thorax-anatomy",
+    "card": "docs/model-cards/thorax-anatomy.md",
+    "modelSources": [
+      "src/data/thoraxAnatomyScene.js",
+      "src/scenes/regional/organs/thorax.js",
+      "src/scenes/regional/scenes/thoraxAnatomy/ThoraxAnatomyScene.js",
+      "src/scenes/shared/anatomy/OrganAnatomyScene.js",
+      "src/scenes/shared/anatomy/tapGesture.js"
+    ],
+    "cardRevision": 10,
+    "modelDigest": "03b2a117bfae30c7",
+    "cardUpdatedAt": "2026-09-21"
+  },
+  {
+    "sceneId": "abdomen-anatomy",
+    "card": "docs/model-cards/abdomen-anatomy.md",
+    "modelSources": [
+      "src/data/abdomenAnatomyScene.js",
+      "src/scenes/regional/organs/abdomen.js",
+      "src/scenes/regional/scenes/abdomenAnatomy/AbdomenAnatomyScene.js",
+      "src/scenes/shared/anatomy/OrganAnatomyScene.js",
+      "src/scenes/shared/anatomy/tapGesture.js"
+    ],
+    "cardRevision": 10,
+    "modelDigest": "eb506c4306309e70",
+    "cardUpdatedAt": "2026-09-21"
+  },
+  {
+    "sceneId": "pelvis-anatomy",
+    "card": "docs/model-cards/pelvis-anatomy.md",
+    "modelSources": [
+      "src/data/pelvisAnatomyScene.js",
+      "src/scenes/regional/organs/pelvis.js",
+      "src/scenes/regional/scenes/pelvisAnatomy/PelvisAnatomyScene.js",
+      "src/scenes/shared/anatomy/OrganAnatomyScene.js",
+      "src/scenes/shared/anatomy/tapGesture.js"
+    ],
+    "cardRevision": 10,
+    "modelDigest": "33e245e0ecbb52a0",
+    "cardUpdatedAt": "2026-09-21"
+  },
+  {
+    "sceneId": "higher-brain-function",
+    "card": "docs/model-cards/higher-brain-function.md",
+    "modelSources": [
+      "src/models/higherBrainFunction.js"
+    ],
+    "cardRevision": 1,
+    "modelDigest": "7f810397a9925074",
+    "cardUpdatedAt": "2026-09-21"
+  }
+]

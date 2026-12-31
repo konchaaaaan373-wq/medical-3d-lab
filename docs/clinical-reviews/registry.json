@@ -11,13 +11,71 @@
     "sources": [
       "docs/model-cards/brain-anatomy.md",
       "tests/brain-anatomy.test.js",
-      "public/assets/brain/ATTRIBUTION.md"
+      "public/assets/brain/ATTRIBUTION.md",
+      "docs/clinical-reviews/brain-anatomy-ai-terminology-check-2026-09-16.md",
+      "docs/clinical-reviews/brain-anatomy-ai-terminology-check-2026-09-16-rereview-880eded.md",
+      "docs/clinical-reviews/brain-anatomy-ai-terminology-check-2026-09-16-review3-852b691.md",
+      "docs/clinical-reviews/brain-anatomy-ai-terminology-check-2026-09-17-approve-5205c6b.md",
+      "docs/asset-provenance/brain-merged-parcels.md"
     ],
     "unresolvedLimitations": [
-      "Independent medical review of the complete atlas label set and Japanese terminology is not yet recorded.",
-      "Imaging-atlas-derived deep structures are approximate and are not asserted at voxel-level or patient-specific resolution.",
-      "Functional summaries are orientation notes only and must not be read as one-to-one functional localisation.",
+      "Independent human clinical/anatomist review of the complete atlas label set and Japanese terminology is not yet recorded. An AI-assisted terminology/hierarchy/copy check ran in four rounds (2026-09-16 hold with 24 findings; revise; revise; 2026-09-17 approve against commit 5205c6b379a1518a854e241e73c9e0513f0e4e26, model card revision 23; revision 24 differs from 23 only by ledger numbers cited in comments and notes, with no change to what a reader sees). That approve is limited to the stated version, to general/medical education of gross anatomy and to what the reviewer could see; it is not a clinical attestation and does not change this status.",
+      "Imaging-atlas-derived deep structures are a multi-population-atlas registration approximation, not patient-specific or voxel-level boundaries. The upstream ~7 mm figure is a red-nucleus registration check excluded from registration itself, and is not a bound on the positional error of every structure.",
+      "The current source geometry has no independent anterior cingulate cortex (ACC) mesh, but the absence of a selectable ACC label does not mean ACC tissue is absent from the shipped meshes.",
+      "Source label ids behind the merged amygdala/hypothalamic/thalamic parcels are recorded from the pinned upstream build script, but the original atlas lookup-table names, the input-file hashes and regeneration against the shipped GLB are unverified (F-142). The atlas has no right medulla oblongata mesh; the right medial and inferior views say so.",
+      "The medial view is a non-sectioned 3D view (the contralateral hemisphere hidden, nothing cut) and must not be read as a midsagittal section.",
+      "Functional summaries are network-orientation notes only and must not be read as one-to-one functional localisation or as a cytoarchitectonic/functional boundary claim.",
       "The scene must not be used for diagnosis, lesion localisation, stereotactic coordinates, operative planning or navigation."
+    ]
+  },
+  {
+    "sceneId": "heart-anatomy",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "candidate-asset gross anatomy: fourteen named parts of one reference heart, prepared for future clinical sign-off"
+    ],
+    "sources": [
+      "docs/model-cards/heart-anatomy.md",
+      "docs/model-evidence/heart-anatomy.md",
+      "docs/asset-qa/heart-hubmap-vh-m-heart.md",
+      "tests/heart-anatomy.test.js"
+    ],
+    "unresolvedLimitations": [
+      "No anatomist and no clinician has reviewed this geometry, its labels or the Japanese terminology.",
+      "The great vessels — aorta, pulmonary trunk, superior and inferior vena cava, pulmonary veins — are absent from the source file, so this is not a complete gross anatomy of the heart.",
+      "The chamber meshes enclose the chambers' spaces; the file contains no myocardial free wall, so no wall thickness, no endocardial surface and no interior view is offered or implied.",
+      "The enclosed volumes recorded in the adapter are properties of one fixed cadaveric specimen and are not chamber volumes, end-diastolic volumes or any other clinical measurement.",
+      "The source file is a candidate under examination: its licences (HuBMAP CC BY 4.0; NLM Visible Human terms) are recorded and not discharged, and it has passed no asset release gate.",
+      "The scene must not be used for diagnosis, treatment selection, dose selection, prognosis or procedure planning."
+    ]
+  },
+  {
+    "sceneId": "cardiac-output",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "closed-loop elastance model exposed as four one-at-a-time inputs, its read-out, pressure-volume loop and pressure waveform, prepared for future clinical sign-off"
+    ],
+    "sources": [
+      "docs/model-cards/cardiac-output.md",
+      "docs/model-evidence/cardiac-output.md",
+      "docs/proposals/cardiac-output.md",
+      "tests/cardiac-output-physiology.test.js",
+      "tests/cardiac-output-model.test.js",
+      "docs/medical-notes.md"
+    ],
+    "unresolvedLimitations": [
+      "The model carries no reflex regulation of any kind — no baroreflex, no chemoreflex, no neurohormonal axis, no autoregulation — so a change to one input is never answered by the others as it would be in a person.",
+      "Systolic duration is a fixed fraction of the cardiac cycle, so the loss of diastolic filling time with tachycardia is under-represented and the scene is not a general model of tachycardia.",
+      "The circulating quantity is stressed volume, not blood volume; the model has no compartment fluid can leave to, so nothing here is a fluid balance, a fluid requirement or a fluid-responsiveness test.",
+      "There is no right atrium, so the mean systemic venous pressure reported is not a central venous pressure.",
+      "The reference condition is a calibration and the reduced-contractility preset's elastance is an illustrative magnitude; the model claims directions and mechanisms, never response sizes.",
+      "Suga & Sagawa (1974) is cited as the framework on its bibliographic record only; the full text was not read for this work and no coefficient is fitted to it."
     ]
   },
   {
@@ -205,6 +263,233 @@
     ]
   },
   {
+    "sceneId": "bowel-obstruction",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "series-path model of mechanical bowel obstruction, prepared for future clinical sign-off: what the site of a blockage decides about the bowel above and below it"
+    ],
+    "sources": [
+      "docs/model-cards/bowel-obstruction.md",
+      "docs/model-evidence/bowel-obstruction.md",
+      "tests/bowel-obstruction-model.test.js",
+      "src/models/bowelObstruction.js"
+    ],
+    "unresolvedLimitations": [
+      "The lengths and calibres are the intestinal atlas's drawn proportions, not anatomical ones. What is claimed is the ordering — that the caecum is the widest part of the large bowel — and not the ratios.",
+      "The wall tension figure is an index rather than a tension or a pressure. It compares segments inside one picture; comparing the number between two scenarios is not something the model supports, and no value in it is a threshold.",
+      "There is no time and no rate anywhere in the model. The axis is how completely the path is blocked, not how long it has been blocked, and nothing in it is hours.",
+      "There is no ischaemia, no strangulation, no perforation and no risk of any of them, no cause, no fluid shift and no treatment. Symptoms are outside the model entirely.",
+      "The drawn gut ends at the sigmoid: there is no rectum and no anal canal, so a blockage there has nothing below it on screen."
+    ]
+  },
+  {
+    "sceneId": "achalasia",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "swallow-transport model of failed sphincter relaxation and failed peristalsis, prepared for future clinical sign-off: where what was swallowed ends up, and what settles the answer"
+    ],
+    "sources": [
+      "docs/model-cards/achalasia.md",
+      "docs/model-evidence/achalasia.md",
+      "tests/achalasia-physiology.test.js",
+      "src/models/achalasia.js"
+    ],
+    "unresolvedLimitations": [
+      "The conductance across the sphincter and the cross-section a retained column stands in are numbers this repository chose so that a normal swallow clears and a failed one balances inside a human oesophagus. They are not measurements and no figure is a threshold.",
+      "Nothing here is manometry. No value the model reports is an integrated relaxation pressure, a classification subtype or a measured tracing, and the model identifies no cause.",
+      "The axis moves the two failures together because one loss produces both. In a person they do not move in step, and the model has no time in it to move them through.",
+      "The mapping from the axis to the two parameters is deliberately non-linear so the band in which a column can still balance a swallow is visible. A reviewer should check that the stages land where the copy says they do."
+    ]
+  },
+  {
+    "sceneId": "hip-osteoarthritis",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "geometric model of hip osteoarthritis by direction of joint space loss, prepared for future clinical sign-off: what is left of the layer round the socket and how far the two centres have come apart"
+    ],
+    "sources": [
+      "docs/model-cards/hip-osteoarthritis.md",
+      "docs/model-evidence/hip-osteoarthritis.md",
+      "tests/hip-osteoarthritis-model.test.js",
+      "src/models/hipOsteoarthritis.js"
+    ],
+    "unresolvedLimitations": [
+      "The fractions reported are of a layer this repository drew and are not joint space widths. Joint space width is millimetres between bone surfaces on a weight-bearing radiograph in a direction somebody chose; nothing here is measured, weight-bearing or millimetres.",
+      "There is no pain, stiffness, limp, range or anything a person can do anywhere in the model, and nothing in it makes any of them follow from how much layer is left.",
+      "There is no loading in the model at all, so the loop by which where the ball sits changes what it loads is left open rather than represented.",
+      "Four patterns stand for a continuum of directions, and the space is drawn as a ring in one plane. A hip is not a disc.",
+      "Cysts, sclerosis, osteophytes, dysplasia, impingement, avascular necrosis, every grading system and every treatment are outside the model, as are time, progression and cause."
+    ]
+  },
+  {
+    "sceneId": "rotator-cuff-tear",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "geometric model of a supraspinatus tear, prepared for future clinical sign-off: what is left holding the humeral head on its socket and whether that keeps it centred"
+    ],
+    "sources": [
+      "docs/model-cards/rotator-cuff-tear.md",
+      "docs/model-evidence/rotator-cuff-tear.md",
+      "tests/rotator-cuff-tear-model.test.js",
+      "src/models/rotatorCuffTear.js"
+    ],
+    "unresolvedLimitations": [
+      "The rise is a fraction of the shoulder atlas's subacromial display gap, which the atlas declares to be a value opened up so the tendon could be seen. It is not an acromiohumeral distance and it is not millimetres.",
+      "The facing pair is one number rather than two tendons. Which of them is involved, and how far round, is not represented.",
+      "Nothing in the model moves an arm. There is no pain, no weakness, no arc of movement and no range anywhere in it.",
+      "Impingement as a syndrome, the bursa, tendinopathy, calcium, retraction, muscle quality and cuff tear arthropathy are all outside the model, as are cause, time, healing and every treatment.",
+      "The tendons the scene does not redraw stay where the atlas put them while the head moves: they are context and are not re-solved."
+    ]
+  },
+  {
+    "sceneId": "acl-injury",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "geometric model of an anterior cruciate ligament injury, prepared for future clinical sign-off: the ligament's own state and what is left restraining the tibia"
+    ],
+    "sources": [
+      "docs/model-cards/acl-injury.md",
+      "docs/model-evidence/acl-injury.md",
+      "tests/acl-injury-model.test.js",
+      "src/models/aclInjury.js"
+    ],
+    "unresolvedLimitations": [
+      "Nothing in the model is a Lachman test, an anterior drawer or a pivot shift. Those are manoeuvres a person performs and grade by what they feel; there is no examiner in this model and nothing in the scene is being tested.",
+      "The distance reported is a fraction of a tibial plateau this repository drew. It is not millimetres and not a side-to-side difference.",
+      "How the restraint divides between the ligament and everything else is this repository's reading of the word primary. The model claims the ordering and never the split.",
+      "The collateral ligaments and the tendon across the front are context and are not re-solved when the tibia moves; only the two cruciates follow it.",
+      "There is no mechanism of injury, no pain, no swelling, no giving way, no rotation, no healing and no treatment anywhere in the model."
+    ]
+  },
+  {
+    "sceneId": "knee-osteoarthritis",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "geometric model of compartmental knee osteoarthritis, prepared for future clinical sign-off: what is left of the layer on each side and what follows on the side that lost it"
+    ],
+    "sources": [
+      "docs/model-cards/knee-osteoarthritis.md",
+      "docs/model-evidence/knee-osteoarthritis.md",
+      "tests/knee-osteoarthritis-model.test.js",
+      "src/models/kneeOsteoarthritis.js"
+    ],
+    "unresolvedLimitations": [
+      "The fraction the model reports is of its own drawn layer and is not a joint space width. Joint space width is millimetres between bone surfaces on a weight-bearing radiograph and includes the meniscus; nothing here is measured, weight-bearing or millimetres.",
+      "There is no pain, stiffness, function or anything a person can do anywhere in the model, and nothing in it makes any of them follow from how much layer is left.",
+      "There is no loading in the model at all, so the loop by which uneven loss loads the worn side harder is left open rather than represented.",
+      "The joint is drawn in extension and nothing in the scene moves; a knee's compartments load differently through the range and none of that is here.",
+      "Marginal bone is drawn as a swelling of the rim. Where osteophytes grow, in what shape and in what order is not in the model, and no size on screen is a grade."
+    ]
+  },
+  {
+    "sceneId": "multinodular-goitre",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "geometric model of an enlarging nodular thyroid by direction, prepared for future clinical sign-off: whether the airway is displaced or narrowed, and what the gland reaches behind it"
+    ],
+    "sources": [
+      "docs/model-cards/multinodular-goitre.md",
+      "docs/model-evidence/multinodular-goitre.md",
+      "tests/multinodular-goitre-model.test.js",
+      "src/models/multinodularGoitre.js"
+    ],
+    "unresolvedLimitations": [
+      "There is no thyroid function of any kind in the model. A goitre of any shape here may be euthyroid, overactive or underactive, and nothing about the shape says which; the scene exists partly to refuse that inference.",
+      "Nothing in this model is a measurement. The lobe's volume and depth and the airway's calibre are measured off the thyroid atlas, whose own proportions are drawn to be legible, and the width across the airway is reported against the model's own resting width rather than as a tracheal diameter.",
+      "The nerve and parathyroid relation is anatomy and not injury. Nothing in the model says a nerve is damaged or at risk, or that a parathyroid gland has stopped working.",
+      "The four directions and how much of each meets a boundary are this repository's reading of four standard pictures. A real goitre goes several ways at once and the four are not exclusive.",
+      "The thoracic inlet is a structure the scene adds, because the atlas has no skeleton. There is no malignancy, no cytology, no symptom, no time and no treatment anywhere in the model."
+    ]
+  },
+  {
+    "sceneId": "uterine-fibroid",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "geometric model of one uterine fibroid by location in the wall, prepared for future clinical sign-off: what the depth at which it sits decides"
+    ],
+    "sources": [
+      "docs/model-cards/uterine-fibroid.md",
+      "docs/model-evidence/uterine-fibroid.md",
+      "tests/uterine-fibroid-model.test.js",
+      "src/models/uterineFibroid.js"
+    ],
+    "unresolvedLimitations": [
+      "Nothing in this model is a measurement. The wall's depth, the cavity's area and the organ's volume are measured off the uterine atlas, whose own proportions are drawn to be legible rather than to scale, and no centimetre or millilitre follows from any of it.",
+      "Bleeding, pain, pressure symptoms, fertility and pregnancy are outside the model entirely, and nothing in it makes any of them follow from size. That they do not follow from size in any simple way is why the scene is about location.",
+      "The uterus is not redrawn around the fibroid: the model has no tissue mechanics and does not work out how an organ takes the shape of what is inside it.",
+      "The three depths are this repository's reading of three standard names, and the boundaries between those names are not sharp. There is exactly one fibroid, and most uteruses that have them have several.",
+      "There is no time, no growth, no hormone, no degeneration, no sarcoma and no treatment anywhere in the model."
+    ]
+  },
+  {
+    "sceneId": "benign-prostatic-enlargement",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "geometric zonal model of benign prostatic enlargement, prepared for future clinical sign-off: which zone enlarges, and what that does to the zones that do not"
+    ],
+    "sources": [
+      "docs/model-cards/benign-prostatic-enlargement.md",
+      "docs/model-evidence/benign-prostatic-enlargement.md",
+      "tests/prostatic-enlargement-model.test.js",
+      "src/models/prostaticEnlargement.js"
+    ],
+    "unresolvedLimitations": [
+      "Nothing in this model is a measurement. The proportions are the prostate atlas's display proportions, drawn so four zones can be told apart rather than to scale, and no volume may be read off them.",
+      "The channel is reported as a fraction of this model's own resting lumen and is not a calibre. How much it narrows per unit of transition-zone growth is an assumed relation: the model has no tissue mechanics and cannot derive it.",
+      "There is no urine, no flow, no flow rate, no post-void residual, no bladder wall, no detrusor, no symptom and no score anywhere in the model, and no figure in it is a threshold.",
+      "Lateral-lobe and median-lobe patterns are offered as two described arrangements. Which one a gland takes is not something a volume can tell you, and the control is a shape rather than a severity."
+    ]
+  },
+  {
+    "sceneId": "biliary-obstruction",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "four-resistance duct model of biliary outflow, prepared for future clinical sign-off: which segments a blockage at a named site puts behind it, and which it leaves alone"
+    ],
+    "sources": [
+      "docs/model-cards/biliary-obstruction.md",
+      "docs/model-evidence/biliary-obstruction.md",
+      "tests/biliary-obstruction-model.test.js",
+      "src/models/biliaryObstruction.js"
+    ],
+    "unresolvedLimitations": [
+      "The resistances are calibration constants chosen to put an unobstructed common bile duct near ten centimetres of water at an ordinary bile flow. They are not measurements, and no figure in the model is a threshold.",
+      "The model carries no bilirubin, jaundice, pain, inflammation, infection, stone or enzyme, and no diagnosis follows from it. Cholecystitis, cholangitis and pancreatitis are named nowhere in it.",
+      "Every state is an equilibrium. The model cannot show a duct dilating over days or a gallbladder filling over hours; its only time is the cystic duct's time constant, which is a ratio.",
+      "A common channel at the papilla is one of several anatomical arrangements. Where the two ducts open separately, the ampullary case does not behave as this model shows."
+    ]
+  },
+  {
     "sceneId": "hepatorenal-syndrome",
     "reviewStatus": "pending",
     "reviewerRole": "no completed clinical sign-off recorded",
@@ -223,6 +508,1288 @@
       "There is no tubule, sodium handling, urine output, ascites, hyponatraemia or differential diagnosis of AKI.",
       "Treatment controls show mechanistic direction only and do not represent dose, response rate, adverse effects or a complete terlipressin treatment model.",
       "Cardiac compensation, vasoconstrictor activation and several treatment gains are illustrative parameterisations."
+    ]
+  },
+  {
+    "sceneId": "renal-filtration",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "glomerular Starling balance, tubular sodium/urea/water/albumin mass balance and the derived bedside indices, prepared for future clinical sign-off"
+    ],
+    "sources": [
+      "docs/model-cards/renal-filtration.md",
+      "docs/model-evidence/renal-filtration.md",
+      "tests/renal-filtration-model.test.js",
+      "tests/renal-filtration-teaching.test.js",
+      "src/models/renalFiltration.js"
+    ],
+    "unresolvedLimitations": [
+      "The model solves a steady state. Plasma creatinine is reported as where creatinine is heading at the current filtration rate, never as a value measurable today, and whether that caveat is stated strongly enough for the audience the scene reaches has not been reviewed.",
+      "FENa, the fractional excretion of urea and the urea-to-creatinine ratio are reproduced in direction but must not be read as predicting that a patient crosses the 1% or 20:1 line. Whether presenting them at all risks being read as a diagnostic algorithm has not been reviewed.",
+      "The chronic sodium adaptation term lumps increased solute load per nephron and natriuretic factors into one bounded expression and is the least directly sourced part of the model.",
+      "Backleak of filtrate across damaged tubular epithelium is an accepted third mechanism of the low GFR in acute tubular injury and is not modelled.",
+      "Acid-base, potassium, phosphate, calcium, vitamin D and erythropoietin are absent, as is anything outside the kidney; aldosterone and antidiuretic hormone are inputs standing in for a body that is not modelled.",
+      "Several exponents (glomerulotubular balance, urea handling, remnant hyperfiltration, tubular injury feedback) are calibration constants chosen so the reference kidney lands on textbook values; only the sign and the reason for each effect is asserted."
+    ]
+  },
+  {
+    "sceneId": "pulmonary-edema",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "the Starling balance across the pulmonary capillary, the three buffers that oppose it, the staging of interstitial before alveolar filling and the shunt derived from the flooded fraction, prepared for future clinical sign-off"
+    ],
+    "sources": [
+      "docs/model-cards/pulmonary-edema.md",
+      "docs/model-evidence/pulmonary-edema.md",
+      "tests/pulmonary-edema-model.test.js",
+      "tests/respiratory-physiology.test.js",
+      "src/models/pulmonaryEdema.js"
+    ],
+    "unresolvedLimitations": [
+      "The model has no gravitational gradient, so it fills the lung evenly where real oedema is basal. Whether a scene that draws an even distribution can teach the staging without teaching the wrong distribution has not been reviewed.",
+      "The model has no ventilation, no respiratory rate and no carbon dioxide, so it cannot produce the symptom this disease presents with. Whether presenting oedema primarily as an oxygenation problem misleads has not been reviewed.",
+      "The scene reports a specific flooding threshold in mmHg for the reference lung. It is searched for rather than stored and moves with every control, but whether reporting it as a number at all invites it being read as a clinical threshold has not been reviewed."
+    ]
+  },
+  {
+    "sceneId": "myocardial-ischemia",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "coronary territory anatomy, the accumulation of ischemic burden, and its regional and global mechanical consequences"
+    ],
+    "sources": [
+      "docs/model-cards/myocardial-ischemia.md",
+      "docs/model-evidence/myocardial-ischemia.md",
+      "tests/myocardial-ischemia.test.js",
+      "tests/coronary-anatomy.test.js"
+    ],
+    "unresolvedLimitations": [
+      "Independent medical review of the ischemia calibration and of the teaching text is not recorded.",
+      "The coronary territory map is the AHA fixed assignment, which measurement disagrees with in places — segment 3 is charted to the right coronary and measures as anterior-descending territory, and five further segments overlap two arteries between people.",
+      "One right-dominant specimen. Left-dominant and balanced circulations are not modelled.",
+      "Supply is a scale factor on a territory and not a stenosis: there is no flow calculation and no relationship here between a lumen and a flow reserve.",
+      "The time axis is normalized episode progress and not minutes. No claim is made about how long ischemia takes to develop or to recover.",
+      "Reversible ischemia only. No infarction, necrosis, scar or infarct expansion; no ECG, chest pain, troponin or prognosis.",
+      "The scene must not be used to assess a person's coronary anatomy, to judge whether someone is having a heart attack, or to infer treatment."
+    ]
+  },
+  {
+    "sceneId": "pneumonia-consolidation",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "regional ventilation-perfusion model of alveolar consolidation and intrapulmonary shunt, prepared for future clinical sign-off"
+    ],
+    "sources": [
+      "docs/model-cards/pneumonia.md",
+      "docs/model-evidence/pneumonia.md",
+      "tests/pneumonia-model.test.js",
+      "src/models/pneumonia.js"
+    ],
+    "unresolvedLimitations": [
+      "The twelve equal regional units and their clustered ordering are illustrative and do not reproduce lobar, segmental, bronchopneumonic or imaging distributions.",
+      "The model represents alveolar consolidation only and contains no pathogen, immune response, respiratory mechanics, PaO2, SpO2, carbon dioxide or treatment response.",
+      "Hypoxic pulmonary vasoconstriction is one bounded diversion scalar and has no patient-level calibration; the displayed shunt is a model fraction, not a clinical shunt measurement."
+    ]
+  },
+  {
+    "sceneId": "pulmonary-embolism",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "parallel-territory model of pulmonary vascular obstruction, underperfused ventilation and relative vascular load, prepared for future clinical sign-off"
+    ],
+    "sources": [
+      "docs/model-cards/pulmonary-embolism.md",
+      "docs/model-evidence/pulmonary-embolism.md",
+      "tests/pulmonary-embolism-model.test.js",
+      "src/models/pulmonaryEmbolism.js"
+    ],
+    "unresolvedLimitations": [
+      "The twelve equal parallel vascular territories, fixed driving pressure and obstruction ordering are illustrative and do not reproduce pulmonary arterial anatomy or CT clot burden.",
+      "The model contains no changing cardiac output, vasoactive response, vascular recruitment, RV geometry, RV-pulmonary artery coupling, oxygenation, carbon dioxide, infarction or treatment.",
+      "The underperfused-ventilation and relative-resistance outputs are model indices, not VD/VT, measured PVR, pulmonary artery pressure, RV function, clinical category or risk score."
+    ]
+  },
+  {
+    "sceneId": "lung-anatomy",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "procedurally built gross anatomy, bilingual labels and selection behaviour prepared for future clinical sign-off"
+    ],
+    "sources": [
+      "docs/model-cards/lung-anatomy.md",
+      "docs/model-evidence/lung-anatomy.md",
+      "tests/lung-anatomy.test.js",
+      "tests/organ-anatomy-scenes.test.js",
+      "docs/medical-notes.md"
+    ],
+    "unresolvedLimitations": [
+      "Independent medical review of the label set and the Japanese terminology is not yet recorded.",
+      "Airway calibres, lengths and branching angles are drawn to read clearly and are not measured; the right-to-left main bronchus difference is understated.",
+      "Bronchopulmonary segment boundaries are the definition applied (the lung nearest one segmental bronchus) rather than a specimen traced, so they are smooth where real ones are not.",
+      "No pleura, lymphatics, bronchial circulation or alveoli are modelled, and nothing in the scene is solved.",
+      "The scene must not be used for diagnosis, treatment or dose selection, prognosis, or planning bronchoscopy, biopsy, resection or localisation."
+    ]
+  },
+  {
+    "sceneId": "liver-anatomy",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "procedurally built Couinaud segmentation, bilingual labels and selection behaviour prepared for future clinical sign-off"
+    ],
+    "sources": [
+      "docs/model-cards/liver-anatomy.md",
+      "docs/model-evidence/liver-anatomy.md",
+      "tests/liver-anatomy.test.js",
+      "tests/organ-anatomy-scenes.test.js"
+    ],
+    "unresolvedLimitations": [
+      "Independent medical review of the label set and the Japanese terminology is not yet recorded.",
+      "The outer form is a warped ellipsoid with a liver's proportions: no porta hepatis notch, no bare area, no ligamentous attachments.",
+      "No biliary duct system and no hepatic artery are drawn, and the gallbladder carries no volume.",
+      "Segment volume shares are reference proportions used to check the partition, not a measurement of any individual liver.",
+      "The scene must not be used for diagnosis, treatment or dose selection, prognosis, or planning resection, donor evaluation, ablation or volumetry."
+    ]
+  },
+  {
+    "sceneId": "kidney-anatomy",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "procedurally built renal parenchyma and collecting system, bilingual labels and selection behaviour prepared for future clinical sign-off"
+    ],
+    "sources": [
+      "docs/model-cards/kidney-anatomy.md",
+      "docs/model-evidence/kidney-anatomy.md",
+      "tests/kidney-anatomy.test.js",
+      "tests/organ-anatomy-scenes.test.js"
+    ],
+    "unresolvedLimitations": [
+      "Independent medical review of the label set and the Japanese terminology is not yet recorded.",
+      "No renal artery or vein is drawn at any level, so nothing vascular can be read from this scene.",
+      "Schematic where the model card says so: the renal sinus is not carved out, the seven pyramids are one coronal row rather than an anterior and a posterior one, and the corticomedullary junction is the capsule scaled rather than a surface of its own.",
+      "Only one kidney is partitioned; the other is a landmark shape declared as a single unpartitioned structure.",
+      "The ureter's calibre and course are illustrative and its three normal narrowings are not modelled.",
+      "The scene must not be used for diagnosis, treatment or dose selection, prognosis, or planning biopsy, nephrostomy, stone localisation or stenting."
+    ]
+  },
+  {
+    "sceneId": "stomach-anatomy",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "procedurally built gastric regions, bilingual labels and selection behaviour prepared for future clinical sign-off"
+    ],
+    "sources": [
+      "docs/model-cards/stomach-anatomy.md",
+      "docs/model-evidence/stomach-anatomy.md",
+      "tests/organ-anatomy-scenes.test.js",
+      "tests/organ-anatomy.test.js"
+    ],
+    "unresolvedLimitations": [
+      "Independent medical review of the label set and the Japanese terminology is not yet recorded.",
+      "The regions are drawn as rings of one tube: the cardia becomes a collar all the way round, and the incisura angularis is present only as the narrowing that goes with it.",
+      "No wall layers, rugae, gastric glands or volumes are modelled, and no gastric emptying occurs in this scene.",
+      "The scene must not be used for diagnosis, treatment or dose selection, prognosis, or planning endoscopy, biopsy or resection."
+    ]
+  },
+  {
+    "sceneId": "intestine-anatomy",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "procedurally built colonic parts, bilingual labels and selection behaviour prepared for future clinical sign-off"
+    ],
+    "sources": [
+      "docs/model-cards/intestine-anatomy.md",
+      "docs/model-evidence/intestine-anatomy.md",
+      "tests/organ-anatomy-scenes.test.js",
+      "tests/organ-anatomy.test.js"
+    ],
+    "unresolvedLimitations": [
+      "Independent medical review of the label set and the Japanese terminology is not yet recorded.",
+      "Lengths, loop counts and positions are illustrative; no dimension can be read from this model.",
+      "Jejunum and ileum are one structure because no boundary between them is modelled, and where the caecum ends is schematic because no ileum is drawn arriving.",
+      "No appendix, ileocaecal valve, rectum, anal canal, mesentery, taenia coli or wall layer is modelled.",
+      "The scene must not be used for diagnosis, treatment or dose selection, prognosis, or planning colonoscopy, resection or stoma siting."
+    ]
+  },
+  {
+    "sceneId": "pancreas-anatomy",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "procedurally built pancreatic parts, duct and islets, bilingual labels and selection behaviour prepared for future clinical sign-off"
+    ],
+    "sources": [
+      "docs/model-cards/pancreas-anatomy.md",
+      "docs/model-evidence/pancreas-anatomy.md",
+      "tests/organ-anatomy-scenes.test.js",
+      "tests/organ-anatomy.test.js"
+    ],
+    "unresolvedLimitations": [
+      "Independent medical review of the label set and the Japanese terminology is not yet recorded.",
+      "Islet number and size are illustrative and stand for an arrangement, not a count: they must not be read as a quantity of endocrine tissue.",
+      "No uncinate process, accessory duct, common bile duct, ampulla or papilla is modelled, and no vessel is drawn.",
+      "Nothing is secreted or solved in this scene.",
+      "The scene must not be used for diagnosis, treatment or dose selection, prognosis, or planning ERCP, biopsy, resection or staging."
+    ]
+  },
+  {
+    "sceneId": "thyroid-anatomy",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "procedurally built thyroid lobes, isthmus, pyramidal lobe, parathyroid glands and recurrent laryngeal nerves, bilingual labels and selection behaviour prepared for future clinical sign-off"
+    ],
+    "sources": [
+      "docs/model-cards/thyroid-anatomy.md",
+      "docs/model-evidence/thyroid-anatomy.md",
+      "tests/organ-anatomy-scenes.test.js",
+      "tests/organ-parts-anatomy.test.js"
+    ],
+    "unresolvedLimitations": [
+      "Independent medical review of the label set and the Japanese terminology is not yet recorded.",
+      "Parathyroid positions are plausible rather than fixed, and four is the usual number rather than the only one: they must not be read as where to look.",
+      "The pyramidal lobe is drawn every time although it is present in roughly half of people.",
+      "The recurrent laryngeal nerves' course below the neck is not modelled, so the difference between the two sides is not shown.",
+      "No vessel, cartilage ring, strap muscle, fascia or lymph node is drawn, and nothing is secreted or solved in this scene.",
+      "The scene must not be used for diagnosis, treatment or dose selection, prognosis, or planning thyroidectomy, parathyroid exploration, nerve monitoring or biopsy."
+    ]
+  },
+  {
+    "sceneId": "spleen-anatomy",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "procedurally built splenic arterial segments and hilar vessels, bilingual labels and selection behaviour prepared for future clinical sign-off"
+    ],
+    "sources": [
+      "docs/model-cards/spleen-anatomy.md",
+      "docs/model-evidence/spleen-anatomy.md",
+      "tests/organ-anatomy-scenes.test.js",
+      "tests/organ-parts-anatomy.test.js"
+    ],
+    "unresolvedLimitations": [
+      "Independent medical review of the label set and the Japanese terminology is not yet recorded.",
+      "The segment plane is flat and passes through the hilum; real boundaries are neither flat nor identical between people, and two segments is the usual number rather than the only one.",
+      "Red and white pulp are not drawn, and no capsule, trabecula or short gastric vessel is modelled.",
+      "Nothing flows or is solved in this scene.",
+      "The scene must not be used for diagnosis, treatment or dose selection, prognosis, or planning splenectomy, partial splenectomy or embolisation."
+    ]
+  },
+  {
+    "sceneId": "bladder-anatomy",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "procedurally built bladder wall parts, trigone and orifices, bilingual labels and selection behaviour prepared for future clinical sign-off"
+    ],
+    "sources": [
+      "docs/model-cards/bladder-anatomy.md",
+      "docs/model-evidence/bladder-anatomy.md",
+      "tests/organ-anatomy-scenes.test.js",
+      "tests/organ-parts-anatomy.test.js"
+    ],
+    "unresolvedLimitations": [
+      "Independent medical review of the label set and the Japanese terminology is not yet recorded.",
+      "The trigone is a flat patch with no thickness, and the mucosal folds it is smooth by contrast with are not drawn.",
+      "The bladder is drawn at one fixed degree of filling; nothing fills or empties in this scene.",
+      "The ureters' oblique intramural course, the sphincters, the detrusor's layers and the urachal remnant are not modelled.",
+      "The urethra is drawn the same for everyone: male and female urethral anatomy differ and neither is represented.",
+      "The scene must not be used for diagnosis, treatment or dose selection, prognosis, or planning cystoscopy, catheterisation, resection or stenting."
+    ]
+  },
+  {
+    "sceneId": "biliary-anatomy",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "procedurally built gallbladder parts and bile-duct tree with its duodenal outlet, bilingual labels and selection behaviour prepared for future clinical sign-off"
+    ],
+    "sources": [
+      "docs/model-cards/biliary-anatomy.md",
+      "docs/model-evidence/biliary-anatomy.md",
+      "tests/organ-anatomy-scenes.test.js",
+      "tests/organ-parts-anatomy.test.js"
+    ],
+    "unresolvedLimitations": [
+      "Independent medical review of the label set and the Japanese terminology is not yet recorded.",
+      "Calibres, lengths and angles are drawn to be legible; only the order of the junctions is claimed.",
+      "The liver is not drawn, so the hepatic ducts begin at the edge of the model.",
+      "The common bile duct runs in front of the duodenum and the pancreatic head rather than behind and through them.",
+      "The spiral valve, the sphincter of Oddi, Hartmann's pouch, the minor papilla and the common channel are not modelled, and the well-known variations in cystic and hepatic duct anatomy are drawn one way only.",
+      "The scene must not be used for diagnosis, treatment or dose selection, prognosis, or planning cholecystectomy, ERCP, stenting or any biliary procedure."
+    ]
+  },
+  {
+    "sceneId": "esophagus-anatomy",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "procedurally built oesophageal parts, the three constrictions and the structures that make them, bilingual labels and selection behaviour prepared for future clinical sign-off"
+    ],
+    "sources": [
+      "docs/model-cards/esophagus-anatomy.md",
+      "docs/model-evidence/esophagus-anatomy.md",
+      "tests/organ-anatomy-scenes.test.js",
+      "tests/organ-parts-anatomy.test.js"
+    ],
+    "unresolvedLimitations": [
+      "Independent medical review of the label set and the Japanese terminology is not yet recorded.",
+      "Lengths, calibres and angles are drawn to be legible; no distance from the incisors is given or implied, and none may be read off the model.",
+      "The middle constriction is drawn as one although it is often counted as two (aortic and bronchial).",
+      "Muscle layers, the upper and lower oesophageal sphincters, the diaphragmatic crura, the vagus nerves and the submucosal venous plexus are not drawn, so nothing here shows why reflux is resisted or how varices form.",
+      "The scene must not be used for diagnosis, treatment or dose selection, prognosis, or planning endoscopy, dilatation, stenting or any oesophageal procedure."
+    ]
+  },
+  {
+    "sceneId": "adrenal-anatomy",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "procedurally built adrenal cortical zones and medulla on both sides, bilingual labels and selection behaviour prepared for future clinical sign-off"
+    ],
+    "sources": [
+      "docs/model-cards/adrenal-anatomy.md",
+      "docs/model-evidence/adrenal-anatomy.md",
+      "tests/organ-anatomy-scenes.test.js",
+      "tests/organ-parts-anatomy.test.js"
+    ],
+    "unresolvedLimitations": [
+      "Independent medical review of the label set and the Japanese terminology is not yet recorded.",
+      "The zone thicknesses are drawn so that three zones can be told apart and are not the real proportions; only their order from the capsule inwards is claimed.",
+      "No capsule, vessel or nerve is drawn, and the medulla's chromaffin cells and their sympathetic supply are not represented.",
+      "Nothing is secreted or solved in this scene; the two time courses are `adrenal-response`.",
+      "The scene must not be used for diagnosis, treatment or dose selection, prognosis, or planning adrenalectomy, venous sampling or biopsy."
+    ]
+  },
+  {
+    "sceneId": "uterus-anatomy",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "procedurally built uterine parts, cavity and cervical canal, fallopian tubes and ovaries, bilingual labels and selection behaviour prepared for future clinical sign-off"
+    ],
+    "sources": [
+      "docs/model-cards/uterus-anatomy.md",
+      "docs/model-evidence/uterus-anatomy.md",
+      "tests/organ-anatomy-scenes.test.js",
+      "tests/organ-parts-anatomy.test.js"
+    ],
+    "unresolvedLimitations": [
+      "Independent medical review of the label set and the Japanese terminology is not yet recorded.",
+      "The uterus is drawn upright rather than in its usual anteverted, anteflexed position.",
+      "The cavity is a flat patch with no thickness, and the endometrium lining it is not drawn as tissue.",
+      "Endometrium, myometrium and perimetrium are not separated, and nothing here changes with the cycle.",
+      "The fallopian tube is one structure with a changing calibre: its named lengths and the fimbriae are not separately selectable.",
+      "Follicles, corpora lutea, ligaments, fornices, the transformation zone and the vessels are not drawn.",
+      "The scene must not be used for diagnosis, treatment or dose selection, prognosis, or planning hysteroscopy, device insertion, surgery or any obstetric decision."
+    ]
+  },
+  {
+    "sceneId": "prostate-anatomy",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "procedurally built prostatic zones, urethra, ejaculatory ducts and seminal vesicles with their bladder and rectal relations, bilingual labels and selection behaviour prepared for future clinical sign-off"
+    ],
+    "sources": [
+      "docs/model-cards/prostate-anatomy.md",
+      "docs/model-evidence/prostate-anatomy.md",
+      "tests/organ-anatomy-scenes.test.js",
+      "tests/organ-parts-anatomy.test.js"
+    ],
+    "unresolvedLimitations": [
+      "Independent medical review of the label set and the Japanese terminology is not yet recorded.",
+      "The zone proportions are drawn so four zones can be told apart and are not the real ones: no volume, ratio or zone size may be read off the model.",
+      "Zone boundaries are surfaces of revolution and planes; real ones are neither, and they vary between people and with age.",
+      "The capsule, the neurovascular bundles, the sphincters, the prostatic utricle, the periurethral glands and Denonvilliers' fascia are not drawn.",
+      "Benign enlargement and cancer are not represented in any form, and nothing here is anyone's prostate.",
+      "The scene must not be used for diagnosis, treatment or dose selection, prognosis, or planning biopsy, resection, radiotherapy or surgery."
+    ]
+  },
+  {
+    "sceneId": "male-tract-anatomy",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "a procedurally built male genital route from testis to external urethral orifice, with the prostate and erectile columns it passes through, bilingual labels and selection behaviour prepared for future clinical sign-off"
+    ],
+    "sources": [
+      "docs/model-cards/male-tract-anatomy.md",
+      "docs/model-evidence/male-tract-anatomy.md",
+      "tests/organ-anatomy-scenes.test.js",
+      "tests/organ-parts-anatomy.test.js"
+    ],
+    "unresolvedLimitations": [
+      "Independent medical review of the label set and the Japanese terminology is not yet recorded.",
+      "Lengths and calibres are drawn to be legible; the vas deferens in particular is drawn far shorter and straighter than it is.",
+      "The epididymis is one tube of three named lengths; the single coiled duct inside it is not modelled and head, body and tail are not separately selectable.",
+      "One side of a paired route is drawn.",
+      "The scrotum, the spermatic cord's coverings and vessels, the seminiferous tubules, the sphincters, the bulbourethral glands and the erectile mechanism are not drawn, and nothing here changes state.",
+      "The prostate here is one undivided translucent gland; its zones are `prostate-anatomy`.",
+      "The scene must not be used for diagnosis, treatment or dose selection, prognosis, or planning vasectomy, catheterisation, surgery or any fertility decision."
+    ]
+  },
+  {
+    "sceneId": "knee-anatomy",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "a procedurally built right knee in extension — bones, articular cartilage, menisci, cruciate and collateral ligaments and the extensor mechanism — with bilingual labels and selection behaviour prepared for future clinical sign-off"
+    ],
+    "sources": [
+      "docs/model-cards/knee-anatomy.md",
+      "docs/model-evidence/knee-anatomy.md",
+      "tests/organ-anatomy-scenes.test.js",
+      "tests/organ-parts-anatomy.test.js"
+    ],
+    "unresolvedLimitations": [
+      "Independent medical review of the label set and the Japanese terminology is not yet recorded.",
+      "No length, angle, thickness or attachment footprint is a measurement; bone shapes are simplified solids and cartilage thickness is drawn to be visible.",
+      "The joint is drawn at one position, in full extension, and nothing in the scene moves: rolling, gliding and the screw-home rotation are not represented.",
+      "Each ligament is one band between two points; the separate bundles of the cruciates and the layers of the medial collateral ligament are not modelled.",
+      "The joint capsule, the synovium and its bursae, the popliteus, the posterolateral corner, the hamstring and iliotibial attachments, the meniscal horns, the vessels and the nerves are not drawn.",
+      "No injury, degeneration or repair is represented in any form, and nothing here is anyone's knee.",
+      "The scene must not be used for diagnosis, treatment or dose selection, prognosis, or planning any injection, arthroscopy, reconstruction or arthroplasty."
+    ]
+  },
+  {
+    "sceneId": "shoulder-anatomy",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "a procedurally built right shoulder with the arm at the side — bones, glenoid and labrum, articular cartilage, all four rotator cuff tendons, the long head of biceps and four ligaments — with bilingual labels and selection behaviour prepared for future clinical sign-off"
+    ],
+    "sources": [
+      "docs/model-cards/shoulder-anatomy.md",
+      "docs/model-evidence/shoulder-anatomy.md",
+      "tests/organ-anatomy-scenes.test.js",
+      "tests/organ-parts-anatomy.test.js"
+    ],
+    "unresolvedLimitations": [
+      "Independent medical review of the label set and the Japanese terminology is not yet recorded.",
+      "No length, angle, thickness or attachment footprint is a measurement; bone shapes are simplified solids and cartilage thickness is drawn to be visible.",
+      "The subacromial space is drawn wider than it is, so that the tendon passing under the arch can be seen and selected; it is a display value and no clearance may be read off the model.",
+      "The joint is drawn at one position, with the arm at the side, and nothing in the scene moves: the cuff neither tightens nor slackens and the head does not translate.",
+      "Each cuff tendon is one strap standing for a muscle and its tendon; the myotendinous junctions and the footprints are not modelled.",
+      "The joint capsule apart from one glenohumeral ligament, the subacromial and other bursae, deltoid, the remaining scapular muscles, the vessels and the brachial plexus are not drawn.",
+      "Glenoid version and humeral retroversion are not represented.",
+      "No tear, impingement, instability or degeneration is represented in any form, and nothing here is anyone's shoulder.",
+      "The scene must not be used for diagnosis, treatment or dose selection, prognosis, or planning any injection, arthroscopy, cuff repair, stabilisation or arthroplasty."
+    ]
+  },
+  {
+    "sceneId": "hip-anatomy",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "a procedurally built right hip, standing — bones, acetabulum and labrum, articular cartilage, the ligament of the head, three capsular ligaments and two tendons — with bilingual labels and selection behaviour prepared for future clinical sign-off"
+    ],
+    "sources": [
+      "docs/model-cards/hip-anatomy.md",
+      "docs/model-evidence/hip-anatomy.md",
+      "tests/organ-anatomy-scenes.test.js",
+      "tests/organ-parts-anatomy.test.js"
+    ],
+    "unresolvedLimitations": [
+      "Independent medical review of the label set and the Japanese terminology is not yet recorded.",
+      "No length, angle, thickness or attachment footprint is a measurement, the neck-shaft angle included: it is drawn to read.",
+      "The joint is drawn at one position, standing, and nothing in the scene moves: no ligament tightens or slackens.",
+      "The joint capsule itself is not drawn; the three ligaments are drawn as separate bands where in life they are thickenings of it, and the iliofemoral ligament is drawn as one band where it has two limbs.",
+      "The acetabular notch and transverse ligament, the horseshoe shape of the acetabular cartilage, the bursae, the remaining hip muscles, the retinacular vessels of the head and neck and the sciatic nerve are not drawn.",
+      "No fracture, arthritis, impingement, dysplasia or dislocation is represented in any form, and nothing here is anyone's hip.",
+      "The scene must not be used for diagnosis, treatment or dose selection, prognosis, or planning any injection, arthroscopy, fixation or arthroplasty."
+    ]
+  },
+  {
+    "sceneId": "eye-anatomy",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "a procedurally built right eye — three coats, cornea, iris and lens, the two spaces, the fundus landmarks and the four rectus muscles — with bilingual labels and selection behaviour prepared for future clinical sign-off"
+    ],
+    "sources": [
+      "docs/model-cards/eye-anatomy.md",
+      "docs/model-evidence/eye-anatomy.md",
+      "tests/organ-anatomy-scenes.test.js",
+      "tests/organ-parts-anatomy.test.js"
+    ],
+    "unresolvedLimitations": [
+      "Independent medical review of the label set and the Japanese terminology is not yet recorded.",
+      "The three coats are drawn far thicker than they are, so that each can be seen and selected; no thickness may be read off the model.",
+      "No radius, angle or distance is a measurement, and the eye is drawn at one size.",
+      "Nothing in the scene moves: no accommodation, no pupillary reflex, no eye movement, and intraocular pressure is not represented in any form.",
+      "The aqueous route is stated in the copy but not modelled: the posterior chamber and the trabecular meshwork are not drawn.",
+      "The retinal layers and vessels, the optic cup, the suspensory fibres of the lens, the oblique muscles, the eyelids, conjunctiva, lacrimal apparatus and orbit are not drawn.",
+      "No cataract, glaucoma, detachment or maculopathy is represented in any form, and nothing here is anyone's eye.",
+      "The scene must not be used for diagnosis, treatment or dose selection, prognosis, or planning any injection, laser or surgery."
+    ]
+  },
+  {
+    "sceneId": "ear-anatomy",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "a procedurally built right ear — auricle and canal, drum, cavity and ossicles, Eustachian tube, cochlea, vestibule, semicircular canals and the vestibulocochlear nerve — with bilingual labels and selection behaviour prepared for future clinical sign-off"
+    ],
+    "sources": [
+      "docs/model-cards/ear-anatomy.md",
+      "docs/model-evidence/ear-anatomy.md",
+      "tests/organ-anatomy-scenes.test.js",
+      "tests/organ-parts-anatomy.test.js"
+    ],
+    "unresolvedLimitations": [
+      "Independent medical review of the label set and the Japanese terminology is not yet recorded.",
+      "Everything medial to the tympanic membrane is drawn far larger than life so that each part can be seen and selected; no size relation across the drum may be read off the model.",
+      "No length, calibre, angle or turn-count is a measurement.",
+      "Nothing in the scene moves: the drum does not vibrate, the ossicular chain does not conduct, and no fluid is represented.",
+      "The temporal bone and mastoid air cells, the facial nerve, the two ossicular muscles, the ampullae, the round window membrane and the internal structure of the cochlea are not drawn.",
+      "No otitis, perforation, ossicular disruption, vertigo or hearing loss is represented in any form, and nothing here is anyone's ear.",
+      "The scene must not be used for diagnosis, treatment or dose selection, prognosis, or planning any procedure."
+    ]
+  },
+  {
+    "sceneId": "skin-anatomy",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "a procedurally built block of skin — three layers, adipose lobules, a hair follicle with its sebaceous gland, a sweat gland, an arteriole, a venule and a sensory nerve — with bilingual labels and selection behaviour prepared for future clinical sign-off"
+    ],
+    "sources": [
+      "docs/model-cards/skin-anatomy.md",
+      "docs/model-evidence/skin-anatomy.md",
+      "tests/organ-anatomy-scenes.test.js",
+      "tests/organ-parts-anatomy.test.js"
+    ],
+    "unresolvedLimitations": [
+      "Independent medical review of the label set and the Japanese terminology is not yet recorded.",
+      "The layer thicknesses are deliberately not to scale: the epidermis is drawn at about a quarter of the dermis where in life it is about a twentieth. No thickness or ratio may be read off the model.",
+      "Nothing in the scene moves or grows: no shedding, no hair cycle, no sweating, no wound healing.",
+      "One block stands for all skin; the differences between palm, scalp, eyelid and back are not represented.",
+      "The layers of the epidermis, the arrector pili muscle, the named sensory receptors, the lymphatics and the fibrous septa between fat lobules are not drawn.",
+      "One arteriole and one venule stand for the two dermal plexuses, which are not separately drawn.",
+      "No rash, ulcer, burn, infection or tumour is represented in any form, and nothing here is anyone’s skin.",
+      "The scene must not be used for diagnosis, treatment or dose selection, prognosis, staging a wound, or planning any procedure."
+    ]
+  },
+  {
+    "sceneId": "lymph-node-anatomy",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "a procedurally built schematic lymph node — capsule, cortex, medulla, follicles, afferent and efferent vessels and the hilum — with bilingual labels and selection behaviour prepared for future clinical sign-off"
+    ],
+    "sources": [
+      "docs/model-cards/lymph-node-anatomy.md",
+      "docs/model-evidence/lymph-node-anatomy.md",
+      "tests/organ-anatomy-scenes.test.js",
+      "tests/organ-parts-anatomy.test.js"
+    ],
+    "unresolvedLimitations": [
+      "Independent medical review of the label set and the Japanese terminology is not yet recorded.",
+      "This is a schematic node, not a magnified one: the regions are drawn as three depths of one outline, and a real node’s cortex, paracortex and medulla are not even shells.",
+      "No size, proportion or node count is a measurement.",
+      "Nothing flows and nothing swells: neither lymph movement nor enlargement is represented.",
+      "The subcapsular and medullary sinuses, the paracortex, the germinal centres, the reticular framework, the hilar artery and vein and the valves in the vessels are not drawn.",
+      "No lymphadenopathy, infection or metastasis is represented in any form, and nothing here is anyone’s lymph node.",
+      "The scene must not be used for diagnosis, treatment or dose selection, prognosis, staging, or planning any biopsy or dissection."
+    ]
+  },
+  {
+    "sceneId": "lymphatic-drainage",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "a procedurally built body-scale map of lymphatic drainage — two ducts, the cisterna chyli, three node groups and two representative routes in a body silhouette — with bilingual labels and selection behaviour prepared for future clinical sign-off"
+    ],
+    "sources": [
+      "docs/model-cards/lymphatic-drainage.md",
+      "docs/model-evidence/lymphatic-drainage.md",
+      "tests/organ-anatomy-scenes.test.js",
+      "tests/organ-parts-anatomy.test.js"
+    ],
+    "unresolvedLimitations": [
+      "Independent medical review of the label set and the Japanese terminology is not yet recorded.",
+      "Each node group is a marker rather than a model of a node: no node size or count may be read off the model.",
+      "No length, calibre or position is a measurement, and the course of the thoracic duct varies between people in ways not represented.",
+      "Nothing flows, and no direction of flow is animated.",
+      "The great majority of lymphatic vessels and node groups — mediastinal, abdominal, pelvic, popliteal and the rest — are not drawn, and neither are the spleen, thymus, tonsils or the valves in the vessels.",
+      "The body silhouette is context for scale only; it is not a model of a body and the limbs are omitted.",
+      "No lymphadenopathy, lymphoedema or metastasis is represented in any form.",
+      "The scene must not be used for diagnosis, treatment or dose selection, prognosis, staging, or planning any biopsy, dissection or radiotherapy field."
+    ]
+  },
+  {
+    "sceneId": "breast-anatomy",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "a procedurally built right breast — skin, nipple and areola, ducts and lobules, fat and suspensory ligaments, the pectoral sheet behind it and the axillary tail and nodes — with bilingual labels and selection behaviour prepared for future clinical sign-off"
+    ],
+    "sources": [
+      "docs/model-cards/breast-anatomy.md",
+      "docs/model-evidence/breast-anatomy.md",
+      "tests/organ-anatomy-scenes.test.js",
+      "tests/organ-parts-anatomy.test.js"
+    ],
+    "unresolvedLimitations": [
+      "Independent medical review of the label set and the Japanese terminology is not yet recorded.",
+      "The outline is deliberately plain: the model is for the arrangement inside, and no size or proportion is a measurement.",
+      "The numbers of ducts, lobules and suspensory ligaments drawn are display counts, not real ones.",
+      "Nothing moves and nothing changes with age, the cycle, pregnancy or lactation, and breast density is not represented.",
+      "The axillary node markers are markers for a group, not models of nodes.",
+      "The internal mammary drainage, the quadrants a report is written in, the retromammary space, the ribs, the muscles behind pectoralis major, the blood supply and the nerves are not drawn.",
+      "No lump, cyst, mastitis or tumour is represented in any form, and nothing here is anyone’s breast.",
+      "The scene must not be used for diagnosis, treatment or dose selection, prognosis, staging, screening decisions, or planning any biopsy or surgery."
+    ]
+  },
+  {
+    "sceneId": "spine-anatomy",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "a procedurally built spine — four regions, one lumbar segment in full, the disc, the canal and its contents — with bilingual labels and selection behaviour prepared for future clinical sign-off"
+    ],
+    "sources": [
+      "docs/model-cards/spine-anatomy.md",
+      "docs/model-evidence/spine-anatomy.md",
+      "tests/organ-anatomy-scenes.test.js",
+      "tests/organ-parts-anatomy.test.js"
+    ],
+    "unresolvedLimitations": [
+      "Independent medical review of the label set and the Japanese terminology is not yet recorded.",
+      "One lumbar level is drawn in full and the rest are simplified blocks; the individual vertebrae of a region are not separately selectable.",
+      "No height, width, angle or curve is a measurement, and the degree of each curve is drawn to read rather than measured.",
+      "Nothing moves or bends: flexion, extension and instability are not represented.",
+      "The ribs and their joints, the ligaments of the column, the muscles, the intervertebral foramina as openings, the ligamentum flavum, the epidural fat and venous plexus and the coccyx are not drawn.",
+      "One pair of nerve roots is drawn, at the detailed level only.",
+      "No herniation, stenosis, fracture or deformity is represented in any form, and nothing here is anyone’s spine.",
+      "The scene must not be used for diagnosis, treatment or dose selection, prognosis, level counting on an image, or planning any injection, instrumentation or surgery."
+    ]
+  },
+  {
+    "sceneId": "nose-anatomy",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "Gross anatomy of one nasal cavity and the four paranasal sinuses, and where each sinus and the tear duct open into it. No airflow, no mucociliary clearance, no turbinate swelling, no disease."
+    ],
+    "sources": [
+      "docs/model-cards/nose-anatomy.md",
+      "docs/model-evidence/nose-anatomy.md",
+      "tests/organ-anatomy-scenes.test.js",
+      "tests/organ-parts-anatomy.test.js"
+    ],
+    "unresolvedLimitations": [
+      "The middle meatus is drawn as a plain gutter: the uncinate process, ethmoid bulla and hiatus semilunaris that actually shape it are not modelled, so the arrangement within the ostiomeatal complex cannot be read off this model.",
+      "Only the right cavity, its turbinates and its sinuses are drawn; the left is absent, and no normal variation (deviated septum, absent frontal sinus, concha bullosa) is represented.",
+      "The frontal and ethmoid drainage channels are described in the copy and not drawn as geometry.",
+      "Nothing swells: the hourly turbinate cycle the copy describes is not animated."
+    ]
+  },
+  {
+    "sceneId": "larynx-anatomy",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "Gross anatomy of the pharynx and larynx and how the airway and the food route are separated. No swallowing, no phonation, no airway movement, no disease, and no procedural route."
+    ],
+    "sources": [
+      "docs/model-cards/larynx-anatomy.md",
+      "docs/model-evidence/larynx-anatomy.md",
+      "tests/organ-anatomy-scenes.test.js",
+      "tests/organ-parts-anatomy.test.js"
+    ],
+    "unresolvedLimitations": [
+      "The vocal folds are drawn parted at one fixed display opening (GLOTTIS_DISPLAY_GAP); they neither open, close nor vibrate, and no airway calibre may be read off the gap.",
+      "Nothing moves: the soft palate does not lift, the larynx does not rise and the epiglottis does not fold, so the mechanism every structure here exists for is described in the copy and not shown.",
+      "The cricothyroid membrane is a landmark only; no route, depth, angle or technique is represented and the scene must not be used to plan one.",
+      "The muscles of the larynx and pharynx, the joints between the cartilages, the tongue, the thyroid gland and the lower course of the left recurrent laryngeal nerve are not drawn, and the two nerves are drawn alike where in life they differ."
+    ]
+  },
+  {
+    "sceneId": "oral-anatomy",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "Gross anatomy of the mouth, the two parts of the tongue and where the three pairs of salivary glands open. No chewing, no swallowing, no tongue movement, no dentition, no disease."
+    ],
+    "sources": [
+      "docs/model-cards/oral-anatomy.md",
+      "docs/model-evidence/oral-anatomy.md",
+      "tests/organ-anatomy-scenes.test.js",
+      "tests/organ-parts-anatomy.test.js"
+    ],
+    "unresolvedLimitations": [
+      "The jaw is drawn open by a fixed display amount (JAW_DISPLAY_OPENING); it is a position rather than a change of shape, but no opening or occlusal relationship may be read off the model.",
+      "Both rows of teeth are drawn as continuous bands following the arch: no individual tooth, root, crown shape, number or eruption stage is represented.",
+      "The muscles of the tongue, floor and jaw, the joint of the jaw, and the lingual, hypoglossal and facial nerves are not drawn, so nothing here supports any claim about movement or about the course of a nerve.",
+      "The ducts are drawn to the point they open at, not as openings; the vallate papillae are nine standing for eight to twelve, and no other papillae are drawn."
+    ]
+  },
+  {
+    "sceneId": "pelvic-floor-anatomy",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "Gross anatomy of the female pelvic floor: what the sheet is attached to, where the gap in it is, what passes through it, and where the sling runs. No contraction, no descent, no pressure, no childbirth, no disease and no procedure."
+    ],
+    "sources": [
+      "docs/model-cards/pelvic-floor-anatomy.md",
+      "docs/model-evidence/pelvic-floor-anatomy.md",
+      "tests/organ-anatomy-scenes.test.js",
+      "tests/organ-parts-anatomy.test.js"
+    ],
+    "unresolvedLimitations": [
+      "The bones are a frame, not a model: there is no iliac wing, no acetabulum and no obturator foramen, and the two hip bones and the symphysis are not separated.",
+      "Nothing contracts and nothing descends; the anorectal angle the puborectalis exists to make is drawn at one fixed value that is not a measurement.",
+      "The subdivisions of the levator, the fascia and the ligaments that suspend the viscera, the pudendal nerve, the vessels and the internal anal sphincter are not drawn.",
+      "Only a female pelvis is drawn, and nothing in the scene supports any claim about childbirth, continence, prolapse or any procedure."
+    ]
+  },
+  {
+    "sceneId": "hand-anatomy",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "Gross anatomy of the bones of the hand and wrist and of the carpal tunnel and its contents. No joint movement, no tendon excursion, no grip, no blood supply, no disease."
+    ],
+    "sources": [
+      "docs/model-cards/hand-anatomy.md",
+      "docs/model-evidence/hand-anatomy.md",
+      "tests/organ-anatomy-scenes.test.js",
+      "tests/organ-parts-anatomy.test.js"
+    ],
+    "unresolvedLimitations": [
+      "Bones are smooth blocks and shafts: heads, bases, styloids, joint surfaces, capsules and ligaments are not drawn, and the saddle shape of the thumb’s carpometacarpal joint is described rather than modelled.",
+      "The blood supply of the scaphoid — the reason that bone is spoken about the way it is — is not represented at all.",
+      "Seven cords stand for the nine flexor tendons and which tendon is which is not represented; the sheaths, the extensor retinaculum and hoods, the thumb’s extensors and the ulnar nerve and artery are not drawn.",
+      "No cross-sectional area or pressure is represented, so nothing here supports any claim about the tunnel being narrow enough to matter."
+    ]
+  },
+  {
+    "sceneId": "foot-anatomy",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "Gross anatomy of the bones of the foot and ankle, the two joints of the hindfoot, and what holds the medial arch up. No weight-bearing, no joint movement, no gait, no blood supply, no disease."
+    ],
+    "sources": [
+      "docs/model-cards/foot-anatomy.md",
+      "docs/model-evidence/foot-anatomy.md",
+      "tests/organ-anatomy-scenes.test.js",
+      "tests/organ-parts-anatomy.test.js"
+    ],
+    "unresolvedLimitations": [
+      "Nothing bears weight and no joint bends, so the windlass mechanism the copy describes — toe extension tightening the fascia and raising the arch — is described and not shown.",
+      "Bones are smooth blocks and shafts: joint surfaces, capsules, the sesamoids, the fat pad under the heel and the tarsal tunnel are not drawn, and the three cuneiforms are drawn as one block so the wedge shape that makes the transverse arch is described rather than shown.",
+      "The blood supply of the talus — the reason that bone is spoken about the way it is — is not represented at all.",
+      "No ligament strength or order of failure is represented, so nothing here supports any claim about which band tears first beyond what the copy states in words."
+    ]
+  },
+  {
+    "sceneId": "skeleton-overview",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "How the skeleton is put together: the axial column, the two girdles, and the difference between the two ways a limb is attached. Not the shape of any individual bone, no movement, no weight-bearing, no disease."
+    ],
+    "sources": [
+      "docs/model-cards/skeleton-overview.md",
+      "docs/model-evidence/skeleton-overview.md",
+      "tests/organ-anatomy-scenes.test.js",
+      "tests/organ-parts-anatomy.test.js"
+    ],
+    "unresolvedLimitations": [
+      "No bone here is a model of that bone: every one is a smooth shaft or block with no joint surfaces, processes, sutures or foramina, and the vertebrae, carpals, tarsals and the bones of the hands and feet are not drawn individually at all.",
+      "The figure is one representative adult of no particular sex, age or size; no length, proportion, joint angle or bone count is a measurement.",
+      "Nothing moves and nothing bears weight, and cartilage, ligaments, muscle and every soft tissue are absent.",
+      "Each structure’s note names the scene that actually models that region, because the detail is deliberately not here."
+    ]
+  },
+  {
+    "sceneId": "urinary-obstruction",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "a geometric model of a urinary tract blocked at one of five named levels: which drawn stretches lie above the blockage, how many kidneys do, and what thickness of parenchyma is left beside a collecting system that has filled inside a capsule that barely yields"
+    ],
+    "sources": [
+      "docs/model-cards/urinary-obstruction.md",
+      "docs/model-evidence/urinary-obstruction.md",
+      "tests/urinary-obstruction-physiology.test.js",
+      "tests/urinary-obstruction-model.test.js"
+    ],
+    "unresolvedLimitations": [
+      "Independent medical review of the five levels, the copy and the Japanese terminology is not yet recorded.",
+      "No volume, calibre, thickness or ratio is a measurement. Every one is measured off this repository's own kidney, ureter and bladder builders, whose proportions are drawn to be legible.",
+      "The parenchymal thickness is reported against this model's own resting thickness and is not a cortical thickness on any scan. A real kidney thins unevenly; this one thins evenly.",
+      "The model contains no kidney function of any kind — no filtration, no creatinine, no urine output, no recovery and no loss — and nothing in it is coupled to renal-filtration.",
+      "The model does not grade hydronephrosis. No output is a grade, a stage or a threshold.",
+      "There is no cause of the obstruction, no time, no symptom, no infection and no treatment; the axis is how much has backed up rather than how long it has been there.",
+      "The obstruction is drawn on the left in every one-sided level because it has to be drawn somewhere; the side carries no claim.",
+      "The ureter is drawn as three equal named stretches of one tube so that 'above the blockage' can be said; they are divisions of a drawing and none has a length.",
+      "The scene must not be used for diagnosis, treatment or dose selection, or prognosis."
+    ]
+  },
+  {
+    "sceneId": "lobar-collapse",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "a conservation model of one lobe losing its air: what is left of its volume, how much of the room it vacated the remaining lobes of the same lung take, and how far the midline is drawn across by the remainder"
+    ],
+    "sources": [
+      "docs/model-cards/lobar-collapse.md",
+      "docs/model-evidence/lobar-collapse.md",
+      "tests/lobar-collapse-physiology.test.js",
+      "tests/lobar-collapse-model.test.js"
+    ],
+    "unresolvedLimitations": [
+      "Independent medical review of the six arrangements, the copy and the Japanese terminology is not yet recorded.",
+      "No volume, distance or ratio is a measurement. The lobe shares are this repository's lung atlas's own, and each lobe is reported against its own resting volume.",
+      "The midline shift is a volume spread over a face this repository chose. It is not a tracheal deviation, not a mediastinal shift anybody measured, and not millimetres.",
+      "How the vacated room divides between the rest of the lung and the hemithorax is a calibration chosen so both halves of the answer are legible; it is not a measured proportion.",
+      "The remaining lobes expand in proportion to what each already had. A real lung does not expand evenly, and neither the shape nor the direction of compensatory expansion is claimed.",
+      "A fully collapsed lobe is still drawn at an eighth of its volume so that there is something left to point at; that eighth is not a measured residual volume.",
+      "The model contains no gas exchange of any kind — no oxygen, shunt, saturation, blood flow or hypoxic vasoconstriction — and says nothing about what anybody's blood is doing.",
+      "There is no cause of the obstruction, no time, no breathing cycle, no recovery, no symptom and no treatment.",
+      "The model does not grade collapse and does not read a chest radiograph. No output is a sign, a degree or a threshold.",
+      "The scene must not be used for diagnosis, treatment or dose selection, or prognosis."
+    ]
+  },
+  {
+    "sceneId": "lumbar-disc-herniation",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "a geometric model of displaced lumbar disc material: how far it has gone along a chosen direction, whether the drawn annulus still closes behind it, and whether the drawn material overlaps the drawn spinal canal or nerve root"
+    ],
+    "sources": [
+      "docs/model-cards/lumbar-disc-herniation.md",
+      "docs/model-evidence/lumbar-disc-herniation.md",
+      "tests/lumbar-disc-herniation-physiology.test.js",
+      "tests/lumbar-disc-herniation-model.test.js"
+    ],
+    "unresolvedLimitations": [
+      "Independent medical review of the three directions, the copy and the Japanese terminology is not yet recorded.",
+      "No distance, fraction or state is a measurement. Every distance is measured off this repository’s spine atlas, which declares itself not anatomically validated.",
+      "The containment states `intact` and `breached` are NOT the radiological classification. Bulge, protrusion, extrusion and sequestration are defined on measured geometry this model does not have.",
+      "Overlap between two drawn shapes is not root contact in anybody, is not a radiological finding, and is not a cause of anything.",
+      "The model contains no symptom or sign of any kind. Sciatica, numbness, weakness and reflex change are not outputs and cannot be read off any number here.",
+      "The atlas draws one pair of roots at this level, leaving above the disc, so the traversing/exiting root distinction is unavailable and is not claimed.",
+      "There is no imaging of any kind: no plane, no sequence, no measurement, and no canal or foraminal stenosis ratio.",
+      "There is no time, no cause, no mechanism of injury, no inflammation, no treatment, no natural history and no resorption.",
+      "Past the width of what it meets the model stops measuring; it does not push a root aside, deform it, or follow it.",
+      "The scene must not be used for diagnosis, treatment or dose selection, or prognosis."
+    ]
+  },
+  {
+    "sceneId": "retinal-detachment",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "a geometric model of retinal separation as a round patch on the eye atlas’s globe: how far it reaches from a chosen origin, what share of the drawn retina that is, and whether the macula lies inside it"
+    ],
+    "sources": [
+      "docs/model-cards/retinal-detachment.md",
+      "docs/model-evidence/retinal-detachment.md",
+      "tests/retinal-detachment-physiology.test.js",
+      "tests/retinal-detachment-model.test.js"
+    ],
+    "unresolvedLimitations": [
+      "Independent medical review of the five origins, the copy and the Japanese terminology is not yet recorded.",
+      "No angle, area or height is a measurement. The globe, its coats and the macula’s position are this repository’s own eye atlas’s.",
+      "The height the retina is drawn lifted is illustrative and much larger than the atlas’s own coat spacing; at the real spacing a separation is a few pixels. It says separated, not how high.",
+      "The model contains no vision of any kind and says nothing about what anybody can see.",
+      "The model contains no prognosis. Nothing here says what recovers, how much, or whether the macula being inside changes that.",
+      "macula-on and macula-off are two pictures, not two stages; nothing says one becomes the other.",
+      "There is no cause and no kind: no tear, traction, exudate, myopia or trauma.",
+      "There is no time, no fluid, no gravity and no surgery. The inferior origin behaves exactly like the superior one.",
+      "The separation is drawn as a circular patch spreading evenly from one point; a real detachment is neither.",
+      "The scene must not be used for diagnosis, treatment or dose selection, or prognosis."
+    ]
+  },
+  {
+    "sceneId": "cataract",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "a geometric model of lens opacity: which band of the drawn lens has clouded, how much of the drawn pupil that band stands in, and how that share changes with the aperture"
+    ],
+    "sources": [
+      "docs/model-cards/cataract.md",
+      "docs/model-evidence/cataract.md",
+      "tests/cataract-physiology.test.js",
+      "tests/cataract-model.test.js"
+    ],
+    "unresolvedLimitations": [
+      "Independent medical review of the three places, the two apertures, the copy and the Japanese terminology is not yet recorded.",
+      "No radius, area or fraction is a measurement. The lens and the pupil are this repository’s own eye atlas’s, and both shares are shares of drawn circles.",
+      "The share reported is an area inside a drawn aperture. It is not a transmission, not a loss, and not a measure of sight.",
+      "The model contains no vision of any kind — no acuity, contrast sensitivity, glare, colour or refraction — and nothing converts its output into any of those.",
+      "The model contains no indication for treatment and no output of it is a threshold for one.",
+      "There is no light physics: nothing is scattered, refracted or absorbed. A ray either crosses the clouded area or does not.",
+      "The two pupil sizes are two apertures, not two light levels; nothing says what made the pupil that size.",
+      "The three places are three arrangements, not three stages, and nothing says one becomes another.",
+      "Each opacity is an even band at one depth, and the depth is carried for the drawing only; a real opacity is neither even nor confined to a band.",
+      "There is no time, no progression and no cause: no age, steroid, diabetes or trauma.",
+      "The scene must not be used for diagnosis, treatment or dose selection, or prognosis."
+    ]
+  },
+  {
+    "sceneId": "bppv",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "a geometric model of loose particles in a semicircular canal: how much of gravity lies in a chosen canal’s plane for a given head position, where in the loop a particle would settle, and whether that path runs towards the ampulla"
+    ],
+    "sources": [
+      "docs/model-cards/bppv.md",
+      "docs/model-evidence/bppv.md",
+      "tests/bppv-physiology.test.js",
+      "tests/bppv-model.test.js"
+    ],
+    "unresolvedLimitations": [
+      "Independent medical review of the two loops, the head’s path, the copy and the Japanese terminology is not yet recorded.",
+      "No angle, distance or share is a measurement. The canals’ planes and the loop’s radius are this repository’s own ear atlas’s.",
+      "The ampulla is a structure the scene adds: the ear atlas draws each canal as a plain loop of tube with no ampulla on it, so both the body drawn and the angle it sits at are chosen. No angle here is where an ampulla is in anybody.",
+      "NO EYE MOVEMENT IS DERIVED. Nothing in this model is an eye, a muscle or a direction of gaze, and no output of it is a nystagmus.",
+      "There is no symptom, no vertigo, no latency, no duration, no fatigue and no repositioning manoeuvre or its effect.",
+      "The model is quasi-static: the particle is drawn where it would end up, with no inertia, no fluid, no drag, no cupula and no time.",
+      "The head’s path is one chosen rotation and its extent is a calibration; it is not the angle of any named manoeuvre and no point on the axis is a step of one.",
+      "In this drawing the posterior loop answers a turn either way identically, because the atlas draws one ear and the turn is symmetric about that loop’s plane. Only the lateral loop makes the two turns different pictures. That is a property of the drawing.",
+      "The particle is drawn as a single body; real otoconia are many, and nothing here says how many or whether they move together.",
+      "There is no cause, no recurrence, and nothing about which ear is affected in anybody.",
+      "The scene must not be used for diagnosis, treatment or dose selection, or prognosis."
+    ]
+  },
+  {
+    "sceneId": "pressure-injury",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "a geometric model of how hard each named depth of a drawn skin block is squeezed under a surface load, over soft tissue and over a bony prominence, and which of those depths takes the most of it"
+    ],
+    "sources": [
+      "docs/model-cards/pressure-injury.md",
+      "docs/model-evidence/pressure-injury.md",
+      "tests/pressure-injury-physiology.test.js",
+      "tests/pressure-injury-model.test.js"
+    ],
+    "unresolvedLimitations": [
+      "Independent medical review of the two profiles, the copy and the Japanese terminology is not yet recorded.",
+      "No depth, fraction or profile is a measurement. The layer depths are this repository’s skin atlas’s display values, which that atlas declares are deliberately not to scale.",
+      "The model does not stage a pressure injury and cannot be made to. No output is a stage, a grade or a threshold, and staging rests on visible tissue and tissue loss that this model does not have.",
+      "Deformation here is an unscaled number comparing depths inside one picture. It is not a stress, a strain, a pressure or a displacement, and it may not be compared between the two grounds or between two positions on the axis.",
+      "Nothing in the model damages tissue: there is no death, no loss, no ulcer and no wound, and no output converts deformation into an injury.",
+      "The two terms of the profile are shapes chosen to be the two shapes, not a mechanics. REACH and TRAPPED are calibrations no one measured; the tests fix the consequence, not the values.",
+      "There is no time, no duration and no relief — the axis is how hard the surface is loaded, not how long it has been.",
+      "There is no blood, no perfusion, no ischaemia, no inflammation and no repair, and no temperature, moisture, friction or continence.",
+      "The bony prominence is a structure the scene adds: the skin atlas is a specimen with no skeleton in it.",
+      "There is no person, no body position and no support surface, and nothing here is a risk assessment.",
+      "The scene must not be used for diagnosis, treatment or dose selection, or prognosis."
+    ]
+  },
+  {
+    "sceneId": "breast-lesion",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "a geometric model of where a place sits in a drawn breast: its position along one of the atlas’s own duct systems or along its axillary tail, which part of that system the position is in, and how far that point is from the drainage route the atlas draws"
+    ],
+    "sources": [
+      "docs/model-cards/breast-lesion.md",
+      "docs/model-evidence/breast-lesion.md",
+      "tests/breast-lesion-physiology.test.js",
+      "tests/breast-lesion-model.test.js"
+    ],
+    "unresolvedLimitations": [
+      "Independent medical review of the five places, the copy and the Japanese terminology is not yet recorded.",
+      "No distance or position is a measurement. Every course, point and distance is sampled off this repository’s breast atlas, which declares itself not anatomically validated and its duct and lobule counts to be display counts.",
+      "Nothing in the model spreads, travels or is carried anywhere. No output is a spread, a nodal status or a risk of either, and the drainage route is drawn because the gland drains that way.",
+      "The marker is a place and has no size: no diameter, no volume, no growth, no margin and no shape. It is drawn at one fixed size at every position on every course.",
+      "The model produces no stage and no grade. Staging rests on size, on nodes and on what is elsewhere in a person, none of which this model has, and no probability or prognosis is computed.",
+      "The part names `large-duct`, `terminal-duct` and `lobular-end` are places on a drawn course. They are NOT histological types and must not be read as ductal or lobular carcinoma or as any classification.",
+      "The gland has one drainage route in this picture, the one the atlas draws. A breast has more than one; their absence here is a property of the drawing.",
+      "Four of the atlas’s eight duct systems are offered, and the quadrant names say where each happens to point rather than dividing the breast into quadrants. Neither the choice of courses nor the baseline says anything about where lesions occur in people.",
+      "There is no biology of any kind: no cell type, no receptor, no histology, no in-situ or invasive distinction and no cause.",
+      "There is no imaging, no examination, no screening, no biopsy and no treatment.",
+      "The scene must not be used for diagnosis, treatment or dose selection, or prognosis."
+    ]
+  },
+  {
+    "sceneId": "neck-anatomy",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "a procedurally built neck — the wrapping, the midline viscera, the thyroid and parathyroids, the carotid sheath and its contents, and the asymmetric course of the two recurrent laryngeal nerves — with bilingual labels and selection behaviour prepared for future clinical sign-off"
+    ],
+    "sources": [
+      "docs/model-cards/neck-anatomy.md",
+      "docs/model-evidence/neck-anatomy.md",
+      "tests/organ-anatomy-scenes.test.js",
+      "tests/organ-parts-anatomy.test.js"
+    ],
+    "unresolvedLimitations": [
+      "Independent medical review of the label set and the Japanese terminology is not yet recorded.",
+      "No length, calibre, angle or distance is a measurement, and the whole region is drawn as one representative arrangement.",
+      "The parathyroid glands, the vagus nerves and the recurrent laryngeal nerves are drawn larger than life so that they can be seen and selected; no size may be read off them.",
+      "Each recurrent laryngeal nerve is drawn as one cord on the usual course. In life the nerve branches before entering the larynx, may pass in front of or behind the inferior thyroid artery, and on the right may not recur at all.",
+      "Muscles are drawn as four groups rather than as individual bellies, and the triangles of the neck are not drawn.",
+      "The brachial plexus, the phrenic nerve, the superior laryngeal nerve, the thyroid’s own arteries and veins, the vertebral artery and the spinal cord are not drawn.",
+      "The lymph nodes are drawn as one chain of five on each side at one size; the levels are not drawn or labelled, and no node is enlarged, normal or abnormal.",
+      "The aortic arch and the subclavian arteries are drawn only as far as the recurrent nerves need in order to turn round them; this is not a model of the mediastinum.",
+      "Nothing moves: swallowing, laryngeal elevation, the thyroid’s movement with the airway, arterial pulsation and muscle contraction are not represented.",
+      "No goitre, nodule, tumour, node metastasis, nerve palsy or vascular disease is represented in any form, and nothing here is anyone’s neck.",
+      "The scene must not be used for diagnosis, treatment or dose selection, prognosis, or planning any puncture, central line, nerve block, airway procedure or operation."
+    ]
+  },
+  {
+    "sceneId": "elbow-anatomy",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "a procedurally built right elbow — the distal humerus and its two articular surfaces, the proximal radius and ulna, the capsule and cartilage, the three ligaments, the two tendons and two common origins, and the nerves and artery crossing the joint — with bilingual labels and selection behaviour prepared for future clinical sign-off"
+    ],
+    "sources": [
+      "docs/model-cards/elbow-anatomy.md",
+      "docs/model-evidence/elbow-anatomy.md",
+      "tests/organ-anatomy-scenes.test.js",
+      "tests/organ-parts-anatomy.test.js"
+    ],
+    "unresolvedLimitations": [
+      "Independent medical review of the label set and the Japanese terminology is not yet recorded.",
+      "No length, angle, thickness or attachment footprint is a measurement, and the joint is drawn as one representative right elbow.",
+      "Nothing moves: flexion, extension, pronation, supination and the spin of the radial head are described and not shown.",
+      "The articular cartilage is drawn thicker than life so that it can be seen and selected; no thickness may be read off it.",
+      "The capitellum is drawn as a whole sphere, where in life it has no articular surface posteriorly.",
+      "Muscles are drawn as two common origins rather than as individual bellies, and no muscle belly is drawn.",
+      "The interosseous membrane, which is how load reaches the elbow from the hand, is not drawn at all.",
+      "The growth plates, the bursae, the fat pads, the synovium, the veins of the cubital fossa, the bicipital aponeurosis and the lateral ulnar collateral ligament are not drawn.",
+      "Each nerve is drawn as one cord on the usual course; branches are not drawn, and an ulnar nerve that slips forward over the epicondyle in flexion is not represented.",
+      "No fracture, dislocation, subluxation, epicondylitis, effusion, nerve entrapment or arthritis is represented in any form, and nothing here is anyone’s elbow.",
+      "The scene must not be used for diagnosis, treatment or dose selection, prognosis, or planning or performing any puncture, line, nerve block, reduction, injection or operation."
+    ]
+  },
+  {
+    "sceneId": "thorax-anatomy",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "a procedurally built chest — the cage and its spaces, the diaphragm, the two pleural cavities and the recess no lung reaches, both lungs, and the mediastinum with the heart, airway, gullet, great vessels and two nerves in it — with bilingual labels and selection behaviour prepared for future clinical sign-off"
+    ],
+    "sources": [
+      "docs/model-cards/thorax-anatomy.md",
+      "docs/model-evidence/thorax-anatomy.md",
+      "tests/organ-anatomy-scenes.test.js",
+      "tests/organ-parts-anatomy.test.js"
+    ],
+    "unresolvedLimitations": [
+      "Independent medical review of the label set and the Japanese terminology is not yet recorded.",
+      "No length, calibre, angle, rib spacing or volume is a measurement, and the size of the costodiaphragmatic recess is not a capacity.",
+      "Nothing moves: breathing, rib elevation, diaphragmatic descent and the heartbeat are not represented, and no pressure, volume or compliance exists anywhere in the model.",
+      "The lungs are silhouettes in their place; the lobes and fissures are named and not separated, and the bronchopulmonary segments are in lung-anatomy.",
+      "The heart is an outline in its place, with no chamber, valve, coronary vessel or wall.",
+      "The three layers of intercostal muscle are not drawn, and the intercostal bundle is drawn as one cord on the usual course; in life the order varies, the bundle is less sheltered posteriorly, and collateral branches run along the lower border of the space.",
+      "The visceral pleura and the film of fluid between the layers, which is what actually holds a lung out against the wall, are not drawn.",
+      "The azygos vein, the pulmonary veins, every branch of the aorta, the bronchial tree below the main bronchi, the thoracic duct, the sympathetic chain, the thymus, the breast and the muscles of the chest wall are not drawn.",
+      "The diaphragm’s three openings are described rather than drawn as openings.",
+      "No pneumothorax, effusion, consolidation, collapse, infarct, tumour, fracture or mediastinal shift is represented in any form, and nothing here is anyone’s chest.",
+      "The scene must not be used for diagnosis, treatment or dose selection, prognosis, rib or space counting on an image, or planning or performing any puncture, drain, line, compression, incision or operation."
+    ]
+  },
+  {
+    "sceneId": "abdomen-anatomy",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "a procedurally built abdomen — the wall, the peritoneal bag and its folds, the retroperitoneum, and the organs and vessels sorted onto one side of the peritoneum or the other — with bilingual labels and selection behaviour prepared for future clinical sign-off"
+    ],
+    "sources": [
+      "docs/model-cards/abdomen-anatomy.md",
+      "docs/model-evidence/abdomen-anatomy.md",
+      "tests/organ-anatomy-scenes.test.js",
+      "tests/organ-parts-anatomy.test.js"
+    ],
+    "unresolvedLimitations": [
+      "Independent medical review of the label set and the Japanese terminology is not yet recorded.",
+      "No length, calibre, angle or volume is a measurement, and the region is drawn as one representative arrangement.",
+      "Nothing moves: digestion, peristalsis, filling and emptying are not represented, and no pressure exists anywhere in the model.",
+      "Every organ is an outline in its place. The liver, kidney, pancreas, stomach, colon and adrenal each have their own scene, and nothing about their internal structure is drawn here.",
+      "The two layers of peritoneum, the lesser sac behind the stomach and the omental foramen into it are not drawn, and in a woman the peritoneal cavity is not quite closed, which is not represented.",
+      "The fascial layers of the retroperitoneum, which are what decide where a leak actually spreads, are not drawn.",
+      "The three flat muscles of the abdominal wall, the linea alba, the rectus sheath and the inguinal canal are not drawn.",
+      "The gallbladder and biliary tree, the caecum, appendix and rectum, the portal vein, the lymphatics and nodes and the nerves are not drawn.",
+      "Every artery here is drawn without its branches, and accessory renal arteries, which are common, are not drawn.",
+      "No obstruction, ischaemia, stone, aneurysm, hernia, inflammation or tumour is represented in any form, and nothing here is anyone’s abdomen.",
+      "The scene must not be used for diagnosis, treatment or dose selection, prognosis, interpreting an image, or planning or performing any incision, puncture, drain or operation."
+    ]
+  },
+  {
+    "sceneId": "pelvis-anatomy",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "a procedurally built pelvis — the ring, the levator sling and its gap, the peritoneum and its lowest point, the bladder, ureters, rectum and vessels, and both sets of reproductive organs shown one at a time — with bilingual labels and selection behaviour prepared for future clinical sign-off"
+    ],
+    "sources": [
+      "docs/model-cards/pelvis-anatomy.md",
+      "docs/model-evidence/pelvis-anatomy.md",
+      "tests/organ-anatomy-scenes.test.js",
+      "tests/organ-parts-anatomy.test.js"
+    ],
+    "unresolvedLimitations": [
+      "Independent medical review of the label set and the Japanese terminology is not yet recorded.",
+      "One model carries both sets of reproductive organs and no body has both; this is a declared display arrangement, not an anatomy.",
+      "The bony ring is drawn as one funnel and the difference between a male and a female ring, which is a real and useful difference, is not represented.",
+      "Nothing moves: filling, emptying, sphincter action and contraction of the floor are not represented, and no pressure exists anywhere in the model.",
+      "The bladder is drawn empty, so the change in its position and its relationship to the peritoneum when full is described and not shown.",
+      "No length, calibre, angle or volume is a measurement, and the size of the peritoneal pouch is not a capacity.",
+      "Every organ is an outline in its place; bladder-anatomy, uterus-anatomy, prostate-anatomy and pelvic-floor-anatomy are those structures at their own scale.",
+      "The three parts of the levator sling, both anal sphincters, the perineal body and the pelvic fascia are not drawn.",
+      "The ligaments that suspend the uterus, the pelvic nerves, the lymphatics, the veins beside every artery and every branch of every artery are not drawn.",
+      "The position of the uterus varies a great deal between people and with a full bladder; one position is drawn.",
+      "No prolapse, incontinence, obstruction, fibroid, enlargement, tumour or fracture is represented in any form, and nothing here is anyone’s pelvis.",
+      "The scene must not be used for any examination, for diagnosis, treatment or dose selection, prognosis, or for planning or performing any puncture, catheter, incision or operation."
+    ]
+  },
+  {
+    "sceneId": "higher-brain-function",
+    "reviewStatus": "pending",
+    "reviewerRole": "no completed clinical sign-off recorded",
+    "reviewedAt": null,
+    "reviewedCommit": null,
+    "scope": [
+      "a route model of the higher cortical functions on the specimen brain atlas: which named structures each clinical task passes through in a representative right-handed brain, which tasks a declared lesion leaves carrying, and what the surviving pattern is called"
+    ],
+    "sources": [
+      "docs/model-cards/higher-brain-function.md",
+      "docs/model-evidence/higher-brain-function.md",
+      "tests/higher-brain-function-model.test.js",
+      "tests/higher-brain-function-anatomy.test.js",
+      "tests/higher-brain-function-scene.test.js"
+    ],
+    "unresolvedLimitations": [
+      "Independent medical review of the network, the lesion sites, the syndrome readings, the copy and the Japanese terminology is not yet recorded.",
+      "THIS IS NOT A LESION LOCALISER. The atlas is one normal specimen, the lesions are whole named structures drawn on it, and no part of it is anybody's imaging. It must not be used to localise a lesion, to plan a procedure, or to say what will recover.",
+      "Only right-handedness is modelled. Left-handedness is not the mirror image of it and the model refuses to answer for it rather than flipping the brain.",
+      "No quality of speech is derived: no paraphasia, agrammatism, prosody, dysarthria or perseveration. The model says whether a route carries, never what comes out of it.",
+      "No course over time: no oedema, penumbra, diaschisis, recovery or rehabilitation. How far a lesion has been taken is an input, never a prediction.",
+      "Executive function, behaviour and social cognition are deliberately absent, because this model localises by route and those are not localised that way.",
+      "The transmission it computes is dimensionless and its intact/impaired/lost thresholds are chosen, not measured. No output is a score, a severity scale or a test result.",
+      "The atlas has no splenium and no somatotopy: the corpus callosum is one mesh and the precentral gyrus is one mesh, so a posterior callosal lesion is drawn as the whole commissure and a precentral lesion takes the mouth and the hand together.",
+      "Reading and visual naming share one visual route here, so the model cannot show pure alexia sparing object naming.",
+      "The tract meshes this scene draws have never been reviewed by an anatomist or rendered for visual review in this repository; no scene had drawn them before.",
+      "The scene must not be used for diagnosis, treatment or dose selection, or prognosis."
     ]
   }
 ]

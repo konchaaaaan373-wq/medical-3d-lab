@@ -30,10 +30,42 @@ const TEST_FILES = (() => {
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
-test('migrated production evidence and the complete model registry stay in one discoverable list', () => {
+test('migrated production evidence and the existing model registries share one complete registry', () => {
   assert.deepEqual(
     ALL_EVIDENCE_REGISTRIES.map((registry) => registry[0].scene),
-    ['heart-failure', 'amyloid-beta', 'hfpef', 'circulation', 'copd', 'asthma', 'portal-hypertension', 'hepatorenal-syndrome']
+    [
+      'heart-failure',
+      'amyloid-beta',
+      'hfpef',
+      'circulation',
+      'cardiac-output',
+      'higher-brain-function',
+      'copd',
+      'asthma',
+      'portal-hypertension',
+      'hepatorenal-syndrome',
+      'pulmonary-edema',
+      'pneumonia-consolidation',
+      'pulmonary-embolism',
+      'biliary-obstruction',
+      'achalasia',
+      'benign-prostatic-enlargement',
+      'bowel-obstruction',
+      'uterine-fibroid',
+      'multinodular-goitre',
+      'knee-osteoarthritis',
+      'acl-injury',
+      'rotator-cuff-tear',
+      'hip-osteoarthritis',
+      'urinary-obstruction',
+      'lobar-collapse',
+      'lumbar-disc-herniation',
+      'retinal-detachment',
+      'cataract',
+      'bppv',
+      'pressure-injury',
+      'breast-lesion',
+    ]
   );
 });
 

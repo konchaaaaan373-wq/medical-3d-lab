@@ -1,0 +1,844 @@
+/* Anatomy panel -----------------------------------------------------------
+   One selection, three ways of working with it. See the note at the top of
+   `src/components/AnatomyPanel.js` for why it is laid out rather than stacked.
+
+   The rule the whole file exists to keep: the summary is a flex sibling of the
+   body, and only the body scrolls. No sticky, no fixed overlay of the summary
+   onto the list, and no scroller inside a scroller — both were tried, and both
+   produce controls a reader can see and cannot use. */
+
+.anatomy-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  /* `min-height: 0` is what lets the body shrink and scroll instead of pushing
+     the summary out of the panel. Without it a flex item refuses to go below
+     its content height and the panel grows past the rail. */
+  min-height: 0;
+  width: min(340px, 46vw);
+}
+
+/* ---------- summary: cannot be scrolled away, because it is not in the scroller */
+
+/* Its home while the sheet is shut. When the sheet opens the summary moves
+   into the dialog — the same element, so there is one of it and one selection
+   state — and this is left empty. */
+.anatomy-panel-dock {
+  flex: none;
+  min-height: 0;
+}
+
+.anatomy-panel-dock:empty {
+  display: none;
+}
+
+.anatomy-panel-summary {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--border);
+}
+
+/*
+ * The load state, in the summary rather than only in the Detail tab's footer.
+ *
+ * Hidden while the model is ready, so a scene that loads normally is unchanged.
+ * It is the same words the footer uses; the difference is that the summary is
+ * always in the document, and only the open tab's content is.
+ */
+.anatomy-panel-status {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--ink-faint, #6b7c95);
+}
+
+/* The same red the account surface already uses for a failure on this ground.
+   Colour is not the only cue: the words change too, and the retry button below
+   appears, so this reads for someone who cannot separate the two. */
+.anatomy-panel-status[data-state='error'] {
+  color: #ffb0b0;
+  font-weight: 600;
+}
+
+/*
+ * The way out of a failed load. Present only when the state is `error` and the
+ * shell injected a callback, so it is never a live-looking control with nothing
+ * behind it.
+ *
+ * Sized like the panel's other actions rather than smaller: it is the one thing
+ * to do on this screen, and the standing "select a structure" copy above it is
+ * not.
+ */
+.anatomy-panel-retry {
+  align-self: flex-start;
+  min-height: 36px;
+  margin: 0;
+  padding: 7px 12px;
+  border: 1px solid color-mix(in srgb, #ff6b6b 58%, var(--border));
+  border-radius: 6px;
+  background: color-mix(in srgb, #ff6b6b 12%, transparent);
+  color: #ffb0b0;
+  font: 650 11.5px/1.2 var(--font);
+  cursor: pointer;
+}
+
+.anatomy-panel-retry:hover:not(:disabled) {
+  border-color: #ff8b8b;
+  background: color-mix(in srgb, #ff6b6b 20%, transparent);
+  color: #ffd4d4;
+}
+
+.anatomy-panel-retry:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.anatomy-panel-retry:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.anatomy-panel-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  min-width: 0;
+}
+
+.anatomy-panel-swatch {
+  flex: none;
+  width: 4px;
+  align-self: stretch;
+  min-height: 26px;
+  border-radius: 2px;
+  background: var(--anatomy-color, var(--border));
+}
+
+.anatomy-panel-names {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+}
+
+.anatomy-panel-name {
+  font-size: 13px;
+  font-weight: 750;
+  line-height: 1.25;
+}
+
+.anatomy-panel-where {
+  color: var(--ink-faint, #8b8b8b);
+  font-size: 10px;
+  line-height: 1.3;
+}
+
+.anatomy-panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+
+.anatomy-panel-action,
+.anatomy-panel-open {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  /* The product's own preference for in-scene chrome; the WCAG 2.5.8 floor is
+     24. Measured in a browser by `npm run verify:ui`. */
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid color-mix(in srgb, currentColor 24%, transparent);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 10px;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+/* The switch between the heart with its aorta and the heart on its own.
+   Shaped like the actions beside it so the row reads as one row, and drawn as a
+   switch because it holds a state: the track fills with the accent when the
+   aorta is on. */
+.anatomy-scope-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  padding: 4px 10px 4px 7px;
+  border: 1px solid color-mix(in srgb, currentColor 24%, transparent);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  /* The product's type floor, not the 10 px of the older actions beside it:
+     a new control is not allowed under 12 (`npm run type-floor`). */
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.2;
+  text-align: left;
+  cursor: pointer;
+}
+
+.anatomy-scope-track {
+  position: relative;
+  flex: none;
+  width: 26px;
+  height: 15px;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 26%, transparent);
+  transition: background-color 0.15s ease;
+}
+
+.anatomy-scope-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
+  transition: transform 0.15s ease;
+}
+
+.anatomy-scope-switch[aria-checked='true'] .anatomy-scope-track {
+  background: var(--accent, #006b74);
+}
+
+.anatomy-scope-switch[aria-checked='true'] .anatomy-scope-thumb {
+  transform: translateX(11px);
+}
+
+.anatomy-scope-switch:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anatomy-scope-track,
+  .anatomy-scope-thumb {
+    transition: none;
+  }
+}
+
+.anatomy-panel-action[aria-pressed='true'] {
+  background: color-mix(in srgb, currentColor 18%, transparent);
+  font-weight: 700;
+}
+
+.anatomy-panel-action[hidden],
+.anatomy-panel-open[hidden] {
+  display: none;
+}
+
+.anatomy-panel-action:focus-visible,
+.anatomy-panel-open:focus-visible,
+.anatomy-panel-tab:focus-visible,
+.anatomy-panel-close:focus-visible,
+.anatomy-tree-group:focus-visible,
+.anatomy-tree-leaf:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+
+/* Docked, the body is already there and there is nothing to open. */
+.anatomy-panel[data-layout='docked'] .anatomy-panel-open,
+.anatomy-panel[data-layout='docked'] .anatomy-panel-close {
+  display: none;
+}
+
+/* Inside the dialog the summary is the dialog's own header: it keeps its row,
+   above the tabs, and the body below it is the only thing that moves. */
+.anatomy-panel[data-sheet='open'] .anatomy-panel-sheet > .anatomy-panel-summary {
+  flex: none;
+  padding-bottom: 10px;
+}
+
+/* ---------- body: the one region that scrolls */
+
+.anatomy-panel-sheet {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  gap: 8px;
+}
+
+.anatomy-panel-sheet-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.anatomy-panel-tabs {
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+}
+
+.anatomy-panel-tab {
+  flex: 1 1 auto;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--ink-dim, #9a9a9a);
+  font: inherit;
+  font-size: 11px;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.anatomy-panel-tab.is-active {
+  border-bottom-color: currentColor;
+  color: inherit;
+  font-weight: 750;
+}
+
+.anatomy-panel-close {
+  flex: none;
+  width: 32px;
+  min-height: 32px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.anatomy-panel-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+.anatomy-panel-body::-webkit-scrollbar { width: 5px; }
+.anatomy-panel-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+/* The shared inspection panel and the selection card are embedded here, so
+   their own scroll boxes and caps come off: the body is the scroller. */
+.anatomy-panel-body .inspection-panel,
+.anatomy-panel-body .anatomy-info {
+  max-height: none;
+  overflow: visible;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.anatomy-panel-display {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* ---------- the selected structure's description
+
+   The selection card was a floating card on a dark scene once, and three of
+   its rules still say so: `ui.css` hides its description below 720 px and
+   caps its width to stay small, and writes its note in a fixed pale amber at
+   9.5 px. Embedded in this panel on a light ground, the first two left a
+   phone's Detail tab with a count and a credit line and **no description at
+   all** — the only place a phone reader could have read what a structure is —
+   and the third made the note that says "the source names this the other
+   way round" almost invisible. Inside the panel the card takes the full
+   width, shows its description, keeps the paragraph break between what a
+   structure is and what this model does with it, and writes its note in the
+   theme's caution ink at the type floor. */
+.anatomy-panel-body .anatomy-copy { white-space: pre-line; }
+
+.anatomy-panel-body .anatomy-note {
+  border-left-color: var(--caution-ink);
+  color: var(--caution-ink);
+  font-size: 12px;
+}
+
+@media (max-width: 720px) {
+  .anatomy-panel-body .anatomy-info { width: auto; }
+  .anatomy-panel-body .anatomy-copy { display: block; font-size: 12px; }
+}
+
+/* ---------- fixed ways of looking
+
+   A recipe does nothing the buttons above cannot; it is a shortcut, and it is
+   styled as one — a stack of quiet cards, not a second control surface. */
+
+.anatomy-recipes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.anatomy-recipes-title {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ui-muted, #6b7280);
+}
+
+.anatomy-recipe {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--ui-line, rgba(33, 32, 30, 0.12));
+  border-radius: 8px;
+  background: var(--ui-surface, #fff);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.anatomy-recipe:hover,
+.anatomy-recipe:focus-visible {
+  border-color: var(--ui-accent, #0e7490);
+}
+
+.anatomy-recipe-name {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.anatomy-recipe-summary,
+.anatomy-recipe-status {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--ui-muted, #6b7280);
+}
+
+.anatomy-recipe-status {
+  margin: 2px 0 0;
+}
+
+/* ---------- the tree */
+
+.anatomy-tree-list {
+  margin: 0 -4px;
+  padding: 0 4px;
+}
+
+.anatomy-tree-group,
+.anatomy-tree-leaf {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 32px;
+  padding: 3px 6px 3px calc(6px + var(--depth, 0) * 11px);
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.anatomy-tree-group:hover,
+.anatomy-tree-leaf:hover {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+
+.anatomy-tree-chevron {
+  flex: none;
+  width: 10px;
+  color: var(--ink-faint, #8b8b8b);
+  font-size: 12px;
+  line-height: 1;
+  transition: transform 120ms ease;
+}
+
+.anatomy-tree-group[aria-expanded='true'] .anatomy-tree-chevron {
+  transform: rotate(90deg);
+}
+
+.anatomy-tree-group .anatomy-tree-label {
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.anatomy-tree-label {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 11px;
+  line-height: 1.28;
+}
+
+.anatomy-tree-leaf.is-selected {
+  background: color-mix(in srgb, currentColor 16%, transparent);
+  font-weight: 700;
+}
+
+/* Isolation is a display state, so it is marked differently from selection —
+   the two are independent and a reader has to be able to see which is which. */
+.anatomy-tree-leaf.is-isolated {
+  box-shadow: inset 2px 0 0 currentColor;
+}
+
+/* ---------- on a phone, and on a short window
+
+   The model keeps the screen; the summary and the Parts button stay with it,
+   and the body becomes a sheet over the model. `fixed` here covers the *model*,
+   which is what a modal is for — it is not the summary being stacked over the
+   list, which is the thing this design refuses to do. */
+
+.anatomy-panel[data-layout='sheet'] {
+  width: auto;
+}
+
+.anatomy-panel[data-layout='sheet'] .anatomy-panel-sheet {
+  position: fixed;
+  z-index: 40;
+  inset: 0 0 0 auto;
+  width: min(360px, 100vw);
+  padding: 12px 14px 14px;
+  gap: 10px;
+  /* The same opaque token the display sheet uses. Over a model a translucent
+     panel reads as a smear, and over the chrome behind it as a rendering
+     fault — and a wrong token name falls back to something the text cannot be
+     read against, which is exactly what the first attempt did. */
+  background: var(--panel-sheet);
+  color: var(--ink);
+  border-left: 1px solid var(--border);
+  box-shadow: var(--shadow, -18px 0 40px rgb(0 0 0 / 38%));
+}
+
+.anatomy-panel[data-layout='sheet'][data-sheet='closed'] .anatomy-panel-sheet {
+  display: none;
+}
+
+/* A phone in portrait has the width but not the height to spare, so the sheet
+   comes up from the bottom instead of in from the side. It stops above the
+   console, the way the display sheet does: covering the model's own controls
+   would leave a reader with a list and no way to work the thing it describes. */
+@media (max-width: 520px) {
+  .anatomy-panel[data-layout='sheet'] .anatomy-panel-sheet {
+    inset: auto 0 calc(var(--console-height, 0px) + 12px) 0;
+    width: auto;
+    /* A floor, because the subtraction can leave nothing.
+       `--chrome-bottom` is the bottom of the *whole* top bar, and on the kidney
+       — the organ with the most scenes to point at elsewhere — the open
+       "what is shown elsewhere" panel is 298px of it, so at 375x667 the bar
+       ends at 477, the console takes 128, and this resolved to **38px**: a
+       sheet shorter than its own header. Its children then overflowed it onto
+       the stage, where the rows kept their boxes (so Playwright still called
+       them visible) but were clipped, unpainted and unclickable — F-135.
+       280px is the measured floor: 94 for the summary, 44 for the head, four
+       32px rows and the padding. `max()` only engages when the subtraction
+       falls below that, so every scene with room keeps the framing it has. */
+    max-height: min(56vh, max(280px, calc(100dvh - var(--console-height, 0px) - var(--chrome-bottom, 0px) - 24px)));
+    border-left: 0;
+    border-top: 1px solid var(--border);
+    border-radius: 12px 12px 0 0;
+  }
+}
+
+/* The switch rides on the name's row inside the phone sheet, as it does in the
+   closed card. In the row of actions it wrapped them onto a second line, the
+   summary grew from 94 px to about 150, and at 375x667 with a structure
+   selected the list under it was left **13 px** — the search box covered it
+   and no row could be pressed (`verify:anatomy`, the deep-row step). Beside
+   the name, the four actions fit on one row as they do without a switch.
+   Only where there is a switch: every other scene keeps its summary as it was. */
+@media (max-width: 520px) {
+  .anatomy-panel[data-layout='sheet'][data-sheet='open'] .anatomy-panel-summary:has(.anatomy-scope-switch) {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 8px;
+    /* The switch's 44 px touch target sets the name row's height, 13 px more
+       than a name alone; the spacing gives it back so the list keeps the
+       height it has in a scene without a switch. */
+    row-gap: 2px;
+    padding-bottom: 4px;
+  }
+
+  .anatomy-panel[data-layout='sheet'][data-sheet='open'] .anatomy-panel-summary:has(.anatomy-scope-switch) > .anatomy-panel-heading {
+    flex: 1 1 calc(100% - 200px);
+    min-width: 0;
+  }
+
+  .anatomy-panel[data-layout='sheet'][data-sheet='open'] .anatomy-panel-summary:has(.anatomy-scope-switch) > .anatomy-panel-actions {
+    display: contents;
+  }
+
+  .anatomy-panel[data-layout='sheet'][data-sheet='open'] .anatomy-panel-summary:has(.anatomy-scope-switch) .anatomy-scope-switch {
+    flex: none;
+    order: 1;
+  }
+
+  .anatomy-panel[data-layout='sheet'][data-sheet='open'] .anatomy-panel-summary:has(.anatomy-scope-switch) > .anatomy-panel-status,
+  .anatomy-panel[data-layout='sheet'][data-sheet='open'] .anatomy-panel-summary:has(.anatomy-scope-switch) > .anatomy-panel-retry {
+    flex-basis: 100%;
+    order: 2;
+  }
+
+  .anatomy-panel[data-layout='sheet'][data-sheet='open'] .anatomy-panel-summary:has(.anatomy-scope-switch) .anatomy-panel-action,
+  .anatomy-panel[data-layout='sheet'][data-sheet='open'] .anatomy-panel-summary:has(.anatomy-scope-switch) .anatomy-panel-open {
+    order: 3;
+  }
+}
+
+/* On a phone held sideways the summary is a card in the top corner. With the
+   switch in its row of actions the card grew from 327 px to 517 px wide and
+   reached across the middle of an 844 px screen, and the framing put the model
+   in what was left, under the title card. Held to the width it has in a scene
+   without a switch, the actions wrap instead. */
+@media (max-height: 460px) and (min-aspect-ratio: 8/5) {
+  .anatomy-panel:has(.anatomy-scope-switch):not([data-sheet='open']) {
+    max-width: 340px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anatomy-tree-chevron { transition: none; }
+}
+
+/* --- finding a structure by name ---------------------------------------- */
+
+.anatomy-search-row {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  /* The body is the one scrolling region, so this rides at the top of it
+     rather than being a second scroller or a second panel. */
+  padding: 2px 0 6px;
+  background: var(--panel-sheet, #fff);
+}
+
+.anatomy-search-input {
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 10px;
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  border-radius: 7px;
+  background: color-mix(in srgb, currentColor 4%, transparent);
+  color: inherit;
+  font: inherit;
+}
+
+.anatomy-search-input:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+
+.anatomy-search-count,
+.anatomy-search-empty {
+  margin: 0 0 4px;
+  padding: 0 2px;
+  opacity: 0.7;
+  font-size: 0.82em;
+}
+
+.anatomy-search-results {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.anatomy-search-hit {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  width: 100%;
+  /* Same floor as a tree row: a result is something a thumb has to hit. */
+  min-height: 36px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.anatomy-search-hit:hover,
+.anatomy-search-hit:focus-visible {
+  background: color-mix(in srgb, currentColor 9%, transparent);
+}
+
+.anatomy-search-where {
+  opacity: 0.62;
+  font-size: 0.8em;
+}
+
+/* A pinned structure that is off screen still has a card. It says which of the
+   two it is, so a reader is not left hunting for something the display is
+   deliberately not drawing. */
+.anatomy-panel[data-selection-hidden='yes'] .anatomy-panel-name::after {
+  content: ' — 非表示';
+  opacity: 0.6;
+  font-weight: 400;
+  font-size: 0.85em;
+}
+
+.anatomy-panel[data-selection-hidden='no'][data-selection-offscreen='yes'] .anatomy-panel-name::after {
+  content: ' — この表示では見えません';
+  opacity: 0.6;
+  font-weight: 400;
+  font-size: 0.85em;
+}
+
+.anatomy-panel[data-selection-hidden='yes'] .anatomy-panel-name.lang-en::after {
+  content: ' — hidden';
+}
+
+.anatomy-panel[data-selection-hidden='no'][data-selection-offscreen='yes'] .anatomy-panel-name.lang-en::after {
+  content: ' — not shown in this view';
+}
+
+
+/* The source file's own records for this structure name different things.
+   Marked where the name is, quietly: a reader who reads only the heading has to
+   learn that the heading is not settled, and a reader who is doing something
+   else must not be shouted at. The detail tab carries the whole story. */
+.anatomy-panel[data-selection-identity='source-conflict'] .anatomy-panel-where::after {
+  content: ' · 名称要確認（出典内で不一致）';
+  opacity: 0.85;
+}
+
+.anatomy-panel[data-selection-identity='source-conflict'] .anatomy-panel-where.lang-en::after {
+  content: ' · name unverified (the source disagrees with itself)';
+}
+
+/* Same mark, same reason, in a search result. */
+.anatomy-search-hit[data-identity='source-conflict'] .anatomy-search-where::after {
+  content: ' · 名称要確認';
+  opacity: 0.85;
+}
+
+.anatomy-search-hit[data-identity='source-conflict'] .anatomy-search-where .lang-en::after {
+  content: ' · name unverified';
+}
+
+/* One more state a name can be in, marked the same quiet way: four arteries
+   are not in the source at all and are drawn schematically, and may not read
+   as ordinary measured structures. (The renal arteries, shown under the names
+   their position gives them, carry no mark here: the name shown is the
+   standard one, and what the source file calls each is said in the detail
+   tab.) */
+.anatomy-panel[data-selection-identity='schematic'] .anatomy-panel-where::after,
+.anatomy-search-hit[data-identity='schematic'] .anatomy-search-where::after {
+  content: ' · 模式（出典に無い区間）';
+  opacity: 0.85;
+}
+
+.anatomy-panel[data-selection-identity='schematic'] .anatomy-panel-where.lang-en::after,
+.anatomy-search-hit[data-identity='schematic'] .anatomy-search-where .lang-en::after {
+  content: ' · schematic (not in the source)';
+}
+
+/* Where the keyboard is, which is not what is selected: arrowing through the
+   results must not repaint the model, so the two states look different. */
+.anatomy-search-hit[data-active='yes'] {
+  background: color-mix(in srgb, currentColor 9%, transparent);
+  outline: 2px solid color-mix(in srgb, currentColor 45%, transparent);
+  outline-offset: -2px;
+}
+
+.anatomy-search-hit[aria-selected='true'] {
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  font-weight: 600;
+}
+
+/* ---------- hiding a whole group -----------------------------------------
+
+   The control sits at the right-hand end of a group row. It is a sibling of
+   the disclosure rather than inside it — a button may not contain a button —
+   so the row is laid out as a grid with the disclosure taking the space it
+   needs and this one a fixed column. */
+.anatomy-tree-branch {
+  display: grid;
+  grid-template-columns: 1fr auto;
+}
+
+.anatomy-tree-branch > .anatomy-tree-children {
+  grid-column: 1 / -1;
+}
+
+.anatomy-tree-visibility {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  align-self: stretch;
+  border: 0;
+  background: none;
+  color: var(--ink-faint);
+  cursor: pointer;
+  /* Quiet until wanted. A row of eyes down a four-hundred-row tree competes
+     with the structure names, which are what the tree is for. */
+  opacity: 0;
+  transition: opacity 120ms ease, color 120ms ease;
+}
+
+.anatomy-tree-branch:hover > .anatomy-tree-visibility,
+.anatomy-tree-visibility:focus-visible,
+/* A group that is hidden, or partly so, says so whether or not a pointer is
+   near it: that is state the reader needs in order to know why part of the
+   model is missing. */
+.anatomy-tree-visibility.is-hidden,
+.anatomy-tree-visibility.is-partial {
+  opacity: 1;
+}
+
+.anatomy-tree-visibility:hover { color: var(--ink); }
+
+/* A finger cannot hover, so "quiet until wanted" would read as "not there" on
+   a phone — the one surface where pressing Hide seventy-seven times is least
+   possible. Where the pointer cannot hover the control is simply drawn, and it
+   gets the 44px touch floor while it is at it. */
+@media (hover: none) {
+  .anatomy-tree-visibility {
+    opacity: 1;
+    width: 44px;
+    min-height: 44px;
+  }
+}
+
+.anatomy-tree-visibility:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  border-radius: 6px;
+}
+
+/* The mark: a filled bar for "shown", an outlined one for "hidden", and a
+   half-filled one for a group only part of which is. Shape rather than colour
+   alone, so it survives a colour-blind reader and a greyscale print. */
+.anatomy-tree-visibility-mark {
+  width: 13px;
+  height: 13px;
+  border: 1.5px solid currentColor;
+  border-radius: 3px;
+  background: currentColor;
+}
+
+.anatomy-tree-visibility.is-hidden .anatomy-tree-visibility-mark {
+  background: none;
+}
+
+.anatomy-tree-visibility.is-partial .anatomy-tree-visibility-mark {
+  background: linear-gradient(to right, currentColor 50%, transparent 50%);
+}

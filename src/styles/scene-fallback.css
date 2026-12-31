@@ -18,7 +18,7 @@
   overflow: auto;
   background:
     radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 46%),
-    rgba(3, 7, 13, 0.94);
+    rgba(14, 13, 11, 0.94);
 }
 
 .scene-fallback-card {
@@ -45,10 +45,9 @@
   display: flex;
   flex-direction: column;
   color: var(--accent);
-  font-size: 9.5px;
-  font-weight: 750;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.045em;
 }
 
 .scene-fallback-title {
@@ -91,7 +90,8 @@
   align-items: flex-start;
   margin-top: 15px;
   color: var(--ink-faint);
-  font-size: 9px;
+  font-size: 12px;
+  line-height: 1.5;
 }
 
 .scene-fallback-status.is-reviewed {
@@ -107,8 +107,8 @@
   padding-top: 18px;
   border-top: 1px solid var(--border);
   color: var(--ink-faint);
-  font-size: 10.5px;
-  line-height: 1.6;
+  font-size: 13px;
+  line-height: 1.65;
 }
 
 .scene-fallback-actions {
@@ -120,7 +120,7 @@
 
 .scene-fallback-link,
 .scene-fallback-retry {
-  min-height: 38px;
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -130,14 +130,14 @@
   background: rgba(255, 255, 255, 0.025);
   color: var(--ink-dim);
   font: inherit;
-  font-size: 10.5px;
+  font-size: 13px;
   font-weight: 650;
   text-decoration: none;
   cursor: pointer;
 }
 
 .scene-fallback-link.primary {
-  color: #031015;
+  color: #131210;
   border-color: var(--accent);
   background: var(--accent);
 }
@@ -149,13 +149,37 @@
 }
 
 .scene-fallback-link.primary:hover {
-  color: #031015;
+  color: #131210;
+}
+
+.scene-fallback-retry:disabled {
+  cursor: wait;
+  opacity: 0.72;
 }
 
 .scene-fallback a:focus-visible,
 .scene-fallback button:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+/* The title takes focus when this surface replaces a model that failed, so a
+   screen reader starts at what happened rather than at the top of a page that
+   changed under it. That focus stays — what goes is the ring the browser draws
+   around it afterwards: the heading is not a control, it is not in the tab
+   ring, and a blue rectangle around the heading of an error page reads as a
+   second error.
+
+   Both states, not `:focus:not(:focus-visible)`. That narrower form was the
+   first attempt and it did not work on the device: a heading focused from
+   script matches `:focus-visible` in Safari and in Chromium, so the rule it
+   was meant to catch never applied and the ring stayed. Nothing is lost by
+   suppressing both — an element outside the tab ring has no focus ring a
+   keyboard user can be deprived of. Same treatment, same reason, as the skip
+   targets in `reading-surface.css`. */
+.scene-fallback-title:focus,
+.scene-fallback-title:focus-visible {
+  outline: none;
 }
 
 @media (max-width: 620px) {

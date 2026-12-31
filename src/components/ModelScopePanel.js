@@ -23,22 +23,33 @@ import { el } from '../utils/dom.js';
  *   evidence: 'docs/model-evidence/<id>.md' }
  * ```
  *
+ * Onward routes are **not** here. They were, and then two scenes had a scope
+ * panel and three did not, so the same links had to live in two places. They
+ * have their own panel now (`RelatedScenesPanel`), which every scene gets.
+ *
  * @param {object} scope
  */
 export function createModelScopePanel(scope) {
   const body = el('div', { class: 'scope-body' }, [
-    section('What this model is for', 'このモデルが答えること', [
+    section('What this model shows', 'このモデルが示すこと', [
       el('p', { class: 'scope-question' }, [
         el('span', { class: 'lang-en', text: scope.question }),
         el('span', { class: 'lang-ja', text: scope.questionJa }),
       ]),
       list(scope.answers, 'scope-answers'),
     ]),
-    section('What it does not represent', '表現していないこと', [list(scope.excludes, 'scope-excludes')]),
+    // `limits` is the older name for the same list, and three scenes still use
+    // it — myocardial ischaemia, pulmonary edema, renal filtration. Reading only
+    // `excludes` drew the heading with nothing under it, so the sentence those
+    // scenes most need on screen ("there is no infarction here — no necrosis,
+    // no scar") was declared, tested as data, and never shown to anybody.
+    section('What it does not show', '示さないこと', [
+      list(scope.excludes ?? scope.limits, 'scope-excludes'),
+    ]),
     scope.cautions?.length
-      ? section('Where it will mislead', '誤解しやすいところ', [list(scope.cautions, 'scope-cautions')])
+      ? section('Simplifications — where it can mislead', '単純化していること・誤解しやすいところ', [list(scope.cautions, 'scope-cautions')])
       : null,
-    section('Where the numbers came from', '数値の出どころ', [
+    section('Evidence and references', '根拠と出典', [
       list(scope.sources, 'scope-sources'),
       scope.evidence
         ? el('p', { class: 'scope-evidence' }, [
@@ -64,12 +75,32 @@ export function createModelScopePanel(scope) {
     element.classList.toggle('is-open', open);
   });
 
+  let container = null;
   return {
     element,
     /** Opened by a lesson or a story step that has just made a claim. */
     open() {
+      if (container) {
+        container.open = true;
+        return;
+      }
       if (!body.hidden) return;
       toggle.click();
+    },
+    /**
+     * Put the panel inside a fold that already opens and closes — 「このモデル
+     * について」 — so the reader does not open it twice: the panel's own toggle
+     * goes and its body shows, and `open()` opens the fold instead.
+     *
+     * @param {HTMLDetailsElement} fold
+     * @param {HTMLElement} [host] where inside the fold the panel goes
+     */
+    embedIn(fold, host = fold) {
+      container = fold;
+      toggle.remove();
+      body.hidden = false;
+      element.classList.add('is-open', 'is-embedded');
+      host.append(element);
     },
   };
 }

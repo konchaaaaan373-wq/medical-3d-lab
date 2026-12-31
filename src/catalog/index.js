@@ -8,6 +8,7 @@
  */
 import { ORGANS, SYSTEMS, STATUS_IDS, organById, organsOfSystem, statusById, systemById } from './taxonomy.js';
 import { SCENE_MANIFEST, PLANNED_SCENES } from './scenes.js';
+import { LEGAL_SLUGS } from '../data/legalRoutes.js';
 
 /** Manifest entries with the optional fields filled in. */
 export const SCENES = SCENE_MANIFEST.map((entry) => ({
@@ -17,7 +18,31 @@ export const SCENES = SCENE_MANIFEST.map((entry) => ({
   // explorer uses to decide an organ is covered, `organ` is where it is filed.
   organs: entry.organs ?? [entry.organ],
   disease: entry.disease ?? null,
+  // `titleEn`/`titleJa` are the textbook names every surface shows and searches
+  // by. A scene may keep its narrative question as a `storyTitle`; it is shown
+  // beside the textbook name, never instead of it.
+  storyTitleEn: entry.storyTitleEn ?? null,
+  storyTitleJa: entry.storyTitleJa ?? null,
+  conditions: entry.conditions ?? (entry.disease ? [entry.disease] : []),
   tags: entry.tags ?? [],
+  // Intended reading contexts are catalogue information. They are deliberately
+  // separate from `access`, which describes paid feature availability and can
+  // fail closed when a clinical review becomes stale.
+  uses: entry.uses ?? ['education'],
+  /**
+   * Scenes a reader would go to next from this one, by id.
+   *
+   * The catalogue already knows which scenes share an organ, and the Explorer
+   * uses that. This is narrower and is the pairing itself: *this* anatomy and
+   * *that* disease of it, so a reader looking at a lung can open the one
+   * respiratory scene that shows what goes wrong with it and come back.
+   *
+   * Declared on both ends and checked for it, because a link a reader cannot
+   * retrace is a trapdoor. What the relation *is* need not be declared — one
+   * end has a disease and the other does not, which is what a surface labels
+   * them by.
+   */
+  relatedScenes: entry.relatedScenes ?? [],
 }));
 
 /** Public product and experimental work are two views over one registry. */
@@ -25,6 +50,22 @@ export const PUBLIC_SCENES = SCENES.filter((scene) => scene.status !== 'prototyp
 export const LAB_SCENES = SCENES.filter((scene) => scene.status === 'prototype');
 
 export { PLANNED_SCENES, SYSTEMS, ORGANS, STATUS_IDS, statusById, systemById, organById };
+
+/**
+ * The scenes paired with this one, resolved and in declaration order.
+ *
+ * A surface can tell which is which without being told: the one with a
+ * `disease` is what goes wrong, the one without it is the anatomy that goes
+ * wrong. Unknown ids cannot survive `validateCatalog`, so this never returns a
+ * hole.
+ *
+ * @param {string} id
+ */
+export function relatedScenesFor(id) {
+  const scene = SCENES.find((candidate) => candidate.id === id);
+  if (!scene) return [];
+  return scene.relatedScenes.map((other) => SCENES.find((candidate) => candidate.id === other)).filter(Boolean);
+}
 
 /** The route for a scene, as written in an href. */
 export const sceneRoute = (scene) => `#/${scene.slug}`;
@@ -35,9 +76,84 @@ export const EXPLORER_SLUG = 'organs';
 export const EXPLORER_ROUTE = `#/${EXPLORER_SLUG}`;
 export const LAB_SLUG = 'lab';
 export const LAB_ROUTE = `#/${LAB_SLUG}`;
+/**
+ * The model index — BYOKI MOTION's "Models" (ADR 2026-09-30). Disease models
+ * first; the anatomy is a shelf below them, for when a model needs it.
+ */
+export const MODELS_SLUG = 'models';
+export const MODELS_ROUTE = `#/${MODELS_SLUG}`;
+/**
+ * The address the disease-model list had before the index was the product's
+ * "Models". It still resolves (links outlive pages) and is corrected to
+ * `MODELS_ROUTE` in the address bar (`routeRedirects.js`). A mechanism scene's
+ * breadcrumb "病態モデル" goes to the index itself.
+ */
+export const PATHOLOGY_SLUG = 'pathology';
+export const PATHOLOGY_ROUTE = MODELS_ROUTE;
+/** What BYOKI MOTION is, how a model is chosen, and who operates it. */
+export const ABOUT_SLUG = 'about';
+export const ABOUT_ROUTE = `#/${ABOUT_SLUG}`;
+/**
+ * The anatomy — organs by name — as the supporting shelf it now is. An alias
+ * of `EXPLORER_SLUG`: in the beta it is the organ chooser, under the preview
+ * unlock the full index.
+ */
+export const ANATOMY_SLUG = 'anatomy';
+export const ANATOMY_ROUTE = `#/${ANATOMY_SLUG}`;
+/**
+ * The patient-explanation entrance: questions a person brings, each opening a
+ * model in its patient-explanation purpose (`src/app/purpose.js`). It lists
+ * only what the release, the clinical review and the authored content allow
+ * (`src/access/patientPurpose.js`), so on a build with none it says so.
+ */
+export const PATIENT_SLUG = 'patient';
+export const PATIENT_ROUTE = `#/${PATIENT_SLUG}`;
 
-/** Named rather than positional: reordering the catalogue must not change legacy fallback behaviour. */
-export const DEFAULT_SCENE_ID = 'amyloid-beta';
+/**
+ * Slugs the product shell has already claimed.
+ *
+ * A scene whose slug collided with one of these would stay reachable by URL
+ * while the shell answered instead — the kind of failure only noticed by
+ * whoever goes looking. Legal document slugs come from their own module, so
+ * adding a document cannot silently shadow a scene.
+ */
+export const RESERVED_ROUTE_SLUGS = Object.freeze([
+  EXPLORER_SLUG,
+  'explore',
+  LAB_SLUG,
+  'experimental',
+  PATHOLOGY_SLUG,
+  MODELS_SLUG,
+  ABOUT_SLUG,
+  ANATOMY_SLUG,
+  PATIENT_SLUG,
+  'trust',
+  'evidence',
+  'home',
+  ...LEGAL_SLUGS,
+]);
+
+/**
+ * Where a hash that names nothing ends up.
+ *
+ * Named rather than positional: reordering the catalogue must not change legacy
+ * fallback behaviour. It has to be a scene the current release opens — a typo
+ * should land on a model rather than on an apology, and a fallback pointing at
+ * something the release is holding back turns every mistyped URL into a
+ * "to be updated" page that names an unreleased model.
+ * `tests/beta-release.test.js` holds it to that.
+ */
+export const DEFAULT_SCENE_ID = 'brain-anatomy';
+
+/**
+ * The scene whose model can say what a named structure is for, or null.
+ *
+ * One scene declares `providesStructureFunctions`, and the anatomy surfaces ask
+ * for it by that capability rather than by name — so the decision of whether
+ * that reading may be shown stays where every other release decision is.
+ */
+export const structureFunctionScene = () =>
+  SCENES.find((scene) => scene.providesStructureFunctions === true) ?? null;
 
 /** @param {string} id */
 export const sceneById = (id) => SCENES.find((scene) => scene.id === id) ?? null;
@@ -51,16 +167,14 @@ export const scenesForOrgan = (organId, scenes = SCENES) =>
 /**
  * The scenes worth listing under an organ on an explorer surface.
  *
- * A scene that draws an organ from another system — the whole-body view draws
- * nine of them — is not listed under each one. It is a real answer to "what
- * shows the stomach?", but repeating the same card under ten organs buries the
- * scenes that are actually about them, and the whole-body view is one click
- * away in its own section.
+ * A scene may draw several organs, but it is filed under exactly one primary
+ * organ. `scenesForOrgan()` remains the anatomy/search query for every organ a
+ * scene depicts; this narrower projection prevents COPD appearing once under
+ * the airway and again under the lungs, or a cross-organ scene repeating down
+ * the page.
  */
 export const scenesListedForOrgan = (organId, scenes = SCENES) =>
-  scenesForOrgan(organId, scenes).filter(
-    (scene) => scene.organ === organId || scene.system === organById(organId)?.system
-  );
+  scenes.filter((scene) => scene.organ === organId);
 
 /** Scenes filed under a system, in registration order. */
 export const scenesForSystem = (systemId, scenes = SCENES) =>
@@ -127,9 +241,16 @@ export function systemsWithScenes(scenes = SCENES, systems = SYSTEMS) {
   return grouped;
 }
 
-/** Resolves `#/<slug>` to a scene id, falling back to the historic default scene. */
+/**
+ * Resolves `#/<slug>` to a scene id, falling back to the historic default scene.
+ *
+ * A route may carry state after a `?` — which structure to open on, today — and
+ * that is *where* the reader is going, not *what* they are going to. Stripping
+ * it here is what keeps a deep link from falling through to the default scene:
+ * `brain-anatomy?structure=17` is not a slug anything is registered under.
+ */
 export function resolveSceneId(hash = '') {
-  const slug = String(hash).replace(/^#\/?/, '').trim();
+  const slug = String(hash).replace(/^#\/?/, '').split('?')[0].trim();
   return sceneBySlug(slug)?.id ?? DEFAULT_SCENE_ID;
 }
 
@@ -139,10 +260,20 @@ export function resolveSceneId(hash = '') {
  * Falls back to the same scene `resolveSceneId` does, so an id that arrives
  * here without passing through it cannot load one scene while the navigation
  * marks another as current.
+ *
+ * `view` names another screen of the same model, for a scene module that
+ * exports `views` (`#/cardiac-output?view=detail`): each is a loader,
+ * `() => Promise<SceneClass>`, so a reader of one screen does not download the
+ * other. A view the module does not have opens its default screen — a stale
+ * link still lands on the model.
+ *
+ * @param {string} id
+ * @param {{ view?: string|null }} [options]
  */
-export async function loadScene(id) {
+export async function loadScene(id, { view = null } = {}) {
   const entry = sceneById(id) ?? sceneById(DEFAULT_SCENE_ID);
   const module = await entry.load();
+  if (view && Object.hasOwn(module.views ?? {}, view)) return module.views[view]();
   return module.default;
 }
 
@@ -168,8 +299,8 @@ export function validateCatalog(scenes = SCENES) {
     else if (seenSlugs.has(scene.slug)) problems.push(`${where}: duplicate slug "${scene.slug}"`);
     else seenSlugs.add(scene.slug);
 
-    if ([EXPLORER_SLUG, LAB_SLUG].includes(scene.slug)) {
-      problems.push(`${where}: slug collides with a product-shell route`);
+    if (RESERVED_ROUTE_SLUGS.includes(scene.slug)) {
+      problems.push(`${where}: slug "${scene.slug}" collides with a product-shell route`);
     }
     if (!systemById(scene.system)) problems.push(`${where}: unknown system "${scene.system}"`);
     if (!organById(scene.organ)) problems.push(`${where}: unknown organ "${scene.organ}"`);
@@ -181,6 +312,31 @@ export function validateCatalog(scenes = SCENES) {
       problems.push(`${where}: organ "${scene.organ}" does not belong to system "${scene.system}"`);
     }
     if (!STATUS_IDS.includes(scene.status)) problems.push(`${where}: unknown status "${scene.status}"`);
+
+    for (const key of ['titleEn', 'titleJa']) {
+      if (typeof scene[key] !== 'string' || !scene[key].trim()) problems.push(`${where}: ${key} is required`);
+    }
+    if ((scene.storyTitleEn == null) !== (scene.storyTitleJa == null)) {
+      problems.push(`${where}: storyTitleEn and storyTitleJa must be declared together`);
+    }
+    for (const key of ['storyTitleEn', 'storyTitleJa']) {
+      if (scene[key] != null && (typeof scene[key] !== 'string' || !scene[key].trim())) {
+        problems.push(`${where}: ${key} must be a non-empty string when declared`);
+      }
+    }
+
+    if (!Array.isArray(scene.conditions) || scene.conditions.some((condition) => typeof condition !== 'string')) {
+      problems.push(`${where}: conditions must be an array of strings`);
+    }
+
+    const allowedUses = new Set(['patient', 'education', 'clinical-learning']);
+    if (!Array.isArray(scene.uses) || scene.uses.length === 0) {
+      problems.push(`${where}: uses must be a non-empty array`);
+    } else {
+      for (const use of scene.uses) {
+        if (!allowedUses.has(use)) problems.push(`${where}: unknown catalogue use "${use}"`);
+      }
+    }
 
     if (scene.access != null) {
       if (!scene.access || typeof scene.access !== 'object' || Array.isArray(scene.access)) {
@@ -200,6 +356,21 @@ export function validateCatalog(scenes = SCENES) {
         }
         if (!['reviewed', 'production'].includes(scene.status)) {
           problems.push(`${where}: paid access requires reviewed or production status`);
+        }
+      }
+    }
+
+    if (!Array.isArray(scene.relatedScenes)) {
+      problems.push(`${where}: relatedScenes must be an array`);
+    } else {
+      for (const id of scene.relatedScenes) {
+        const other = scenes.find((candidate) => candidate.id === id);
+        if (id === scene.id) problems.push(`${where}: relatedScenes points at itself`);
+        else if (!other) problems.push(`${where}: relatedScenes names unknown scene "${id}"`);
+        else if (!(other.relatedScenes ?? []).includes(scene.id)) {
+          problems.push(`${where}: "${id}" does not point back, so the reader cannot return`);
+        } else if (other.system !== scene.system) {
+          problems.push(`${where}: "${id}" is in another system, which is not a pairing`);
         }
       }
     }

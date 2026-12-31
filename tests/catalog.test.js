@@ -20,12 +20,58 @@ import {
   validateCatalog,
   resolveSceneId,
 } from '../src/catalog/index.js';
+import { relatedScenesFor } from '../src/catalog/index.js';
 import { namesScene, resolveRoute, sameRoute, slugOf } from '../src/app/router.js';
 
 test('the catalogue is internally consistent', () => {
   // One assertion covering ids, slugs, organs, systems, statuses and loaders —
   // the message names whatever is actually wrong.
   assert.deepEqual(validateCatalog(), []);
+});
+
+test('a paired scene can be reached and left again', () => {
+  // The journey this pairing exists for: look at the anatomy, open what goes
+  // wrong with it, and come back. A link with no way back is a trapdoor, so
+  // both ends are declared and `validateCatalog` refuses one that is not —
+  // this checks the pairing that survives that, and what it pairs.
+  const paired = SCENES.filter((scene) => scene.relatedScenes.length > 0);
+  assert.ok(paired.length >= 6, 'the six organ anatomy scenes are paired with something');
+
+  for (const scene of paired) {
+    for (const other of relatedScenesFor(scene.id)) {
+      assert.ok(
+        relatedScenesFor(other.id).some((back) => back.id === scene.id),
+        `${scene.id} → ${other.id} has no way back`
+      );
+      assert.equal(other.system, scene.system, `${scene.id} → ${other.id} stays in one system`);
+      assert.notEqual(other.id, scene.id);
+      // One end is the anatomy and the other is what happens in it — a
+      // disease for three of the pairs and normal physiology for the other
+      // three. That is how a surface knows which of the two it is offering
+      // without being told: `anatomy` is a tag the anatomy scenes carry.
+      const isAnatomy = (entry) => entry.tags.includes('anatomy');
+      assert.notEqual(
+        isAnatomy(other),
+        isAnatomy(scene),
+        `${scene.id} and ${other.id} are both ${isAnatomy(scene) ? 'anatomy' : 'dynamic'} scenes`
+      );
+      // And they share the organ, so the reader is not sent somewhere else.
+      assert.ok(
+        other.organs.some((organ) => scene.organs.includes(organ)),
+        `${scene.id} and ${other.id} share no organ`
+      );
+    }
+  }
+
+  // The three the first wave is built around, by name.
+  for (const [anatomy, disease] of [
+    ['lung-anatomy', 'copd-hyperinflation'],
+    ['liver-anatomy', 'portal-hypertension'],
+    ['kidney-anatomy', 'renal-filtration'],
+  ]) {
+    assert.deepEqual(relatedScenesFor(anatomy).map((scene) => scene.id), [disease]);
+    assert.deepEqual(relatedScenesFor(disease).map((scene) => scene.id), [anatomy]);
+  }
 });
 
 test('scene ids and slugs are unique', () => {
@@ -149,7 +195,7 @@ test('the explorer can be drawn from the catalogue alone', () => {
   for (const scene of SCENES) assert.ok(reachable.has(scene.id), `${scene.id} appears on the explorer`);
 });
 
-test('a scene from another system is not repeated under every organ it draws', () => {
+test('the explorer files each scene once under its primary organ', () => {
   // The whole-body view draws nine organs; listing it under all of them would
   // bury the scenes those organs are actually about.
   const overview = sceneById('body-overview');
@@ -157,9 +203,29 @@ test('a scene from another system is not repeated under every organ it draws', (
   assert.ok(scenesForOrgan('stomach').includes(overview), 'it is still an answer to "what shows the stomach?"');
   assert.ok(!scenesListedForOrgan('stomach').includes(overview), 'but it is not listed under the stomach');
   assert.ok(scenesListedForOrgan('whole-body').includes(overview), 'it is listed under its own organ');
-  // A scene that spans organs inside its own system stays listed under each.
+  // A scene that spans organs inside its own system remains searchable by the
+  // anatomy it draws, but is not duplicated in a second Explorer row.
   const upperGi = sceneById('upper-gi-peristalsis');
-  assert.ok(scenesListedForOrgan('esophagus').includes(upperGi), 'the oesophagus is not left blank');
+  assert.ok(scenesForOrgan('esophagus').includes(upperGi), 'the oesophagus remains part of the scene');
+  assert.ok(!scenesListedForOrgan('esophagus').includes(upperGi), 'the card is not duplicated under the oesophagus');
+  assert.ok(scenesListedForOrgan('stomach').includes(upperGi), 'the card is filed under its primary organ');
+  const copd = sceneById('copd-hyperinflation');
+  assert.ok(scenesForOrgan('airway').includes(copd), 'COPD remains searchable through the airway it depicts');
+  assert.ok(!scenesListedForOrgan('airway').includes(copd), 'COPD appears only once in the Explorer');
+  assert.ok(scenesListedForOrgan('lungs').includes(copd), 'COPD is filed under the lungs');
+});
+
+test('respiratory disease coverage is the set the catalogue says it is', () => {
+  // An enumeration rather than a count: adding a respiratory disease is meant
+  // to be a deliberate edit here, and a test that only counted would let one
+  // arrive by accident.
+  const respiratory = SCENES.filter(
+    (scene) => scene.system === 'respiratory' && scene.status !== 'prototype' && scene.disease
+  );
+  assert.deepEqual(
+    respiratory.map((scene) => scene.disease).sort(),
+    ['asthma', 'copd', 'lobar-collapse', 'pneumonia', 'pulmonary-edema', 'pulmonary-embolism']
+  );
 });
 
 test('planned disease scenes point at real organs and are not loadable', () => {
@@ -188,4 +254,20 @@ test('organ scenes and disease scenes are distinguishable without reading the co
   }
   assert.ok(SCENES.some((scene) => scene.disease !== null), 'at least one disease scene');
   assert.ok(SCENES.some((scene) => scene.disease === null), 'at least one organ scene');
+});
+
+test('a story title is optional, bilingual when present, and never replaces the textbook name', () => {
+  for (const scene of SCENES) {
+    assert.ok(scene.titleEn.trim() && scene.titleJa.trim(), `${scene.id} is named in both languages`);
+    if (scene.storyTitleEn || scene.storyTitleJa) {
+      assert.ok(scene.storyTitleEn && scene.storyTitleJa, `${scene.id}: a story title needs both languages`);
+      assert.notEqual(scene.storyTitleEn, scene.titleEn, `${scene.id}: a story title is not the name`);
+    }
+  }
+  const lopsided = SCENES.map((scene) =>
+    scene.id === 'pulmonary-edema' ? { ...scene, storyTitleJa: null } : scene
+  );
+  assert.ok(validateCatalog(lopsided).some((problem) => /storyTitleEn and storyTitleJa/.test(problem)));
+  const unnamed = SCENES.map((scene) => (scene.id === 'pneumonia-consolidation' ? { ...scene, titleJa: ' ' } : scene));
+  assert.ok(validateCatalog(unnamed).some((problem) => /titleJa is required/.test(problem)));
 });

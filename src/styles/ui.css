@@ -23,6 +23,37 @@
   opacity: 0.85;
 }
 
+/* "病態モデル ›" in place of the eyebrow: the kind of model, and the way back
+   to the others of it (TitleCard.js). Quiet, but a real link. */
+.title-trail {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 4px;
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+.title-trail-parent {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  color: var(--ink-dim);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset: 3px;
+}
+
+.title-trail-parent:hover,
+.title-trail-parent:focus-visible {
+  color: var(--ink);
+  text-decoration-color: currentColor;
+}
+
+.title-trail-separator {
+  color: var(--ink-faint);
+}
+
 .title {
   margin: 0;
   font-size: clamp(19px, 2.6vw, 29px);
@@ -86,7 +117,366 @@
   border-left: 3px solid var(--accent);
 }
 
-.anatomy-heading { display: flex; flex-direction: column; gap: 2px; }
+/* ---------- spatial inspection ---------- */
+.inspection-panel {
+  width: min(326px, 43vw);
+  padding: 12px 13px 13px;
+  border-top: 3px solid var(--accent);
+  /* The rail is one shared scroll box. Left uncapped, this panel is tall
+     enough to push the legend, the selection card and the metrics out of it
+     on a 720-768px window — including the legend its own colour modes
+     rewrite. The display surface is the item that yields: it scrolls inside
+     itself so the read-outs it changes stay on screen next to it. The floor
+     keeps the viewpoint grid whole; past that the rail scrolls, which is the
+     fallback it already had. */
+  flex: 0 1 auto;
+  min-height: 208px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* Same thin track as the rail: a capped panel that scrolls silently reads as
+     a clipped one, so the affordance has to be visible. */
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+/* An anatomy scene puts one panel here, and that panel owns its own height:
+   docked, its body is the scroller, so the rail must not be one too. A scroller
+   inside a scroller leaves rows straddling the outer clip edge — readable, and
+   not clickable — which is the defect this whole arrangement replaces.
+
+   As a sheet the body is `position: fixed` and out of the rail altogether, so
+   the rail keeps the scrolling it has on every other scene. It has to: with the
+   consent question on screen a 320 px phone leaves the rail 92 px for 112 px of
+   content, and `overflow: hidden` there does not shorten anything — it hides
+   the Parts button behind the buttons below it, reachable by nothing. */
+.rail.is-anatomy.is-anatomy-docked {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.rail.is-anatomy.is-anatomy-docked > .anatomy-panel {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.rail.is-anatomy > .rail-buttons {
+  flex: none;
+}
+
+/* As a sheet the panel is just its summary, and a summary has nothing to give
+   up: left free to shrink it was squeezed to 16 px in a 92 px rail while its
+   own buttons carried on rendering outside it, landing the Parts button under
+   the row below. A flex item that overflows its box is not a smaller item, it
+   is a broken one — so it keeps its height and the rail scrolls. */
+.rail.is-anatomy:not(.is-anatomy-docked) > .anatomy-panel {
+  flex: 0 0 auto;
+}
+
+/* Everything else in the rail states a model read-out, so it keeps its size
+   and the panel above shrinks first. */
+/* The selection card is prose — a heading, how to work the model, and where the
+   model came from — and it carries its own scroll box. When the display panel
+   is open and the rail cannot hold both, this is the item that gives up height:
+   the legend cannot, because the colour modes rewrite its rows and it has to
+   stay beside the buttons that change it. Without this the panel was the only
+   thing that could shrink, so it absorbed the whole deficit and Background fell
+   off the bottom on an ordinary 1440x900 desktop. */
+.rail > .anatomy-info {
+  flex: 0 12 auto;
+  min-height: 76px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+.rail > *:not(.inspection-panel):not(.anatomy-info):not(.anatomy-panel) {
+  flex: 0 0 auto;
+}
+
+.inspection-panel::-webkit-scrollbar {
+  width: 5px;
+}
+
+.inspection-panel::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 3px;
+}
+
+.inspection-panel[hidden] {
+  display: none;
+}
+
+.inspection-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.inspection-title {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.25;
+}
+
+.inspection-title .lang-ja {
+  color: var(--ink-dim);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.inspection-close {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  place-items: center;
+  margin: -7px -7px -3px 0;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--ink-faint);
+  font: 400 20px/1 var(--font);
+  cursor: pointer;
+}
+
+.inspection-close:hover {
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
+.inspection-intro {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 5px 0 10px;
+  color: var(--ink-faint);
+  font-size: 9.5px;
+  line-height: 1.4;
+}
+
+.inspection-section + .inspection-section {
+  margin-top: 7px;
+}
+
+.inspection-section-label {
+  display: flex;
+  gap: 5px;
+  margin: 0 1px 5px;
+  color: var(--ink-faint);
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+
+.inspection-section-label .lang-ja {
+  letter-spacing: .03em;
+}
+
+.inspection-grid {
+  display: grid;
+  gap: 4px;
+}
+
+.inspection-views,
+.inspection-backgrounds {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.inspection-modes {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* A one-line (sometimes two-line) caveat tied to the active viewpoint — a
+   medial view is not a midsagittal section, or the model has no right
+   medulla mesh. Only shown when the active view declares one. */
+.inspection-view-notice {
+  margin: 6px 1px 0;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-left: 2px solid var(--caution-ink);
+  border-radius: 4px;
+  background: var(--control-bg);
+  color: var(--caution-ink);
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: pre-line;
+}
+
+.inspection-view-notice[hidden] {
+  display: none;
+}
+
+.inspection-annotations {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.inspection-choice {
+  appearance: none;
+  display: flex;
+  min-width: 0;
+  min-height: 36px;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  padding: 6px 7px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--control-bg);
+  color: var(--ink-faint);
+  font: 600 9.5px/1.15 var(--font);
+  text-align: left;
+  cursor: pointer;
+}
+
+.inspection-choice:hover {
+  border-color: var(--accent-border);
+  background: var(--control-hover);
+  color: var(--ink);
+}
+
+.inspection-choice.is-active {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.inspection-choice-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.inspection-choice-copy > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.inspection-choice-copy .lang-ja {
+  color: var(--ink-dim);
+  font-size: 9px;
+}
+
+.inspection-background-swatch,
+.inspection-mode-preview {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--inspection-swatch, var(--inspection-preview));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+}
+
+.inspection-mode-preview {
+  width: 23px;
+  height: 23px;
+  flex-basis: 23px;
+  background: var(--inspection-preview);
+}
+
+.inspection-eye {
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+
+.inspection-eye svg {
+  width: 16px;
+  height: 16px;
+}
+
+.inspection-footer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 4px;
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.inspection-reset {
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--ink-dim);
+  font: 650 10.5px/1.2 var(--font);
+  cursor: pointer;
+}
+
+.inspection-reset:hover {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
+.inspection-choice:focus-visible,
+.inspection-close:focus-visible,
+.inspection-reset:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 720px) {
+  /* Also `.rail >`: this width is about the rail that holds it, as the comment
+     says. Embedded in the Display tab the panel should fill the tab, and
+     pinning it to 74vw there just made it narrower than everything beside it. */
+  .rail > .inspection-panel {
+    /* The rail is narrower than this on a phone and clips its overflow, so a
+       panel sized to the viewport hangs off the rail's left edge: the clipped
+       half still paints but stops hit-testing, which left most of the controls
+       untappable. It may never be wider than the rail that holds it. */
+    max-width: 100%;
+    width: min(74vw, 292px);
+    padding: 10px 11px 11px;
+  }
+
+  .inspection-intro {
+    display: none;
+  }
+
+  .inspection-choice,
+  .inspection-reset,
+  .inspection-close {
+    min-height: 44px;
+  }
+
+  .inspection-close {
+    width: 44px;
+    height: 44px;
+    flex-basis: 44px;
+    margin: -8px -7px -4px 0;
+  }
+
+  .inspection-views {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.anatomy-heading-row { display: flex; align-items: flex-start; gap: 9px; }
+.anatomy-heading { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
+.anatomy-selection-swatch {
+  flex: 0 0 auto;
+  width: 13px;
+  height: 31px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 5px;
+  background: var(--anatomy-color, rgba(255, 255, 255, 0.08));
+  box-shadow: 0 0 14px color-mix(in srgb, var(--anatomy-color, transparent) 35%, transparent);
+  transition: background 120ms ease;
+}
 .anatomy-name { font-size: 15px; line-height: 1.2; }
 .anatomy-location {
   color: var(--accent);
@@ -96,14 +486,90 @@
   letter-spacing: .09em;
 }
 .anatomy-copy { margin: 9px 0 0; color: var(--ink-dim); font-size: 11px; line-height: 1.5; }
-.anatomy-views {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 4px;
+.anatomy-note {
+  margin: 8px 0 0;
+  padding: 7px 8px;
+  border-left: 2px solid #f1b75b;
+  border-radius: 0 6px 6px 0;
+  background: rgba(241, 183, 91, 0.08);
+  color: #e9c88f;
+  font-size: 9.5px;
+  line-height: 1.42;
+}
+/* What a touched structure is for, when a function model is on screen to say.
+   Set apart from the atlas's own description above it, because it is a
+   different model's reading and a reader has to be able to tell. */
+.anatomy-function {
+  margin: 10px 0 0;
+  padding: 8px 9px;
+  border-left: 2px solid var(--accent);
+  border-radius: 0 6px 6px 0;
+  background: rgba(99, 214, 255, 0.07);
+}
+
+/* At the floor, not below it, although the panel around it is smaller: the
+   type-floor ratchet rejects new small type, and a reading a clinician is
+   meant to act on is the last place to argue for an exception. */
+.anatomy-function-title {
+  display: block;
+  color: var(--ink);
+  font-size: 12px;
+  letter-spacing: .04em;
+}
+
+.anatomy-function-line,
+.anatomy-function-lost {
+  margin: 5px 0 0;
+  color: var(--ink-dim);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.anatomy-function-lost {
+  color: var(--ink);
+}
+
+.anatomy-function-source {
+  margin: 6px 0 0;
+  color: var(--ink-faint);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.anatomy-mode-control {
   margin-top: 10px;
 }
 
-.anatomy-view {
+.anatomy-control-label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0 1px 5px;
+  color: var(--ink-faint);
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.anatomy-control-label .lang-ja {
+  letter-spacing: .04em;
+}
+
+.anatomy-modes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+.anatomy-views {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 5px;
+}
+
+.anatomy-view,
+.anatomy-mode {
   appearance: none;
   min-width: 0;
   padding: 6px 3px;
@@ -115,14 +581,91 @@
   cursor: pointer;
 }
 
-.anatomy-view:hover,
-.anatomy-view.is-active {
-  color: var(--ink);
-  border-color: rgba(56, 225, 239, 0.45);
-  background: rgba(56, 225, 239, 0.1);
+.anatomy-mode {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 7px;
+  min-height: 46px;
+  padding: 6px 8px;
+  font-size: 10.5px;
+  line-height: 1.2;
+  text-align: left;
 }
 
-.anatomy-view:focus-visible {
+.anatomy-mode-preview {
+  flex: 0 0 auto;
+  width: 23px;
+  height: 23px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(23, 22, 20, 0.18), 0 2px 8px rgba(0, 0, 0, 0.24);
+}
+
+.anatomy-mode-preview.is-detail {
+  background: conic-gradient(from 30deg, #d9826b, #d8b35f, #54b6a4, #5f93c8, #9b78c8, #d56f8f, #d9826b);
+}
+
+.anatomy-mode-preview.is-anatomical {
+  background: radial-gradient(circle at 32% 27%, #ead7cf 0 13%, #c6aaa3 38%, #a4847e 72%, #705b58 100%);
+}
+
+.anatomy-mode-name {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.anatomy-mode-name > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.anatomy-mode-name .lang-ja {
+  color: var(--ink-dim);
+  font-size: 11px;
+}
+
+.anatomy-view:hover,
+.anatomy-mode:hover {
+  color: var(--ink);
+  border-color: rgba(240, 137, 74, 0.38);
+  background: rgba(240, 137, 74, 0.06);
+}
+
+.anatomy-view.is-active,
+.anatomy-mode.is-active {
+  color: var(--ink);
+  border-color: rgba(240, 137, 74, 0.78);
+  background: rgba(240, 137, 74, 0.15);
+  box-shadow: inset 0 0 0 1px rgba(240, 137, 74, 0.16);
+}
+
+.anatomy-mode-check {
+  display: grid;
+  width: 17px;
+  height: 17px;
+  flex: 0 0 17px;
+  place-items: center;
+  margin-left: auto;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 50%;
+  color: transparent;
+  font-size: 11px;
+  line-height: 1;
+}
+
+.anatomy-mode.is-active .anatomy-mode-check {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #191816;
+  font-weight: 900;
+}
+
+.anatomy-view:focus-visible,
+.anatomy-mode:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
@@ -139,14 +682,32 @@
 .anatomy-count { color: var(--ink-dim); font-size: 9.5px; }
 .anatomy-grade { color: var(--ink-faint); font-size: 8.5px; line-height: 1.35; }
 .anatomy-source {
+  /* WCAG 2.5.8. Two 8.5px lines come to 12px, which is half the floor: the
+     padding is the target, not decoration. Measured by the viewport matrix
+     only once it began driving `#/brain-anatomy`, which is the scene that has
+     this link — a control is only as checked as the surface it sits on. */
+  min-height: 24px;
   display: flex;
   flex-direction: column;
+  justify-content: center;
   width: fit-content;
+  padding: 3px 0;
   color: var(--ink-faint);
   font-size: 8.5px;
   text-decoration: none;
 }
 .anatomy-source:hover { color: var(--accent); }
+
+/* A file still under examination is marked as one. It is not a worse link, it
+   is a different claim: the release gate has assessed nothing about it. */
+.anatomy-source.is-candidate { color: var(--caution-ink); }
+
+.anatomy-source-note {
+  color: var(--ink-faint);
+  font-size: 8.5px;
+  line-height: 1.4;
+  max-width: 46ch;
+}
 
 #ui[data-lang='both'] .anatomy-view .lang-ja,
 #ui[data-lang='both'] .anatomy-source .lang-ja {
@@ -156,37 +717,43 @@
 @media (max-width: 720px) {
   .anatomy-info { width: min(62vw, 270px); padding: 10px 12px; }
   .anatomy-copy { display: none; }
+  .anatomy-note { font-size: 9px; }
+  .anatomy-modes { grid-template-columns: minmax(0, 1fr); }
   .anatomy-views { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 7px; }
   .anatomy-grade { display: none; }
 }
 
-/* The brain atlas has its own dense selection card and no charts. Give the
-   specimen the frame instead of spending a third of the height on controls. */
-#ui[data-scene='brain-anatomy'] .title-card {
+/* An anatomy scene has its own dense selection card and no charts. Give the
+   specimen the frame instead of spending a third of the height on controls.
+
+   Keyed on the capability rather than on an organ: any scene that answers the
+   anatomy contract gets this, which is what "the brain is the standard the
+   others are held to" has to mean in the stylesheet as well. */
+#ui[data-anatomy] .title-card {
   padding: 11px 15px 12px;
 }
 
-#ui[data-scene='brain-anatomy'] .console {
+#ui[data-anatomy] .console {
   width: min(850px, 100%);
   padding: 9px 14px 10px;
   gap: 7px;
 }
 
-#ui[data-scene='brain-anatomy'] .stage-track {
+#ui[data-anatomy] .stage-track {
   margin-bottom: 0;
   padding-top: 1px;
 }
 
-#ui[data-scene='brain-anatomy'] .stage-name {
+#ui[data-anatomy] .stage-name {
   font-size: clamp(15px, 1.8vw, 19px);
 }
 
-#ui[data-scene='brain-anatomy'] .stage-name-ja {
+#ui[data-anatomy] .stage-name-ja {
   font-size: 11px;
 }
 
-#ui[data-scene='brain-anatomy'] .stage-summary,
-#ui[data-scene='brain-anatomy'] .stage-summary-ja {
+#ui[data-anatomy] .stage-summary,
+#ui[data-anatomy] .stage-summary-ja {
   font-size: 10.5px;
   line-height: 1.35;
   display: -webkit-box;
@@ -195,38 +762,57 @@
   overflow: hidden;
 }
 
-#ui[data-scene='brain-anatomy'][data-lang='both'] .stage-summary {
+#ui[data-anatomy][data-lang='both'] .stage-summary {
   display: none;
 }
 
-#ui[data-scene='brain-anatomy'] .slider-row {
+#ui[data-anatomy] .slider-row {
   gap: 8px;
 }
 
-#ui[data-scene='brain-anatomy'] .button-row {
-  flex-wrap: nowrap;
+/*
+ * The control row, and why nothing here scrolls sideways any more.
+ *
+ * It used to be `nowrap` + `overflow-x: auto` at every width. That is a scroll
+ * container, and a scroll container's contribution to an ancestor's intrinsic
+ * width is where engines disagree — which matters because the calm anatomy
+ * console is `width: fit-content` (`anatomy-shell-presentation.css`), so the
+ * row's own width is supposed to be one of the things deciding the box around
+ * it. Measured at 768x1024 on `#/brain-anatomy` (F-137): the row's content is
+ * 245px on both engines, and the box is 245 on Chromium and 231 on WebKit. The
+ * row hides its scrollbar, so the difference was not a clipped row — it was a
+ * control that was not there.
+ *
+ * The first attempt kept the scroll below 560px, where the console is clamped
+ * to `calc(100% - 64px)`, on the theory that a phone still wants one strip.
+ * Codex pointed out what that left: below 431px `product-shell-b6.css` lays
+ * the row out as a six-column grid, so the scroll only ever applied in
+ * **431–560px** — the one band the viewport matrix skips, and therefore the
+ * one band where the same clip could survive unmeasured on a ~500px Safari
+ * window. A safety valve nobody measures is not a safety valve.
+ *
+ * So there is no horizontal scroll left. Above the grid the row wraps: where
+ * the box is wide enough it is still one line, because a wrapping row's
+ * max-content is its one-line width; where an engine sizes the box short it
+ * takes a second line, and every control stays on screen on every engine.
+ */
+#ui[data-anatomy] .button-row {
   gap: 6px;
-  overflow-x: auto;
-  scrollbar-width: none;
 }
 
-#ui[data-scene='brain-anatomy'] .button-row::-webkit-scrollbar {
-  display: none;
-}
-
-#ui[data-scene='brain-anatomy'] .btn.utility {
+#ui[data-anatomy] .btn.utility {
   padding: 6px 9px;
 }
 
-#ui[data-scene='brain-anatomy'] .disclaimer-full {
+#ui[data-anatomy] .disclaimer-full {
   display: none;
 }
 
-#ui[data-scene='brain-anatomy'] .disclaimer-short {
+#ui[data-anatomy] .disclaimer-short {
   display: block;
 }
 
-#ui[data-scene='brain-anatomy'] .legend {
+#ui[data-anatomy] .legend {
   width: min(326px, 43vw);
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -234,28 +820,88 @@
   padding: 10px 12px;
 }
 
-#ui[data-scene='brain-anatomy'] .legend-en {
+#ui[data-anatomy] .legend-en {
   font-size: 10.5px;
 }
 
-#ui[data-scene='brain-anatomy'] .legend-ja {
+#ui[data-anatomy] .legend-ja {
   font-size: 9px;
 }
 
-#ui[data-scene='brain-anatomy'] .slider::-webkit-slider-runnable-track {
-  background: linear-gradient(90deg, #d9826b, #9b78c8 42%, #54b6a4 68%, #4ab8d2);
+#ui[data-anatomy] .slider::-webkit-slider-runnable-track {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 42%, var(--ink-faint)), var(--accent));
 }
 
-#ui[data-scene='brain-anatomy'] .slider::-moz-range-track {
-  background: linear-gradient(90deg, #d9826b, #9b78c8 42%, #54b6a4 68%, #4ab8d2);
+#ui[data-anatomy] .slider::-moz-range-track {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 42%, var(--ink-faint)), var(--accent));
+}
+
+/* ---------- a phone on its side
+
+   844x390 leaves the model a strip: the header, the title card, the console and
+   the consent card are each a sensible height and together they are the whole
+   viewport. The answer is a smaller *control area*, never a smaller model.
+
+   What goes: the title card's heading, which repeats the one already in the
+   header above it, and the console's stage heading, which repeats the one in
+   the panel. What stays: every control that does something, at its full size,
+   with its own name on it — no unlabelled icon row, and the parts sheet, the
+   keyboard path and text scaling are untouched.
+
+   `data-anatomy-compact` is set by App from the window's own height and aspect
+   (see `syncCompactLayout`), so this cannot reach a scene that is not an
+   anatomy scene. */
+#ui[data-anatomy-compact='landscape'] .title-card {
+  padding: 7px 12px 8px;
+}
+
+#ui[data-anatomy-compact='landscape'] .title-card .eyebrow,
+#ui[data-anatomy-compact='landscape'] .title-card .title-en,
+#ui[data-anatomy-compact='landscape'] .title-card .title-ja {
+  display: none;
+}
+
+/* The badges are the one thing in that card the header does not carry, and
+   they are the one thing a reader must not lose: this model is alpha and its
+   medical review is not complete. */
+#ui[data-anatomy-compact='landscape'] .title-trust-badges {
+  margin: 0;
+}
+
+#ui[data-anatomy-compact='landscape'] .console {
+  padding: 6px 12px 7px;
+  gap: 4px;
+}
+
+#ui[data-anatomy-compact='landscape'] .stage-readout .stage-heading {
+  display: none;
+}
+
+/* The long description belongs to the Detail tab, which is a tap away and can
+   be read at whatever size the reader has chosen. */
+#ui[data-anatomy-compact='landscape'] .stage-summary,
+#ui[data-anatomy-compact='landscape'] .stage-summary-ja {
+  display: none;
 }
 
 @media (max-width: 720px) {
-  #ui[data-scene='brain-anatomy'] .legend { display: none; }
-  #ui[data-scene='brain-anatomy'] .console { padding: 8px 10px 9px; }
-  #ui[data-scene='brain-anatomy'] .stage-summary,
-  #ui[data-scene='brain-anatomy'] .stage-summary-ja,
-  #ui[data-scene='brain-anatomy'] .disclaimer { display: none; }
+  #ui[data-anatomy] .legend { display: none; }
+  #ui[data-anatomy] .console { padding: 8px 10px 9px; }
+  /* The long description goes; it is a tap away in the Detail tab and can be
+     read at whatever size the reader has chosen.
+
+     `.disclaimer` used to be listed here with it, which meant the one scene
+     this beta publishes carried no "educational, not clinical" statement at all
+     below 720px — measured at 390px: no 教育用, no 臨床使用不可, nothing.
+     `ControlPanel.js` has always said the notice "must always be visible, so a
+     shorter wording is swapped in on narrow screens rather than the notice
+     being dropped", and `.disclaimer-short` exists for exactly that and is
+     already swapped in at 860px. This rule was the one place that broke the
+     promise. A caveat is not a description of the model; it is what the model
+     is allowed to be used for, and there is no width at which that stops
+     applying. */
+  #ui[data-anatomy] .stage-summary,
+  #ui[data-anatomy] .stage-summary-ja { display: none; }
 }
 
 .legend-item {
@@ -403,13 +1049,13 @@
    flat list of equals. */
 .scene-pill.scene-topic.is-current {
   color: var(--accent);
-  background: rgba(56, 225, 239, 0.12);
-  box-shadow: inset 0 0 0 1px rgba(56, 225, 239, 0.4);
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent-border);
 }
 
 .scene-pill {
   padding: 6px 12px;
-  border-radius: 999px;
+  border-radius: 5px;
   font-size: 11.5px;
   font-weight: 600;
   color: var(--ink-faint);
@@ -423,7 +1069,7 @@
 }
 
 .scene-pill.is-current {
-  color: #04121a;
+  color: var(--accent-ink);
   background: var(--accent);
 }
 
@@ -465,6 +1111,21 @@
   color: var(--ink);
 }
 
+/* A row whose value is a phrase rather than a figure. Numbers must not break
+   across lines; words must, or a long one pushes the whole panel off the side
+   of a phone. */
+.metric.is-qualitative {
+  align-items: flex-start;
+}
+
+.metric.is-qualitative .metric-figure {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: right;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
 .metric-unit {
   font-size: 9.5px;
   color: var(--ink-faint);
@@ -498,14 +1159,14 @@
 }
 
 .metric[data-change='up'] .metric-change {
-  color: #07151b;
+  color: var(--accent-ink);
   background: var(--accent);
 }
 
 .metric[data-change='flat'] .metric-change {
   color: var(--ink-dim);
-  background: rgba(167, 182, 206, 0.16);
-  border: 1px solid rgba(167, 182, 206, 0.25);
+  background: rgba(241, 238, 232, 0.12);
+  border: 1px solid rgba(241, 238, 232, 0.188);
 }
 
 .metric[data-change='down'] .metric-change {
@@ -530,6 +1191,27 @@
 }
 
 /* A guided lesson asking the learner to watch these rows. Presentation only. */
+/* Hidden until a small screen asks for it — see the compact rules below. */
+.metrics-more {
+  display: none;
+  margin-top: 4px;
+  padding: 7px 10px;
+  min-height: 32px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-dim);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.metrics-more:hover {
+  color: var(--ink);
+  border-color: var(--line-strong, var(--line));
+}
+
 .metrics.is-focused .metric:not(.is-watched) {
   display: none;
 }
@@ -781,7 +1463,12 @@
 #ui.is-story .top-left > *:not(.title-card) {
   opacity: 0;
   pointer-events: none;
-  transition: opacity 220ms ease;
+  /* pointer-events alone still leaves these in the tab order. With a whole
+     inspection panel in the rail, a keyboard viewer could reach an invisible
+     viewpoint button and set a pose the sequence overrides on the next frame.
+     Visibility is flipped after the fade so the transition still reads. */
+  visibility: hidden;
+  transition: opacity 220ms ease, visibility 0s linear 220ms;
 }
 
 #ui.is-story .title-card {
@@ -1098,11 +1785,11 @@
 .story-cta-primary {
   background: var(--accent);
   border-color: var(--accent);
-  color: #04121a;
+  color: var(--accent-ink);
 }
 
 .story-cta-primary:hover {
-  color: #04121a;
+  color: var(--accent-ink);
   filter: brightness(1.08);
 }
 
@@ -1304,7 +1991,7 @@
 
 .learn-choice:hover {
   border-color: var(--accent);
-  background: rgba(56, 225, 239, 0.09);
+  background: var(--accent-soft);
 }
 
 .learn-actions {
@@ -1315,10 +2002,10 @@
 
 .learn-action {
   padding: 10px 18px;
-  border-radius: 999px;
+  border-radius: 6px;
   border: 0;
   background: var(--accent);
-  color: #04121a;
+  color: var(--accent-ink);
   font: inherit;
   font-size: 13px;
   font-weight: 700;
@@ -1430,7 +2117,7 @@
 
 .learn-nav-btn {
   padding: 8px 16px;
-  border-radius: 999px;
+  border-radius: 6px;
   border: 1px solid var(--border);
   background: rgba(255, 255, 255, 0.03);
   color: var(--ink-dim);
@@ -1452,7 +2139,7 @@
   margin-left: auto;
   border-color: transparent;
   background: var(--accent);
-  color: #04121a;
+  color: var(--accent-ink);
 }
 
 /* ---------- loading-condition sliders ---------- */
@@ -1474,11 +2161,22 @@
    beside the case summary, and visibly discrete rather than a disguised dose
    calculator. */
 .model-controls.is-tactile {
+  /* This deliberately dark tactile instrument sits inside either renderer
+     theme. Own its text tokens so a pale canvas theme cannot turn its labels
+     dark-on-dark. */
+  --ink: #f1eee8;
+  --ink-dim: #bcb6ac;
+  --ink-faint: #9a9389;
+  --border: rgba(241, 238, 232, 0.15);
+  /* The product's orange: the instrument is what the reader operates. */
+  --accent: #f0894a;
+  --accent-soft: rgba(240, 137, 74, 0.14);
+  --accent-ink: #161513;
   width: 100%;
   padding: 10px 12px 11px;
   gap: 5px;
   box-shadow: none;
-  background: rgba(13, 23, 39, 0.72);
+  background: rgba(31, 30, 28, 0.72);
 }
 
 .model-controls.is-tactile .model-controls-title {
@@ -1518,7 +2216,7 @@
   text-align: left;
   font-family: inherit;
   background: linear-gradient(145deg, rgba(42, 69, 104, 0.82), rgba(20, 34, 57, 0.92));
-  border: 1px solid rgba(91, 221, 235, 0.32);
+  border: 1px solid rgba(245, 164, 114, 0.32);
   border-radius: 11px;
   box-shadow: inset 0 1px rgba(255, 255, 255, 0.07), 0 5px 13px rgba(0, 0, 0, 0.2);
   cursor: pointer;
@@ -1527,7 +2225,7 @@
 }
 
 .model-action-button:hover {
-  border-color: rgba(91, 221, 235, 0.7);
+  border-color: rgba(245, 164, 114, 0.7);
   background: linear-gradient(145deg, rgba(50, 84, 124, 0.9), rgba(23, 40, 66, 0.96));
 }
 
@@ -1543,7 +2241,7 @@
 .model-action-button:disabled {
   cursor: default;
   opacity: 0.62;
-  border-color: rgba(91, 221, 235, 0.18);
+  border-color: rgba(245, 164, 114, 0.18);
 }
 
 .model-action-plus {
@@ -1552,7 +2250,7 @@
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  color: #04121a;
+  color: var(--accent-ink);
   background: var(--accent);
   font-size: 20px;
   font-weight: 500;
@@ -1561,7 +2259,7 @@
 
 .model-action-button.is-complete .model-action-plus {
   color: var(--ink-dim);
-  background: rgba(167, 182, 206, 0.22);
+  background: rgba(241, 238, 232, 0.165);
 }
 
 .model-action-copy {
@@ -1598,13 +2296,13 @@
 .model-action-segment {
   height: 3px;
   border-radius: 2px;
-  background: rgba(140, 175, 225, 0.16);
+  background: rgba(241, 238, 232, 0.12);
   transition: background 160ms ease, box-shadow 160ms ease;
 }
 
 .model-action-segment.is-on {
   background: var(--accent);
-  box-shadow: 0 0 7px rgba(56, 225, 239, 0.4);
+  box-shadow: 0 0 7px rgba(240, 137, 74, 0.4);
 }
 
 /* One mutually exclusive teaching state. It looks like a set of destinations,
@@ -1630,7 +2328,7 @@
   align-items: flex-start;
   justify-content: center;
   gap: 3px;
-  border: 1px solid rgba(140, 175, 225, 0.18);
+  border: 1px solid rgba(241, 238, 232, 0.135);
   border-radius: 11px;
   background: rgba(17, 30, 50, 0.78);
   color: var(--ink-dim);
@@ -1643,7 +2341,7 @@
 
 .model-choice-button:hover {
   color: var(--ink);
-  border-color: rgba(91, 221, 235, 0.48);
+  border-color: rgba(245, 164, 114, 0.48);
   background: rgba(27, 47, 75, 0.9);
 }
 
@@ -1658,9 +2356,9 @@
 
 .model-choice-button.is-selected {
   color: var(--ink);
-  border-color: rgba(91, 221, 235, 0.82);
+  border-color: rgba(245, 164, 114, 0.82);
   background: linear-gradient(145deg, rgba(40, 78, 105, 0.96), rgba(19, 43, 65, 0.96));
-  box-shadow: inset 0 0 0 1px rgba(91, 221, 235, 0.16), 0 0 18px rgba(56, 225, 239, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(245, 164, 114, 0.16), 0 0 18px rgba(240, 137, 74, 0.1);
 }
 
 .model-choice-label {
@@ -1763,7 +2461,7 @@
   color: var(--ink-dim);
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: 6px;
   cursor: pointer;
   backdrop-filter: blur(10px);
   transition: color 160ms ease, border-color 160ms ease;
@@ -1771,7 +2469,7 @@
 
 .ui-toggle:hover {
   color: var(--ink);
-  border-color: rgba(140, 175, 225, 0.4);
+  border-color: rgba(241, 238, 232, 0.3);
 }
 
 /* ---------- 3D labels ---------- */
@@ -1788,7 +2486,13 @@
    the panel takes the higher layer. Nothing moves and nothing is hidden —
    only the stacking changes. */
 #ui.is-learning .console,
-#ui.is-story-stepping .console {
+#ui.is-story-stepping .console,
+/* The patient explanation is the same case and was missing from this list: on a
+   390 px-tall landscape phone the model's own labels were drawn across the
+   copy somebody is reading aloud. A label belongs over the model, not over the
+   sentence about it. */
+#ui.is-patient-guide .console,
+#ui.is-education-guide .console {
   position: relative;
   z-index: 6;
 }
@@ -1802,7 +2506,16 @@
   gap: 7px;
   padding: 4px 9px 5px;
   border-radius: 8px;
-  background: rgba(6, 11, 20, 0.6);
+  /* Always dark, whatever the renderer background is: a 3D label sits over the
+     render rather than over the chrome, and the render can be any colour. The
+     text on it therefore has to be light on every preset too, which is what
+     `--label-ink*` below are for — `--ink-faint` flips to #586770 on the pale
+     presets and put the Japanese line at a measured contrast of 1.11 against
+     this chip. */
+  background: rgba(18, 17, 15, 0.6);
+  --label-ink: #eaf2ff;
+  --label-ink-faint: rgba(234, 242, 255, 0.66);
+  color: var(--label-ink);
   border: 1px solid var(--border);
   backdrop-filter: blur(6px);
   white-space: nowrap;
@@ -1852,7 +2565,40 @@
 
 .label-ja {
   font-size: 9px;
-  color: var(--ink-faint);
+  /* The chip's own faint ink, not the chrome's: this text is on the dark chip
+     above, which does not follow the background preset. */
+  color: var(--label-ink-faint, var(--ink-faint));
+}
+
+/* An authored landmark, not a pick: with nothing selected it is the only thing
+   the model says on its own, and it must not read as an answer to "what did
+   I just tap". Dimmer chip, no glow on the dot, same shape as any other
+   label — a reader who is colour-blind to accent still has muted-vs-bright to
+   go on. */
+.label3d-landmark {
+  background: rgba(18, 17, 15, 0.4);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.label3d-landmark .label-dot {
+  background: var(--label-ink-faint, var(--ink-faint));
+  box-shadow: none;
+}
+
+.label3d-landmark .label-en {
+  font-weight: 500;
+  opacity: 0.78;
+}
+
+/* A name the source itself is not consistent about. Smaller than the name and
+   in the same faint ink: enough that "this is not settled" is on the label, not
+   so much that the label becomes the warning. */
+.label-flag {
+  display: block;
+  font-size: 8.5px;
+  letter-spacing: 0.02em;
+  opacity: 0.75;
+  color: var(--label-ink-faint, var(--ink-faint));
 }
 
 /* ---------- bottom console ---------- */
@@ -1881,7 +2627,7 @@
   right: 0;
   top: 7px;
   height: 2px;
-  background: rgba(140, 175, 225, 0.18);
+  background: rgba(241, 238, 232, 0.135);
   border-radius: 2px;
   overflow: hidden;
 }
@@ -1911,6 +2657,11 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+  justify-content: center;
+  /* The dot is 9px and the name is hidden on narrow viewports, which left the
+     whole stage button 9px tall — a target measured at 88×9 by
+     `npm run verify:ui`. WCAG 2.5.8 asks for 24, and the row has the space. */
+  min-height: 24px;
   gap: 6px;
   transition: color 200ms ease;
 }
@@ -1919,8 +2670,8 @@
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: #101a2c;
-  border: 2px solid rgba(140, 175, 225, 0.35);
+  background: #232220;
+  border: 2px solid rgba(241, 238, 232, 0.262);
   margin-left: 1px;
   transition: background 200ms ease, border-color 200ms ease, transform 200ms ease;
 }
@@ -2023,7 +2774,10 @@
   -webkit-appearance: none;
   appearance: none;
   flex: 1;
-  height: 22px;
+  /* 24px, not 22: the WCAG 2.5.8 floor the build enforces. The track and the
+     thumb are drawn inside it and are unchanged — what grew is the part a
+     finger has to land on. */
+  height: 24px;
   background: transparent;
   cursor: pointer;
 }
@@ -2031,14 +2785,14 @@
 .slider::-webkit-slider-runnable-track {
   height: 6px;
   border-radius: 999px;
-  background: linear-gradient(90deg, #38e1ef, #ffd166 45%, #ff8a3d 72%, #ff4d6d);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 42%, var(--ink-faint)), var(--accent));
   opacity: 0.9;
 }
 
 .slider::-moz-range-track {
   height: 6px;
   border-radius: 999px;
-  background: linear-gradient(90deg, #38e1ef, #ffd166 45%, #ff8a3d 72%, #ff4d6d);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 42%, var(--ink-faint)), var(--accent));
   opacity: 0.9;
 }
 
@@ -2049,8 +2803,8 @@
   margin-top: -6px;
   border-radius: 50%;
   background: #f4f9ff;
-  border: 2px solid rgba(6, 11, 20, 0.8);
-  box-shadow: 0 0 12px rgba(56, 225, 239, 0.6);
+  border: 2px solid rgba(18, 17, 15, 0.8);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .slider::-moz-range-thumb {
@@ -2058,8 +2812,8 @@
   height: 18px;
   border-radius: 50%;
   background: #f4f9ff;
-  border: 2px solid rgba(6, 11, 20, 0.8);
-  box-shadow: 0 0 12px rgba(56, 225, 239, 0.6);
+  border: 2px solid rgba(18, 17, 15, 0.8);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .slider:focus-visible {
@@ -2083,20 +2837,20 @@
   font-size: 12px;
   font-weight: 600;
   color: var(--ink-dim);
-  background: rgba(30, 44, 70, 0.5);
+  background: var(--control-bg);
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: 6px;
   cursor: pointer;
   transition: color 160ms ease, background 160ms ease, border-color 160ms ease;
 }
 
 .btn:hover {
   color: var(--ink);
-  background: rgba(46, 66, 100, 0.6);
+  background: var(--control-hover);
 }
 
 .btn.primary {
-  color: #04121a;
+  color: var(--accent-ink);
   background: var(--accent);
   border-color: transparent;
   min-width: 96px;
@@ -2104,13 +2858,13 @@
 }
 
 .btn.primary:hover {
-  background: #6bf0fa;
+  background: var(--accent-hover);
 }
 
 /* Weight tiers. Story is the way in; Compare and Data are the two ways of
    looking wider; everything else is a utility and should not shout. */
 .btn.secondary {
-  border-color: rgba(140, 175, 225, 0.3);
+  border-color: rgba(241, 238, 232, 0.225);
 }
 
 .btn.utility {
@@ -2175,13 +2929,13 @@
 
 .btn.is-limit:hover {
   color: var(--ink-dim);
-  background: rgba(30, 44, 70, 0.5);
+  background: var(--control-bg);
 }
 
 .btn.is-on {
   color: var(--accent);
-  border-color: rgba(56, 225, 239, 0.55);
-  background: rgba(56, 225, 239, 0.12);
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
 }
 
 /* ---------- capture menu ---------- */
@@ -2228,7 +2982,7 @@
 }
 
 .capture-option:hover {
-  background: rgba(56, 225, 239, 0.12);
+  background: var(--accent-soft);
   color: var(--ink);
 }
 
@@ -2281,6 +3035,9 @@
 #ui[data-lang='both'] .model-controls-title .lang-ja,
 #ui[data-lang='both'] .capture-option .lang-en,
 #ui[data-lang='both'] .slider-cap .lang-ja,
+#ui[data-lang='both'] .inspection-choice .lang-ja,
+#ui[data-lang='both'] .inspection-reset .lang-ja,
+#ui[data-lang='both'] .inspection-section-label .lang-ja,
 #ui[data-lang='both'] .subtitle .lang-en {
   display: none;
 }
@@ -2289,12 +3046,16 @@
   display: inline-flex;
 }
 
+/* "⚠︎ 教育用肉眼解剖 — 臨床使用不可". This is the sentence that says what the
+   model on screen is not, so it is the last thing that should be the smallest
+   type in the panel — it was 10.5px, under the product's 12px floor, beneath a
+   model rendered at full size. */
 .disclaimer {
   margin: 0;
   display: flex;
   flex-direction: column;
   gap: 2px;
-  font-size: 10.5px;
+  font-size: 12px;
   line-height: 1.45;
   color: var(--ink-faint);
 }
@@ -2364,6 +3125,54 @@
 
   .metrics.is-primary .metric {
     display: flex;
+  }
+
+  /* A panel whose scene declared which rows matter on a small screen shows
+     those, and offers the rest. This wins over the `is-primary` rule above,
+     which decided a read-out's phone layout from a controls property. */
+  .metrics.has-compact .metric[data-compact='extra'] {
+    display: none;
+  }
+
+  /* Wider and tighter, so the four labels that are left do not wrap to two
+     lines each and push the last one out of the rail. Measured at 375x667:
+     at the inherited 176px the filling pressure fell outside the viewport. */
+  .metrics.has-compact {
+    min-width: 204px;
+    gap: 2px;
+    padding: 8px 10px;
+  }
+
+  .metrics.has-compact .metric {
+    gap: 8px;
+  }
+
+  .metrics.has-compact.is-expanded .metric[data-compact='extra'] {
+    display: flex;
+  }
+
+  .metrics.has-compact .metrics-more {
+    display: block;
+  }
+
+  /* The console is what leaves the read-out no room on a phone, not the
+     read-out. Measured at 375x667 before this: the console occupied 378 of
+     667 CSS pixels and the rail was left 133, of which the four figures need
+     about 175. At 844x390 the console took 307 of 390 and the rail collapsed
+     to nothing.
+
+     So the console is capped and scrolls, rather than growing until the
+     figures it is driving are off the screen. Nothing is removed — every
+     preset, every intervention and all four sliders are still there, a short
+     scroll away inside their own panel — and a scene with a small console
+     never reaches the cap.
+
+     (Hiding the per-option explanations was tried first and changed nothing:
+     an existing rule already hides them at this width.) */
+  .model-controls.is-primary {
+    max-height: 46vh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
 
   .model-controls.is-tactile {
@@ -2491,6 +3300,14 @@
   .model-controls:not(.is-primary) {
     display: none;
   }
+  /* On a landscape phone the rail has room for one panel. A scene that
+     declared a compact read-out has said which one matters; the legend comes
+     back the moment there is height for it. */
+  .metrics.has-compact ~ .legend,
+  .legend:has(~ .metrics.has-compact) {
+    display: none;
+  }
+
 }
 
 @media (max-width: 560px) {
@@ -2544,7 +3361,10 @@
 #ui[data-lang='ja'] .label-ja {
   font-size: 12px;
   font-weight: 600;
-  color: var(--ink);
+  /* The chip's ink, not the chrome's — this rule outranks `.label-ja` and was
+     putting the label at a contrast of 1.11 on the pale presets, where it is
+     the only line the label has. */
+  color: var(--label-ink, var(--ink));
   letter-spacing: 0.01em;
 }
 
@@ -2594,6 +3414,58 @@
   .disclaimer-en,
   .story-note {
     display: none !important;
+  }
+}
+
+/*
+ * A narrow portrait phone is the case the rule above does not catch, because
+ * its problem is not height. Measured on `amyloid-beta` at 390x690: the
+ * navigation took 52px, the cards 177px and the console 299px, leaving the
+ * model 130px of 690 — 19% of the frame — and the scene's own 3D labels then
+ * landed in that one clear strip, which is what "the panels are covering it"
+ * turns out to be. 690px is not a short viewport, so nothing above fires; the
+ * stack is what spends the screen, not the height.
+ *
+ * So cap the two stacks rather than hide what they say: nothing is lost, the
+ * rest of a long stage summary moves under the reader's thumb, and the model
+ * keeps a band worth turning. The stacks in the top bar already scrolled and
+ * already carried the `has-more` fade; the read-out scrolled nowhere and had
+ * no cue, so capping it first cut a sentence flat mid-word — `App.js` now
+ * marks it too. Held to portrait: in landscape the height rules above already
+ * own this, and a 40dvh console there would cover the subject it describes.
+ */
+@media (max-width: 560px) and (orientation: portrait) {
+  /* 26dvh was 179px against a 177px bar: a ceiling that never touched it. What
+     the bar can give is decided by what its two columns must keep — the legend
+     is the key to the colours the slider is changing, so it is not allowed to
+     scroll away. Both columns stack their content from the top, so a ceiling
+     here spends the bottom of each: the left gives up the tail of "where this
+     can be seen next", the right gives up the feedback button, and the legend,
+     the title and the review badge all stay. */
+  .top-bar {
+    max-height: 20dvh !important;
+  }
+
+  /* What the bar must keep is what the scene said it must keep. A read-out
+     that declared a compact set has named the rows a reader cannot do without,
+     and 20dvh is 133px against 667 — three of `cardiac-output`'s four, with
+     the filling pressure cut off, which is the wrong half of what that scene
+     teaches. 30dvh is 200px and holds all four with the legend above them.
+     Scenes that declare nothing are untouched. */
+  .top-bar:has(.metrics.has-compact) {
+    max-height: 30dvh !important;
+  }
+
+  .console {
+    max-height: 40dvh !important;
+  }
+
+  /* The controls are the last thing that may be scrolled out of reach, so the
+     prose above them is what gives: the console is already a flex column, and
+     this is the only child in it that can absorb a cap. */
+  .stage-readout {
+    min-height: 0 !important;
+    overflow-y: auto !important;
   }
 }
 
@@ -2663,11 +3535,54 @@
    Collapsed by default. A scene without the Prototype badge is asking to be
    believed, and the boundary of that claim belongs on the same screen. */
 .model-scope {
-  width: 236px;
+  /* 236px where the column has room, and never wider than the column.
+     `.top-left` is 146px on a 375px phone and clips its overflow-x, so a fixed
+     236px panel had most of its toggle cut away: painted, and not reachable.
+     Found by driving the reader's path to "Model scope & sources" at 375x667.
+
+     `max-width` repeats the 236px because `min(..., 100%)` is an *indefinite*
+     size while the column is being measured: the column then asks for the
+     panel's max-content instead — one unwrapped sentence of prose — and
+     `.top-left` claimed 1022px of a 1252px bar at 1280x720 while still drawing
+     236px. The rail got the remainder, 219px, and clipped the 340px structure
+     panel inside it: the search box and "pick a structure from the list" lost
+     their first characters. A definite cap keeps the column honest. */
+  width: min(236px, 100%);
+  max-width: 236px;
   padding: 0;
   overflow: hidden;
 }
 
+/* Neither of these may be shrunk to fit the column.
+ *
+ * `.top-left` is a flex column and its children shrink by default, and both of
+ * these clip their overflow — so at 844x390, where the title card takes 95px of
+ * a 102px column, the onward panel was squeezed to **2px** and its 32px toggle
+ * was clipped out of it, painted under the console and clickable by nothing.
+ * A reader on a landscape phone had no way back to the anatomy.
+ *
+ * Same rule, same reason as `.rail.is-anatomy:not(.is-anatomy-docked) >
+ * .anatomy-panel` above: a flex item that overflows its box is not a smaller
+ * item, it is a broken one. It keeps its height and the column scrolls, which
+ * `.top-left` is already set up to do.
+ */
+.model-scope,
+.related-scenes {
+  flex: none;
+}
+
+/* ---------- where else this subject is shown ----------
+   Same shape as the scope panel above it and the same width, because they read
+   as a pair: what the model does not represent, and where the rest is. That
+   includes the definite `max-width`: see the note on `.model-scope` above. */
+.related-scenes {
+  width: min(236px, 100%);
+  max-width: 236px;
+  padding: 0;
+  overflow: hidden;
+}
+
+.related-toggle,
 .scope-toggle {
   display: block;
   width: 100%;
@@ -2682,16 +3597,19 @@
   cursor: pointer;
 }
 
+.related-toggle::after,
 .scope-toggle::after {
   content: '＋';
   float: right;
   color: var(--ink-faint);
 }
 
+.related-scenes.is-open .related-toggle::after,
 .model-scope.is-open .scope-toggle::after {
   content: '−';
 }
 
+.related-toggle:hover,
 .scope-toggle:hover {
   color: var(--ink);
 }
@@ -2751,7 +3669,77 @@
 }
 
 .scope-cautions .scope-item {
-  color: rgba(255, 205, 160, 0.85);
+  color: var(--caution-ink);
+}
+
+/* The way on. An arrow rather than a bullet, because these are the only items
+   in the panel a reader is meant to act on. */
+.related-body {
+  padding: 0 11px 9px;
+}
+
+.related-list {
+  margin: 0;
+  padding: 0 0 0 12px;
+  list-style: none;
+}
+
+.related-item {
+  position: relative;
+  font-size: 10px;
+  line-height: 1.45;
+  color: var(--ink-dim);
+  padding-bottom: 7px;
+}
+
+.related-item::before {
+  content: '\2192';
+  position: absolute;
+  left: -12px;
+  top: 1px;
+  font-size: 9px;
+  color: var(--ink-faint);
+}
+
+.related-link {
+  display: block;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+}
+
+.related-link:hover,
+.related-link:focus-visible {
+  border-bottom-color: currentColor;
+}
+
+.related-why {
+  display: block;
+  color: var(--ink-dim);
+}
+
+/* Said before the reader follows the link, not after. A schematic gets the
+   caution colour because "this is not a zoom" is a limit of the model; a
+   magnified real part is simply information. */
+.related-scale {
+  display: block;
+  font-size: 9px;
+  letter-spacing: 0.02em;
+  color: var(--ink-faint);
+}
+
+.related-scale[data-scale='schematic'] {
+  color: var(--caution-ink);
+}
+
+/* The sentence that has to stay beside the links: other models, and — for the
+   brain — another scale entirely. */
+.related-note {
+  margin: 5px 0 0;
+  font-size: 10px;
+  line-height: 1.5;
+  color: var(--caution-ink);
 }
 
 .scope-evidence {
@@ -2933,4 +3921,98 @@
   color: var(--ink);
   border-color: rgba(150, 220, 255, 0.42);
   background: rgba(150, 220, 255, 0.12);
+}
+
+/* A scrolling region that is clipped looks exactly like one that ends there.
+   `markScrollable` sets this while content remains below the fold, so the last
+   few pixels fade instead of being cut flat. It costs no layout space, which
+   matters most on the short windows where the clipping happens. */
+.rail.has-more,
+.top-left.has-more,
+.stage-readout.has-more,
+.inspection-panel.has-more {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 20px), transparent 100%);
+}
+
+/*
+ * On a phone the display panel is a sheet at the foot of the frame.
+ *
+ * In the rail it only ever got a ~200px column beside the title card, which
+ * forced the six viewpoints into a cramped two-column grid, clipped "Neutral
+ * studio", and on circulation showed 208px of a panel that wanted 340. It also
+ * held the right half of the screen from top to bottom — the worst shape to
+ * leave a model in, because a wide short band shows an organ better than a
+ * narrow tall slot.
+ *
+ * Only the panel moves. The selection card and the legend stay in the rail and
+ * simply move up into the space it leaves. The sheet is opaque rather than the
+ * usual translucent panel: over a model it would read as a smear, and over the
+ * chrome behind it as a rendering fault.
+ */
+/* The sheet needs a band to sit in. Below this height there is none — a 320x568
+   phone spends it all on the navigation, the cards and the console — so the
+   panel stays in the rail there, scrolling, which is the documented fallback. */
+@media (max-width: 560px) and (min-height: 640px) {
+  /*
+   * `.rail >`, because this only makes sense for the panel that sits in the
+   * rail on its own.
+   *
+   * An anatomy scene hands the same element to the anatomy panel, where it is a
+   * block inside the Display tab. `position: fixed` took it out of that tab's
+   * flow while the tab still reserved its height, so at 375x667 the panel
+   * floated over the fixed views that follow it and `.inspection-footer`
+   * covered the "Inside the chambers" button: painted, and not pressable. Found
+   * by driving the reader's own path at that size.
+   */
+  .rail > .inspection-panel:not([hidden]) {
+    position: fixed;
+    left: max(14px, env(safe-area-inset-left));
+    right: max(14px, env(safe-area-inset-right));
+    bottom: calc(var(--console-height, 0px) + 20px);
+    z-index: 12;
+    width: auto;
+    max-width: none;
+    min-height: 0;
+    /* Never taller than the band above the console, less the room the title and
+       selection cards need. A tall console (circulation ships 359px of one)
+       would otherwise push the sheet up into them. */
+    /* Floored for the same reason as the parts sheet, and measured the same
+       way: the subtraction reached 38px on the kidney, where the top bar's
+       "what is shown elsewhere" panel is 298px tall on a phone. 240px holds
+       this sheet's head and its first row of choices. */
+    max-height: min(
+      50dvh,
+      max(240px, calc(100dvh - var(--console-height, 0px) - var(--chrome-bottom, 0px) - 22px))
+    );
+    background: var(--panel-sheet);
+    box-shadow: var(--shadow);
+  }
+
+  /* With the full width there is room for the six viewpoints in two rows. */
+  .inspection-views {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* These hold on every phone, sheet or no sheet. */
+@media (max-width: 560px) {
+  /* What stays in the rail has to fit it. The selection card asks for 242px in
+     a 192px rail, and a flex item is free to overflow its container: it was
+     spilling 50px to the left, under the title card, whether the panel was open
+     or not. Wrapping is the right answer for prose. */
+  .rail > *:not(.inspection-panel) {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  /* Three labels in a 192px row broke mid-word ("UIを隠 / す"). Let each keep
+     its own line and wrap the row instead. */
+  .rail-buttons {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .rail-buttons > * {
+    white-space: nowrap;
+  }
 }

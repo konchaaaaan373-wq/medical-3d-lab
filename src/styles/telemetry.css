@@ -1,0 +1,392 @@
+/* Consent banner and the in-product feedback route.
+   Both are product chrome: they sit above every surface, they must remain
+   usable when the renderer never started, and they must not cover the model. */
+
+.consent-banner {
+  position: fixed;
+  left: 50%;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 40;
+  width: min(760px, calc(100vw - 24px));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 18px;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--panel-strong);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(14px);
+  pointer-events: auto;
+}
+
+/**
+ * On a scene the bottom of the frame is not free.
+ *
+ * Every scene pins its console — the stage steps, the story and compare
+ * buttons, the zoom and view controls — to the bottom edge, and the banner was
+ * landing on top of it. Measured: at 1440x900 it covered eight controls, and
+ * at 390x844 it covered the console entirely, every stage button included. A
+ * first-time visitor could not touch the product until they had answered a
+ * question about analytics, which is the worst possible trade — and it was
+ * invisible to the viewport check, which measured overflow and target sizes
+ * and had no notion of one thing sitting on another.
+ *
+ * The fix is layout rather than arithmetic. `#ui` is already a flex column
+ * with `justify-content: space-between`; putting the banner *in* that column
+ * makes the top bar, the banner and the console three items that share the
+ * height, so the console cannot be covered at any viewport size. The first
+ * attempt here was a `top` and a `max-height` tuned against a 844px-tall
+ * phone, and it still covered the stage buttons at 320x568 — which is the
+ * whole argument against tuned constants: they are correct at the size they
+ * were measured at.
+ *
+ * Reading surfaces keep the fixed bottom bar. There `#ui` is a document, the
+ * page scrolls, and anything the banner covers can be scrolled clear of it.
+ */
+html[data-route='scene'] .consent-banner {
+  position: static;
+  transform: none;
+  align-self: center;
+  width: min(760px, 100%);
+  /* Between the title bar and the console, in that order, whatever order the
+     elements happen to have been appended in. */
+  order: 0;
+  /* And the one that yields. A 408px notice in a 568px frame pushed the
+     console off the bottom of the screen — swapping a covered console for an
+     unreachable one. `min-height: 0` is what lets a flex item shrink below its
+     content; without it the default `min-height: auto` makes the banner
+     immovable and something else has to go. */
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+html[data-route='scene'] .top-bar {
+  order: -1;
+}
+
+html[data-route='scene'] .console {
+  order: 1;
+}
+
+.consent-copy {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.consent-title {
+  margin: 0 0 4px;
+  display: flex;
+  flex-direction: column;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.consent-detail {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--ink-dim);
+}
+
+.consent-actions {
+  display: flex;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+/* Refusing is the same weight as accepting: only the accent differs, and the
+   two buttons are the same size. A "no" that is harder to click is not a no. */
+.consent-button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 108px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.consent-button:hover {
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+}
+
+.consent-button.primary {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--ink);
+}
+
+.feedback-trigger {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--ink-dim);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.feedback-trigger:hover {
+  color: var(--ink);
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
+}
+
+/* `display: grid` below outranks the user-agent's `[hidden] { display: none }`,
+   so without this the dialog is open on every page load. It is the oldest trap
+   in `hidden` and it is invisible to a unit test — only a render shows it. */
+.feedback-overlay[hidden] {
+  display: none;
+}
+
+.feedback-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: clamp(14px, 4vw, 40px);
+  background: rgba(13, 12, 10, 0.72);
+  backdrop-filter: blur(6px);
+  pointer-events: auto;
+  overflow: auto;
+}
+
+.feedback-dialog {
+  width: min(560px, 100%);
+  padding: clamp(18px, 3.5vw, 28px);
+  border-radius: 18px;
+}
+
+.feedback-title {
+  margin: 0 0 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: clamp(18px, 3vw, 22px);
+  line-height: 1.15;
+}
+
+.feedback-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.feedback-categories {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.feedback-category {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.02);
+  color: var(--ink-dim);
+  font: inherit;
+  font-size: 11.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.feedback-category[aria-checked='true'] {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--ink);
+}
+
+.feedback-message,
+.feedback-contact {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: rgba(15, 14, 12, 0.7);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  resize: vertical;
+}
+
+.feedback-message:focus-visible,
+.feedback-contact:focus-visible,
+.feedback-category:focus-visible,
+.consent-button:focus-visible,
+.feedback-trigger:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.feedback-privacy {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--ink-faint);
+}
+
+.feedback-problems {
+  margin: 0;
+  font-size: 11.5px;
+  color: #ffb4b4;
+}
+
+.feedback-status {
+  margin: 0;
+  min-height: 15px;
+  font-size: 11.5px;
+  color: var(--ink-dim);
+}
+
+.feedback-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.feedback-cancel,
+.feedback-submit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 9px 18px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.feedback-submit.primary {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.feedback-submit[disabled] {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+@media (max-width: 560px) {
+  .consent-banner {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .consent-actions .consent-button {
+    flex: 1 1 0;
+  }
+
+  .feedback-categories {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .consent-banner,
+  .feedback-overlay {
+    backdrop-filter: none;
+  }
+}
+
+/* A shell surface has no button rail, so the trigger floats. Kept clear of the
+   consent banner and of the safe area, and out of the way of a model. */
+.feedback-trigger.is-floating {
+  position: fixed;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  z-index: 35;
+  background: var(--panel-strong);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(10px);
+  pointer-events: auto;
+}
+
+/* While the consent question is open the floating trigger would sit on top of
+   it on a phone. The question is answered once; the trigger can wait. */
+#ui:has(.consent-banner) .feedback-trigger.is-floating {
+  display: none;
+}
+
+/* --------------------------------------------------------------------------
+   The light surfaces
+
+   Trust and the legal documents are light editorial pages, and the consent
+   banner and the feedback trigger are built for the dark overlay chrome that
+   sits on a canvas. Dropped onto a near-white page unchanged they read as
+   something the page did not mean to contain.
+
+   Colours from `src/styles/palette.js` (`TRUST_INK`), so they are contrast-
+   checked with the rest of that surface rather than picked by eye.
+   -------------------------------------------------------------------------- */
+html[data-route='trust'] .consent-banner,
+html[data-route='legal'] .consent-banner {
+  background: #ffffff;
+  border-color: rgba(41, 40, 38, 0.16);
+  box-shadow: 0 14px 40px rgba(41, 40, 38, 0.14);
+}
+
+html[data-route='trust'] .consent-title,
+html[data-route='legal'] .consent-title {
+  color: #292826;
+}
+
+html[data-route='trust'] .consent-detail,
+html[data-route='legal'] .consent-detail {
+  color: #425054;
+}
+
+html[data-route='trust'] .consent-button,
+html[data-route='legal'] .consent-button {
+  background: rgba(41, 40, 38, 0.04);
+  border-color: rgba(41, 40, 38, 0.2);
+  color: #292826;
+}
+
+html[data-route='trust'] .consent-button.primary,
+html[data-route='legal'] .consent-button.primary {
+  background: #292826;
+  border-color: #292826;
+  color: #f5f3ee;
+}
+
+html[data-route='trust'] .feedback-trigger.is-floating,
+html[data-route='legal'] .feedback-trigger.is-floating {
+  background: #ffffff;
+  border-color: rgba(41, 40, 38, 0.2);
+  color: #425054;
+  box-shadow: 0 10px 28px rgba(41, 40, 38, 0.14);
+}
+
+html[data-route='trust'] .feedback-trigger.is-floating:hover,
+html[data-route='legal'] .feedback-trigger.is-floating:hover {
+  color: #292826;
+  border-color: rgba(41, 40, 38, 0.42);
+}

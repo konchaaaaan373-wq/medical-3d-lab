@@ -1,5 +1,7 @@
 import { commerceReadiness, planIsSellable } from '../../src/access/commerceReadiness.js';
 import { json, stripeGet } from '../lib/billing.js';
+import { billingConfiguration } from '../lib/billingConfiguration.js';
+import { cachedStripeCommerceReadiness } from '../lib/billingReadiness.js';
 
 const PLAN_PRICE_ENV = Object.freeze({
   patient: 'STRIPE_PRICE_PATIENT',
@@ -7,18 +9,9 @@ const PLAN_PRICE_ENV = Object.freeze({
   complete: 'STRIPE_PRICE_COMPLETE',
 });
 
-const hasAny = (...names) => names.some((name) => Boolean(process.env[name]));
-
-function billingInfrastructureConfigured() {
-  return (
-    Boolean(process.env.SUPABASE_URL) &&
-    hasAny('SUPABASE_PUBLISHABLE_KEY', 'SUPABASE_ANON_KEY') &&
-    hasAny('SUPABASE_SECRET_KEY', 'SUPABASE_SERVICE_ROLE_KEY') &&
-    Boolean(process.env.STRIPE_SECRET_KEY) &&
-    Boolean(process.env.STRIPE_WEBHOOK_SECRET) &&
-    Object.values(PLAN_PRICE_ENV).every((name) => Boolean(process.env[name]))
-  );
-}
+export const config = {
+  rateLimit: { windowLimit: 30, windowSize: 60, aggregateBy: ['ip', 'domain'] },
+};
 
 const safePrice = (price) => ({
   active: Boolean(price?.active),
@@ -33,7 +26,13 @@ const safePrice = (price) => ({
 });
 
 const priceIsUsable = (price) =>
-  Boolean(price?.active && price?.recurring && Number.isFinite(price?.unitAmount) && price?.currency);
+  Boolean(
+    price?.active &&
+      price?.recurring &&
+      Number.isFinite(price?.unitAmount) &&
+      price.unitAmount > 0 &&
+      price?.currency
+  );
 
 /**
  * Public price catalogue for rendering the purchase surface.
@@ -43,16 +42,20 @@ const priceIsUsable = (price) =>
  * not even get advertised as a priced plan. Checkout repeats the same gate and
  * therefore cannot be bypassed by calling the function directly.
  */
-export default async (request) => {
+export default async (request, context) => {
   if (request.method !== 'GET') return json(405, { error: 'Method not allowed' });
 
-  if (!billingInfrastructureConfigured()) {
+  if (!billingConfiguration(process.env, context?.deploy?.context).configured) {
     return json(200, { billingConfigured: false, commerceReady: false, plans: {} });
   }
 
   const readiness = commerceReadiness();
 
   try {
+    const stripeReadiness = await cachedStripeCommerceReadiness({ environment: process.env });
+    if (!stripeReadiness.ready) {
+      return json(200, { billingConfigured: false, commerceReady: false, plans: {} });
+    }
     const entries = await Promise.all(
       Object.entries(PLAN_PRICE_ENV).map(async ([plan, envName]) => {
         if (!planIsSellable(plan, readiness)) {
@@ -79,7 +82,7 @@ export default async (request) => {
       plans,
     });
   } catch (error) {
-    console.error('plan-catalog', error);
+    console.error('plan-catalog failed', { code: error?.code ?? 'unknown' });
     return json(200, { billingConfigured: false, commerceReady: false, plans: {} });
   }
 };

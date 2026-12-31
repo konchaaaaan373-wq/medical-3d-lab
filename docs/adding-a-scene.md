@@ -10,6 +10,20 @@
 
 **コードを 1 行も書く前に、この 7 問に答えてください。**
 答えられない項目があるなら、そのテーマはまだ実装の段階にありません。
+
+**0 問目（BYOKI MOTION のモデル採用ルール、2026-09-30）: 操作または時間変化によって、
+静止画や文章より理解がはっきり深まるか。** YES なら BYOKI MOTION 向き、NO なら
+無理に interactive model にしない。単純な解剖確認だけのモデルを主力にしない（解剖は、
+病態モデルが指す場所を確かめる補助の棚です）。同じ文を `#/about` が読者に言っています。
+代表的な候補（約束ではなく、この問いに YES と答えやすい主題の例）: 昇圧薬と循環動態、
+Aβ 凝集、頸動脈プラーク → 塞栓 → 脳梗塞、高血圧 → 脳・心・腎、がんの浸潤・転移、
+換気・ガス交換、腎の濾過と体液バランス。
+
+病態モデルを足したら、`src/data/modelShowcase.js` にカードの「問い」（モデルの出力で
+確かめた 1 文）と写真（`npm run posters`）を、変化の説明を持つなら
+`「今、何が起きた？」` の規則（`src/app/changeExplanation.js` の形、Medical / Patient の
+2 声）を足します。タイトルの「病態モデル / 系統」、「解剖を確認」、「このモデルについて」は
+カタログから自動で付きます。
 判断基準の背景は [`product-principles.md`](product-principles.md)。
 
 | # | 問い | 落ちる例 |
@@ -273,7 +287,15 @@ export class HeartFailureScene {
 | `getPressureVolume()` | 圧-容積ループのパネルが出ます（後述） |
 | `getModelControls()` / `setModelControl(id, value)` / `resetModelControls()` | モデルの入力を動かす操作群。3 つ揃って実装します |
 | `getLearningModules()` | ガイド付き教材。実装したシーンだけ `Learn` ボタンが出ます（後述） |
+| `getInspectionViews()` / `getInspectionView(id)` / `setInspectionView(id)` | 解剖学的方向など、scene 固有の再現可能な視点。未実装なら App が医学的名称を使わない model-relative view を生成します |
+| `getInspectionModes()` / `getInspectionMode()` / `setInspectionMode(id)` | 同じ医学 state の意味ある表示方式（例: 部位別配色／通常解剖色）。任意色変更には使いません |
 | `LEGEND[].activeFrom` | その分子種・要素が登場する進行度。それまで凡例は減光表示になります |
+
+表示フックは `setProgress()` / `setModelControl()` と完全に別です。医学 state を
+変更せず、物体の位置を動かさず、色が医学的な量を符号化している scene ではその色を
+上書きしません。共通の背景・ラベル表示・model-relative view・表示リセットは実装
+しなくても App から提供されます。契約と命名規則は
+[`architecture/spatial-inspection.md`](architecture/spatial-inspection.md) を参照してください。
 
 `getMetrics()` は次の形式の配列を返します。
 
@@ -370,12 +392,22 @@ export { HeartFailureScene as default, HeartFailureScene } from './HeartFailureS
 {
   id: 'breathing-lungs',        // URL（#/<slug>）。公開後は変えない
   slug: 'breathing-lungs',
-  titleEn: 'Breathing lungs',
-  titleJa: '呼吸と肺',
+  titleEn: 'Breathing lungs',   // 教科書的な正式名。Explorer・検索・お気に入り・
+  titleJa: '呼吸と肺',           // Landing・シーンヘッダ・metadata・social card はすべてここから導出
+  // storyTitleEn / storyTitleJa: 物語的な問い（例: 'Where the water goes'）を残したい
+  // ときだけ、両言語セットで宣言する。正式名の代わりにはならず、カードに添えて出る
   system: 'respiratory',
   organ: 'lungs',               // どこに分類されるか
   organs: ['lungs', 'airway'],  // 実際に描いている臓器すべて（省略時は [organ]）
   disease: null,                // 正常生理なら null、疾患シーンなら疾患 id
+  conditions: ['pneumonia', 'CAP', '市中肺炎'],
+                                // 検索語。画面に出る病名・一般的な略称・日本語表記を並べる
+                                // （省略時は [disease]）。3 文字以下の英字は単語一致で検索される
+  uses: ['education', 'clinical-learning'],
+                                // 想定用途: 'patient' | 'education' | 'clinical-learning'
+                                // （省略時は ['education']）。'patient' は宣言しても、
+                                // reviewed 以上 + 現行系統の医学レビュー完了まで
+                                // バッジ・フィルタには出ない（features.js と同じ fail closed）
   status: 'prototype',
   description: '...',           // Organ Explorer のカード（英）
   descriptionJa: '...',         //                        （日）
@@ -618,6 +650,19 @@ mislead**」です。ここが薄いモデルカードは、書く価値があ�
 Prototype バッジが外れるということは「この画面の数字は信じてよい」と
 言うことなので、**その主張の境界も同じ画面の上になければなりません。**
 リポジトリを探しに行かないと分からない、では遅すぎます。
+
+### そして、model profile — 主張の種類の登録
+
+4 点が揃ったら、そのシーンが**どの種類の主張をしているか**を
+`src/catalog/modelProfiles.js` に登録し、`SCENE_MANIFEST` の `modelProfile`
+から参照します。形の出典（procedural か atlas か）、数値の重さ（illustrative か
+mechanistic か）、誰を表すか（representative）、用途と禁止用途——いずれも
+閉じた語彙で、model card の文章を複製しません。根拠が曖昧なら低い区分にし、
+`externally-validated` や `clinical-care` を推測で付けないでください。
+`patient: true` を持つシーンは `patient-explanation` を宣言します（逆は要求しません——
+無料の患者説明シーンは許容します）。規則の全文は
+[`architecture/intended-use-and-model-provenance.md`](architecture/intended-use-and-model-provenance.md)、
+検査は `tests/model-profiles.test.js`。
 
 ### そのほか、`alpha` 以上のシーンが持つもの
 
