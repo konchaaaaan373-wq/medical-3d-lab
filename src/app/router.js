@@ -1,10 +1,16 @@
 import {
+  ABOUT_SLUG,
+  ANATOMY_SLUG,
   EXPLORER_SLUG,
   LAB_SLUG,
+  MODELS_SLUG,
+  PATHOLOGY_SLUG,
+  PATIENT_SLUG,
   resolveSceneId,
   sceneBySlug,
 } from '../catalog/index.js';
 import { LEGAL_SLUGS } from '../data/legalRoutes.js';
+import { hashWithParam } from './hashQuery.js';
 
 /**
  * Everything the URL can point at.
@@ -17,9 +23,15 @@ import { LEGAL_SLUGS } from '../data/legalRoutes.js';
  */
 
 /** `#/explore` is accepted as well, because it is the word half of us reach for. */
-const EXPLORER_ALIASES = new Set([EXPLORER_SLUG, 'explore']);
+const EXPLORER_ALIASES = new Set([EXPLORER_SLUG, 'explore', ANATOMY_SLUG]);
 const LAB_ALIASES = new Set([LAB_SLUG, 'experimental']);
 const TRUST_ALIASES = new Set(['trust', 'evidence']);
+/** The disease-model list: where "病態モデル" in a mechanism scene's breadcrumb goes. */
+const PATHOLOGY_ALIASES = new Set([MODELS_SLUG, PATHOLOGY_SLUG]);
+/** What BYOKI MOTION is (`src/app/About.js`). */
+const ABOUT_ALIASES = new Set([ABOUT_SLUG]);
+/** The patient-explanation entrance: questions, each opening a model in that purpose. */
+const PATIENT_ALIASES = new Set([PATIENT_SLUG]);
 const LANDING_ALIASES = new Set(['', 'home']);
 /** One slug per legal document, declared in `src/data/legal.js`. */
 const LEGAL_ALIASES = new Set(LEGAL_SLUGS);
@@ -92,6 +104,37 @@ export function trustFocusOf(hash = '') {
 }
 
 /**
+ * Which screen of a model a scene route asks for, or `null` for its default.
+ *
+ * `#/cardiac-output?view=detail` is the full cardiac-output model;
+ * `#/cardiac-output` its introductory lesson. A query, like `structure`,
+ * because the address is still the one model — same catalogue entry, same
+ * publication record. Unlike `structure` it **is** part of what `sameRoute`
+ * compares: the two views are different scene classes with different shells,
+ * and moving between them builds a new one (`loadScene`'s `view`).
+ *
+ * Only the characters a view name can have; anything else is no view.
+ *
+ * @param {string} hash
+ * @returns {string|null}
+ */
+export function viewOf(hash = '') {
+  const value = queryValue(hash, 'view');
+  return value && /^[a-z][a-z0-9-]{0,31}$/.test(value) ? value : null;
+}
+
+/**
+ * The same hash, asking for `view` — or for the default screen when `view` is
+ * null. Every other part of the query is kept as written.
+ *
+ * @param {string} hash
+ * @param {string|null} view
+ */
+export function hashWithView(hash, view) {
+  return hashWithParam(hash, 'view', view || null);
+}
+
+/**
  * Is this hash an in-page anchor rather than a route?
  *
  * Every route in this product is written `#/something`. A hash without that
@@ -115,7 +158,7 @@ export function isInPageAnchor(hash = '') {
 
 /**
  * @param {string} hash
- * @returns {{kind:'landing'}|{kind:'explorer'}|{kind:'lab'}
+ * @returns {{kind:'landing'}|{kind:'explorer'}|{kind:'lab'}|{kind:'pathology'}|{kind:'patient'}
  *   |{kind:'trust',focusId:string|null}
  *   |{kind:'legal',docId:string}|{kind:'scene',sceneId:string,structureId:string|null}}
  */
@@ -124,9 +167,19 @@ export function resolveRoute(hash = '') {
   if (LANDING_ALIASES.has(slug)) return { kind: 'landing' };
   if (EXPLORER_ALIASES.has(slug)) return { kind: 'explorer' };
   if (LAB_ALIASES.has(slug)) return { kind: 'lab' };
+  if (PATHOLOGY_ALIASES.has(slug)) return { kind: 'pathology' };
+  if (ABOUT_ALIASES.has(slug)) return { kind: 'about', focusId: queryValue(hash, 'section') };
+  if (PATIENT_ALIASES.has(slug)) return { kind: 'patient' };
   if (TRUST_ALIASES.has(slug)) return { kind: 'trust', focusId: trustFocusOf(hash) };
   if (LEGAL_ALIASES.has(slug)) return { kind: 'legal', docId: slug };
-  return { kind: 'scene', sceneId: resolveSceneId(hash), structureId: structureOf(hash) };
+  const view = viewOf(hash);
+  return {
+    kind: 'scene',
+    sceneId: resolveSceneId(hash),
+    structureId: structureOf(hash),
+    // Only when one is asked for, so a route without a view reads as it always did.
+    ...(view ? { view } : {}),
+  };
 }
 
 /**
@@ -146,6 +199,9 @@ export const DOCUMENT_ROUTE_SLUGS = Object.freeze([
   ...LANDING_ALIASES,
   ...EXPLORER_ALIASES,
   ...LAB_ALIASES,
+  ...PATHOLOGY_ALIASES,
+  ...ABOUT_ALIASES,
+  ...PATIENT_ALIASES,
   ...TRUST_ALIASES,
   ...LEGAL_ALIASES,
 ].sort());
@@ -164,6 +220,9 @@ export const DOCUMENT_ROUTE_KINDS = Object.freeze([
   'landing',
   'explorer',
   'lab',
+  'pathology',
+  'about',
+  'patient',
   'trust',
   'legal',
 ]);
@@ -192,15 +251,21 @@ export const namesScene = (hash = '') => Boolean(sceneBySlug(slugOf(hash)));
 /**
  * True when two hashes address the same thing — used to decide whether to reload.
  *
- * The structure a scene route carries is deliberately not part of the answer:
- * it changes state within the viewer. A Trust model query *is* part of the
- * answer: it changes the document from a picker to a specific record.
+ * The structure a scene route carries is deliberately not part of the answer: it
+ * is state inside a place, not a different place, and reloading the page to
+ * change it would throw away the model the reader is already looking at.
  */
 export function sameRoute(a, b) {
   const left = resolveRoute(a);
   const right = resolveRoute(b);
   // Two legal documents are two routes, not one: `#/terms` and `#/privacy`
   // share a `kind` and must still reload the page.
-  return left.kind === right.kind && left.sceneId === right.sceneId &&
-    left.docId === right.docId && left.focusId === right.focusId;
+  // Two views of one model are two screens with two shells (`viewOf`).
+  return (
+    left.kind === right.kind &&
+    left.sceneId === right.sceneId &&
+    left.docId === right.docId &&
+    (left.kind !== 'trust' || left.focusId === right.focusId) &&
+    (left.view ?? null) === (right.view ?? null)
+  );
 }

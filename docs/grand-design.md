@@ -27,6 +27,7 @@ Last updated: 2026-09-06（現在地の数値は §3 参照）
 | 全モデル共通の表示・定型視点・背景・リセット境界 | [`architecture/spatial-inspection.md`](architecture/spatial-inspection.md) |
 | シーンの追加手順・suitability check・昇格条件 | [`adding-a-scene.md`](adding-a-scene.md) |
 | アーキテクチャ規則 6 か条（semantic geometry など） | [`architecture-rules.md`](architecture-rules.md) |
+| Vanilla SPA / UI framework の拡張限界と再評価条件 | [`architecture/ui-framework-scalability-risk.md`](architecture/ui-framework-scalability-risk.md) |
 | 3D 実装の失敗モードと切り分け手順・完成チェックリスト | [`organ-3d-playbook.md`](organ-3d-playbook.md) |
 | 医学的単純化の記録（シーンごと） | [`medical-notes.md`](medical-notes.md) |
 | 各モデルの主張の根拠（Claim → Source → …） | [`model-evidence/`](model-evidence/) |
@@ -35,14 +36,17 @@ Last updated: 2026-09-06（現在地の数値は §3 参照）
 | **いま何が公開されていて、何がロックされているか** | [`beta-release.md`](beta-release.md) |
 | 公開βを「解剖だけ」にした判断と、それが何を上書きし何を維持したか | [`architecture/adr-2026-09-08-anatomy-only-beta.md`](architecture/adr-2026-09-08-anatomy-only-beta.md) |
 | その「解剖だけ」を外した判断と、外さなかったもの | [`architecture/adr-2026-09-22-mechanism-scene-in-beta.md`](architecture/adr-2026-09-22-mechanism-scene-in-beta.md) |
+| 製品名 BYOKI MOTION、トップレベルの情報設計（Models / About / Medical・Patient）、解剖を補助の棚にしたこと、モデル画面の器 | [`architecture/adr-2026-09-30-byoki-motion.md`](architecture/adr-2026-09-30-byoki-motion.md)（名前の文字列は [`../src/data/brand.js`](../src/data/brand.js)） |
 | UI が読む「いま公開しているモデル」の一覧と契約 | [`../src/catalog/publicManifest.js`](../src/catalog/publicManifest.js)（コードが契約） |
 | 公開までのゲートと実装順（進捗台帳） | [`public-release-roadmap.md`](public-release-roadmap.md) |
 | マージ済みだが未確認・未決定・先送りの個別事項（残課題台帳） | [`follow-ups.md`](follow-ups.md) |
+| **開発中に決まった運用ルール・こだわり**（日付つき。新しい日付が勝ち、古い項目はアーカイブ） | [`rules.md`](rules.md) |
 | リリース手順・ロールバック・障害対応 | [`release-runbook.md`](release-runbook.md) |
 | 性能予算・計測・エラー報告・フィードバック | [`observability.md`](observability.md) |
 | クロール可能なページ・OGP・sitemap | [`discoverability.md`](discoverability.md) |
 | 規約・プライバシー・特商法表記・販売可否の判定 | [`../src/data/legal.js`](../src/data/legal.js) と [`access-and-billing.md`](access-and-billing.md) |
 | キーボード・フォーカス・コントラスト・ズーム | [`accessibility.md`](accessibility.md) |
+| 病態モデルの操作原則と入力契約（全病態共通） | [`pathology-interaction-principles.md`](pathology-interaction-principles.md) |
 | 疾患候補の臓器別トリアージ（検討プール） | [`disease-candidates.md`](disease-candidates.md) |
 | 解剖・アートレビューの記録（実測と残課題） | [`anatomy-review.md`](anatomy-review.md) |
 | 臓器別の精密正確性モデル仕様（目標 A レベル・固定する解剖関係） | [`anatomy-specs.md`](anatomy-specs.md) |
@@ -539,8 +543,10 @@ Claude Code・Codex いずれも、このリポジトリで作業するときの
 ### 読む順
 
 1. `CLAUDE.md`（規則の要約）
-2. 本書 §1 の document map で、触る領域の所有文書を引く
-3. 所有文書の該当節
+2. [`rules.md`](rules.md) の「現行」節（日付つきの運用ルール。本書や所有文書と
+   矛盾したら、日付の新しい項目が勝つ）
+3. 本書 §1 の document map で、触る領域の所有文書を引く
+4. 所有文書の該当節
 
 ### 不変条件 — どのタスクでも破らない
 

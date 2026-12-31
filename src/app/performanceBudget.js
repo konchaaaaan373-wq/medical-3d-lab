@@ -359,8 +359,36 @@ export const BUNDLE_BUDGET_KB = {
   largestChunk: 260,
   /** All CSS, which is loaded eagerly today. */
   css: 120,
-  /** All JS and CSS in the build. */
-  code: 700,
+  /**
+   * All JS and CSS in the build.
+   *
+   * 700 → 715 with the BYOKI MOTION rebrand (2026-09-30). Main measured 696.5;
+   * the branch 711.9 before any trimming. The growth is new surfaces, not
+   * drift: the About page (3.4), the model shell's 「今、何が起きた？」 with its
+   * rules and the reader's side (≈3.7), the model card, shared footer and
+   * wordmark (≈2). The old landing page's stylesheet rules that no script
+   * renders any more were removed in the same change (CSS 52.9 → 52.7 despite
+   * the new brand sheet), which brought it to 708.2. The rest is paid for.
+   *
+   * 715 → 730 with the heart's aorta and its branches (2026-10-01). Main
+   * measured 708.7; the branch 721.8. Almost all of it is the heart scene's own
+   * lazy chunk (16.2 → 26.8): the bilingual textbook account of the aorta and
+   * its twelve branches, collated against the sources the evidence dossier
+   * names; the display range written once for the shader and once for every
+   * click, label and bound; the four schematic segments (`tube.js`, 1.5); and
+   * the two ways of looking. None of it is fetched before a reader opens the
+   * heart, where the two model files are 0.89 MB.
+   *
+   * 730 → 750 with the cardiac-output introductory lesson (#167): its shell,
+   * its page, its circuit diagram (SVG, since the owner's review of 2026-10-01)
+   * and its stylesheet, and the full model's fourth intervention. None of it is
+   * in the entry beyond the router's `?view=` (0.6 kB): the lesson loads with
+   * `#/cardiac-output`, and the full model's scene (28.4 kB with the rebrand's
+   * 「今、何が起きた？」) only with `?view=detail`. Measured 741.6 kB on top of
+   * main's aorta (721.8): the lesson and the fourth intervention are 19.8 of it,
+   * as they were on each main before (696.5 → 716.1, 708.2 → 728.5).
+   */
+  code: 750,
   /**
    * The heaviest single model's media — the geometry one reader downloads when
    * they open one scene.

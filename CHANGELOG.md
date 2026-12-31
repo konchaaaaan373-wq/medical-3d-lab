@@ -14,6 +14,57 @@ Not yet tagged. Gate 0 and most of Gate 1 are complete; the remaining blockers
 are branch protection on `main`, and the parts of device testing that need a
 person: Safari, Firefox, touch and a screen reader.
 
+### Patient explanation and medical education, as two ways into one model
+
+- **Two purposes, named as uses.** A model that has a reviewed patient
+  explanation can be opened for 患者説明 (patient explanation) or 医学教育
+  (medical education). It is the same model and the same solved state; what
+  changes is the wording, the guide, what is shown first and which controls are
+  offered. The header says which purpose you are in — 「患者説明 › the question」
+  or 「医学教育 › system › organ › model」 — and switches between them without
+  reloading the model or moving your view. The purpose is in the address, so a
+  shared link, a reload and Back agree.
+- **Found by the question.** 患者説明 has its own list, `#/patient`, of the
+  questions each explanation answers. It lists only explanations that are
+  published and clinically reviewed; in this release there are none, so it says
+  so and no screen offers a way to it.
+- **Nothing from education leaks into an explanation.** Conditions changed in
+  medical education go back to where the model starts when you switch to
+  patient explanation, and a notice says that they did.
+- **Guides beside the model, not over it.** The teaching guide used to grow the
+  controls up over the heart it was asking about; on a desktop it now sits
+  beside the model.
+- **Cardiac output's two cards are named for what they do**: 「実際に操作する」
+  changes the model and its results, 「アニメーションと表示」 only changes how
+  it is shown.
+- The disease-model list shows a model's maturity and review state under the
+  model rather than above its name.
+
+### One header on every screen, and the models by organ, then layer
+
+- **The same header everywhere.** The front page, the publication record, the
+  legal pages and every 3D model now share one structure: the Medical 3D Lab
+  mark (the way home), the navigation that screen needs, language and sign-in,
+  and a menu (☰) at the end. The 3D models used to wear a different mark and
+  put the language switch and feedback under the parts list.
+- **Organs first, then layers.** Inside a model the row is the organs that are
+  open — brain, heart, lungs, liver — and, for an organ with more than one
+  model, a second row naming its layers: the heart's anatomy, and cardiac
+  output under disease models — the same word as the page's own breadcrumb. It used to mix organ names with a full model title
+  in one row, and on a phone the lungs and the liver fell off its end.
+- **One icon.** The product has an icon now — a cube — in the browser tab and
+  as the way home on a 3D model, where the header used to read
+  `← M/3 Medical 3D Lab | ホーム`. Signed out, the account button says
+  ログイン; signed in, it shows your initial.
+- **The publication ledger is no longer a destination.** 「公開とレビュー」 — the
+  status and review state of every model — was the product's own working
+  record and has left the header, the menu and the top page. Each model's own
+  sources and limits are still linked from that model.
+- **The menu holds the rest, in layers.** Models (organ, then layer) where the
+  row does not already show them; language and account
+  when the screen is too narrow to show them in the row; feedback, the terms,
+  privacy and support — which a 3D model had no route to at all.
+
 ### A disease sequence can now be taken away as a video file
 
 - **The 15-second sequence saves as a video.** On every scene that has one —

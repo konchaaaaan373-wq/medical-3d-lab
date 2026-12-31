@@ -1,3 +1,4 @@
+import { pageTitle } from '../data/brand.js';
 import { el, skipLink } from '../utils/dom.js';
 import { createShellHeader } from '../components/ShellHeader.js';
 import { inLanguage } from '../utils/language.js';
@@ -15,15 +16,17 @@ import {
   organById,
   sceneById,
   sceneRoute,
-  statusById,
   systemsWithOrgans,
 } from '../catalog/index.js';
 import { PUBLIC_MANIFEST } from '../catalog/publicManifest.js';
+import { PATHOLOGY_CATEGORY, isPathologyModelScene } from '../catalog/pathologyModels.js';
+import { sceneCardText, sceneOpenLabel, sceneReviewBadge, sceneStatusBadge } from '../components/SceneCardParts.js';
 import { createPublicModelsExplorer } from './Landing.js';
 import { RELEASED_SCENES, isSceneReleased } from '../catalog/release.js';
 import { betaUnlocked } from './releaseGate.js';
-import { clinicalReviewPresentation } from '../catalog/clinicalReview.js';
 import { activeUsesForScene, productBadgesForScene } from '../access/features.js';
+import { patientExplanationScenes } from '../access/patientPurpose.js';
+import { PATIENT_ROUTE } from '../catalog/index.js';
 import { readSceneLibrary, toggleSceneFavorite } from './sceneLibrary.js';
 import {
   emptyOrganMatchesExplorerFilters,
@@ -97,35 +100,9 @@ export function createExplorer({
       el('span', { class: 'lang-ja', text: ja }),
     ]);
 
-  const badge = (statusId) => {
-    const status = statusById(statusId);
-    if (!status?.badge) return null;
-    return el('span', { class: `status-badge is-${statusId}`, title: status.note }, [
-      el('span', { class: 'lang-en', text: status.label }),
-      el('span', { class: 'lang-ja', text: status.labelJa }),
-    ]);
-  };
+  const badge = sceneStatusBadge;
 
-  const reviewBadge = (scene) => {
-    if (isLab) return null;
-    const review = clinicalReviewPresentation(scene);
-    return el(
-      'span',
-      {
-        class: `status-badge clinical-review-badge is-${review.status}`,
-        // A tooltip holds one language, and this one explains a distinction a
-        // reader is entitled to be confused by — so it says it in theirs.
-        title: inLanguage(
-          'Clinical-review attestation is tracked separately from model maturity.',
-          '臨床レビューの記録は、モデルの成熟度とは別に管理しています。'
-        ),
-      },
-      [
-        el('span', { class: 'lang-en', text: review.en }),
-        el('span', { class: 'lang-ja', text: review.ja }),
-      ]
-    );
-  };
+  const reviewBadge = (scene) => (isLab ? null : sceneReviewBadge(scene));
 
   const productBadges = (scene) =>
     el(
@@ -198,27 +175,20 @@ export function createExplorer({
   const sceneCard = (scene, system, organ) => {
     const body = [
       el('span', { class: 'explorer-scene-kicker' }, [
+        // The same rule as the breadcrumb 「病態モデル ›」 and `#/pathology`
+        // (`catalog/pathologyModels.js`): one definition of the category, so
+        // a scene is not a disease model in one place and 解剖・生理 in another.
         bilingual(
-          scene.disease ? 'Pathophysiology' : 'Anatomy & physiology',
-          scene.disease ? '病態モデル' : '解剖・生理',
+          isPathologyModelScene(scene) ? PATHOLOGY_CATEGORY.en : 'Anatomy & physiology',
+          isPathologyModelScene(scene) ? PATHOLOGY_CATEGORY.ja : '解剖・生理',
           'explorer-scene-kind'
         ),
         badge(scene.status),
       ]),
-      el('span', { class: 'explorer-scene-title' }, [
-        el('span', { class: 'lang-en', text: scene.titleEn }),
-        el('span', { class: 'lang-ja', text: scene.titleJa }),
-      ]),
-      scene.storyTitleEn
-        ? bilingual(scene.storyTitleEn, scene.storyTitleJa, 'explorer-scene-story')
-        : null,
-      el('span', { class: 'explorer-scene-note' }, [
-        el('span', { class: 'lang-en', text: scene.description }),
-        el('span', { class: 'lang-ja', text: scene.descriptionJa }),
-      ]),
+      ...sceneCardText(scene),
       el('span', { class: 'explorer-scene-footer' }, [
         useBadges(scene),
-        bilingual('Open model', 'モデルを開く', 'explorer-scene-open'),
+        sceneOpenLabel(),
       ]),
       el('span', { class: 'explorer-scene-trust' }, [productBadges(scene), reviewBadge(scene)]),
     ].filter(Boolean);
@@ -271,7 +241,7 @@ export function createExplorer({
       : null;
     if (preview) previewMounts.push({ element: preview, organId: organ.id });
 
-    const diseaseCount = organ.scenes.filter((scene) => scene.disease).length;
+    const diseaseCount = organ.scenes.filter(isPathologyModelScene).length;
     const element = el('div', { class: `explorer-organ${organ.scenes.length ? '' : ' is-empty'}` }, [
       el('div', { class: 'explorer-organ-identity' }, [
         el('div', { class: 'explorer-organ-heading' }, [
@@ -404,8 +374,14 @@ export function createExplorer({
     recentShelf,
   ]);
 
+  // A filter that can only ever answer "none" is not a filter. Patient
+  // explanation is offered as a use on a card only after a versioned clinical
+  // review, so while no listed model has one, the 患者説明 chip is left out —
+  // and patient explanation has its own entrance by question (`#/patient`).
+  const patientUseListed = scopedScenes.some((scene) => activeUsesForScene(scene).includes('patient'));
   const search = createExplorerSearchControls({
     scope,
+    modes: patientUseListed ? undefined : ['all', 'education', 'clinical-learning'],
     onChange: (filters) => {
       activeFilters = filters;
       applyFilters();
@@ -503,7 +479,14 @@ export function createExplorer({
         el('div', { class: 'explorer-use-lane-grid' }, [
           useLane('01', 'Patient explanation', '患者説明',
             'A calm visual story with plain language and only the controls needed for conversation. Shown on a model only after a versioned clinical review; models still under review carry no patient badge.',
-            '平易な言葉と必要最小限の操作で、患者さんとの会話に使える説明。版を固定した医学レビュー完了後にモデルごとに有効化し、レビュー未完了のモデルには患者説明バッジを表示しません。'),
+            '平易な言葉と必要最小限の操作で、患者さんとの会話に使える説明。版を固定した医学レビュー完了後にモデルごとに有効化し、レビュー未完了のモデルには患者説明バッジを表示しません。',
+            '',
+            // Its own entrance, by question — only when there is one to open.
+            patientExplanationScenes().length
+              ? el('a', { class: 'explorer-use-lane-link', href: PATIENT_ROUTE }, [
+                  bilingual('Find by question →', '知りたいことから選ぶ →'),
+                ])
+              : null),
           useLane('02', 'Medical education', '医学教育',
             'Mechanism, comparison, prediction and feedback from one internally consistent model.',
             '1つの整合したモデルで、機序・比較・予測・フィードバックまで学ぶ。'),
@@ -584,8 +567,8 @@ export function createExplorer({
   window.addEventListener('keydown', searchShortcut);
 
   document.title = isLab
-    ? 'Experimental Lab — Medical 3D Lab'
-    : 'Organ explorer — Medical 3D Lab';
+    ? pageTitle('Experimental Lab')
+    : pageTitle('解剖 / Anatomy');
 
   return {
     element,
@@ -627,11 +610,12 @@ export function createExplorer({
     return caption;
   }
 
-  function useLane(number, titleEn, titleJa, noteEn, noteJa, className = '') {
+  function useLane(number, titleEn, titleJa, noteEn, noteJa, className = '', link = null) {
     return el('article', { class: `explorer-use-lane ${className}`.trim() }, [
       el('span', { class: 'explorer-use-lane-number', text: number }),
       bilingual(titleEn, titleJa, 'explorer-use-lane-title'),
       bilingual(noteEn, noteJa, 'explorer-use-lane-note'),
+      link,
     ]);
   }
 

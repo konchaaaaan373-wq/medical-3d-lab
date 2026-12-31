@@ -1,3 +1,4 @@
+import { BRAND } from './data/brand.js';
 import './styles/base.css';
 import './styles/reading-surface.css';
 import './styles/ui.css';
@@ -27,7 +28,23 @@ import './styles/legal.css';
 import './styles/product-shell-b6.css';
 import './styles/surface-polish.css';
 import './styles/browser-first-release-polish.css';
+// The header structure every screen shares — the site menu and the zones around
+// it. After the older navigation sheets it replaces the layout of, before the
+// touch floor, which still has the last word on phone target sizes.
+import './styles/site-header.css';
 import './styles/patient-consultation.css';
+// A declared scene arrangement (`meta.layout = 'experiment'`). After the surface
+// sheets so its desktop layout wins, before the touch floor so that still does.
+import './styles/experiment-layout.css';
+import './styles/scene-explain.css';
+// Patient explanation and medical education as two purposes over one model:
+// the header's switch and location, the title card, the patient console, the
+// entrances (`src/app/purpose.js`). After the consultation sheet it adjusts.
+import './styles/purpose.css';
+// BYOKI MOTION's own surfaces and the wordmark (ADR 2026-09-30). After every
+// surface sheet it restyles, before the touch floor, which still has the last
+// word on phone target sizes.
+import './styles/brand.css';
 // Last, and deliberately: it is the one place that owns the 44 px touch floor
 // for phone widths, and it has to outrank every surface sheet that compacts —
 // the consultation view above included.
@@ -38,9 +55,10 @@ import { openingMessage } from './app/destinationName.js';
 import { takeHandover } from './app/sceneHandover.js';
 import { installDeparture } from './app/departure.js';
 import { looksLikeAuthRedirect } from './access/authRedirect.js';
-import { betaUnlocked, routeOpen } from './app/releaseGate.js';
+import { routeOpen } from './app/releaseGate.js';
 import { redirectFor } from './app/routeRedirects.js';
 import { recordSceneVisit } from './app/sceneLibrary.js';
+import { describeAssetProgress, prefetchSceneAssets } from './app/sceneAssetPreload.js';
 import {
   installFinalPagehideCleanup,
   installUiShortcutGuard,
@@ -59,7 +77,7 @@ const ui = document.getElementById('ui');
 
 boot().catch(async (error) => {
   console.error(error);
-  ui.textContent = 'Failed to start Medical 3D Lab.';
+  ui.textContent = `Failed to start ${BRAND.name}.`;
   try {
     const { installTelemetry } = await import('./telemetry/install.js');
     installTelemetry({ surface: 'fallback' }).reporter.capture(error, { handled: false });
@@ -103,7 +121,7 @@ async function boot() {
   // leave, so it must not cost them a Back press to get out of. It also does
   // not fire `hashchange`, so nothing here can loop.
   if (!authRedirect) {
-    const corrected = redirectFor(window.location.hash, { unlocked: betaUnlocked() });
+    const corrected = redirectFor(window.location.hash);
     if (corrected) {
       try {
         window.history.replaceState(window.history.state, '', corrected);
@@ -117,6 +135,14 @@ async function boot() {
   const open = routeOpen(route);
 
   if (open && route.kind === 'scene') recordSceneVisit(route.sceneId);
+
+  // The model files are the largest thing this page fetches, and the scene
+  // would otherwise ask for them only once every chunk in front of it had
+  // arrived — 3.7 s in on a 4G link, with the network idle until then. Fetched
+  // here, they also give the veil below a real number to show.
+  const modelDownload = open && route.kind === 'scene' && typeof __SCENE_ASSET_PRELOADS__ !== 'undefined'
+    ? prefetchSceneAssets({ files: __SCENE_ASSET_PRELOADS__[route.sceneId], baseUrl: import.meta.env.BASE_URL, win: window })
+    : null;
 
   // Every surface leaves the same way, and every surface needs covering while
   // it does. Six handlers here used to answer "is this a navigation" in four
@@ -249,12 +275,51 @@ async function boot() {
   const veilLabel = document.createElement('span');
   veilLabel.textContent =
     openingMessage(window.location.hash, sceneLanguage) ??
-    (sceneLanguage === 'en' ? 'Loading 3D model' : '3Dモデルを読み込んでいます');
+    (sceneLanguage === 'en' ? 'Loading the model' : 'モデルを読み込んでいます');
   const veilBar = document.createElement('span');
   veilBar.className = 'loading-bar';
   veil.replaceChildren(veilLabel, veilBar);
   veil.hidden = false;
   if (!veil.isConnected) document.body.append(veil);
+
+  // How much of the model has arrived. Without it the veil said the same
+  // sentence over a sweeping bar for nine seconds on a 4G link, and nothing
+  // told a reader whether it was moving. The numbers are `aria-hidden`: the
+  // veil is a live region, and a count read aloud every chunk is noise — the
+  // bar carries the same value as a progressbar for anyone who asks.
+  if (modelDownload) {
+    const veilDetail = document.createElement('span');
+    veilDetail.className = 'loading-detail';
+    veilDetail.setAttribute('aria-hidden', 'true');
+    veilBar.setAttribute('role', 'progressbar');
+    veilBar.setAttribute('aria-valuemin', '0');
+    veilBar.setAttribute('aria-valuemax', '100');
+    veil.append(veilDetail);
+    let frame = 0;
+    const paint = (progress) => {
+      frame = 0;
+      const fraction = progress.total ? progress.loaded / progress.total : 0;
+      // Downloading is a known quantity; preparing the model after it is not,
+      // so the bar goes back to saying "working" rather than sitting at 100 %.
+      veilBar.classList.toggle('is-determinate', !progress.done);
+      veilBar.style.setProperty('--progress', fraction.toFixed(3));
+      veilBar.setAttribute('aria-valuenow', String(Math.round(fraction * 100)));
+      veilDetail.textContent = describeAssetProgress(progress, sceneLanguage);
+    };
+    let latest = null;
+    modelDownload.subscribe((progress) => {
+      latest = progress;
+      // Chunks arrive far more often than frames; paint the newest per frame,
+      // and the final state at once so "preparing" never waits on a frame the
+      // decode that follows is about to hold up.
+      if (progress.done) {
+        if (frame) cancelAnimationFrame(frame);
+        paint(progress);
+      } else if (!frame) {
+        frame = requestAnimationFrame(() => paint(latest));
+      }
+    });
+  }
 
   const fallbackStartedAt = Date.now();
   const elapsedSinceNavigation = () =>
@@ -275,8 +340,18 @@ async function boot() {
        */
       onRetryModel: () => window.location.reload(),
     });
-    installAccess({ app, access, ui, sceneId: resolveSceneId() });
+    const modes = installAccess({ app, access, ui, sceneId: resolveSceneId() });
     void accessReady;
+    // Which purpose the address asks for — patient explanation or medical
+    // education — over this one model (`src/app/purposeController.js`). After
+    // the paid modes, because patient explanation *is* one of them.
+    try {
+      const { installPurpose } = await import('./app/purposeController.js');
+      await installPurpose({ app, ui, sceneId: resolveSceneId(), modes });
+    } catch (error) {
+      // The model is on screen and works in medical education without this.
+      console.warn('[purpose] not installed', error);
+    }
 
     // The shared anatomy implementation owns the actual panel and its state.
     // Work only opts its presentation adapter in when that real panel exists.
@@ -310,7 +385,7 @@ async function boot() {
         ui,
         surface: 'scene',
         sceneId: route.sceneId,
-        placement: 'rail',
+        placement: 'menu',
       }),
       (observability) => reportSceneStart(
         observability,

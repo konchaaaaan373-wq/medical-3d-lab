@@ -61,8 +61,10 @@ test('reading routes use direct headings and legal prose remains body-sized', ()
   const legal = read('src/app/Legal.js');
   const css = read('src/styles/surface-polish.css');
 
-  assert.match(landing, /Public beta/);
-  assert.match(landing, /3D anatomy model/);
+  // BYOKI MOTION (2026-09-30): the front door is the product's name and
+  // promise, read from the one place they live — not an anatomy atlas's title.
+  assert.match(landing, /BRAND\.tagline/);
+  assert.doesNotMatch(landing, /人体の3D解剖モデル/);
   assert.match(trust, /Explore 3D models/);
   assert.match(trust, /公開中の3Dモデル/);
   assert.doesNotMatch(trust, /Maturity and medical review are different claims/);
@@ -71,9 +73,12 @@ test('reading routes use direct headings and legal prose remains body-sized', ()
   // information", pressed with a model on screen, promised something about
   // that model and arrived at a ledger of seventy.
   assert.match(legal, /createShellHeader\(/);
+  // The header no longer offers the publication record at all (owner's
+  // decision, 2026-09-27): it is the product's own ledger, not a reader's
+  // destination.
   const shell = read('src/components/ShellHeader.js');
-  assert.match(shell, /ja: '公開とレビュー'/);
-  assert.match(shell, /route: MODEL_INFO_ROUTE/);
+  assert.doesNotMatch(shell, /ja: '公開とレビュー'/);
+  assert.doesNotMatch(shell, /route: MODEL_INFO_ROUTE/);
   // The size `.legal-body p` ends up with, not "somewhere after that selector
   // there is a 16px": the anchored form reads the first `font-size` it finds
   // after one spelling of the selector, which is two of this repo's recorded
@@ -108,6 +113,6 @@ test('mixed light and dark model surfaces keep small text and focus visible', ()
   );
   assert.match(
     css,
-    /html\[data-route='explorer'\] \.public-models \.landing-demo :focus-visible\s*\{[^}]*outline-color:\s*#38e1ef;/s
+    /html\[data-route='explorer'\] \.public-models \.landing-demo :focus-visible\s*\{[^}]*outline-color:\s*var\(--accent\);/s
   );
 });

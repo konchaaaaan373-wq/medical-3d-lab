@@ -48,6 +48,11 @@ const ROUTE_ELEMENT_STATE = Object.freeze({
   landing: 'landing',
   explorer: 'explorer',
   lab: 'explorer',
+  // A list of models, like the explorer, and on the explorer's ground.
+  pathology: 'explorer',
+  patient: 'explorer',
+  // A document on the landing page's ground: what the product is, not a list.
+  about: 'landing',
   trust: 'trust',
   legal: 'legal',
 });
@@ -57,6 +62,9 @@ const TELEMETRY_SURFACE = Object.freeze({
   landing: 'landing',
   explorer: 'explorer',
   lab: 'lab',
+  pathology: 'explorer',
+  patient: 'explorer',
+  about: 'landing',
   trust: 'trust',
   legal: 'landing',
   locked: 'landing',
@@ -137,8 +145,19 @@ export async function mountDocumentSurface({
    * `main.js` had this right before the mount table existed: it awaited the
    * surface, then called `observe()`. The order is restored here.
    */
+  // The feedback button goes in this surface's own site menu — the header in
+  // the nodes this mount added, not whichever header `#ui` holds first, which
+  // during a swap is the outgoing page's.
   const startObservability = () =>
-    observe({ ui, surface: TELEMETRY_SURFACE[kind] }).then((installed) => {
+    observe({
+      ui,
+      surface: TELEMETRY_SURFACE[kind],
+      placement: 'menu',
+      dockRoot: {
+        querySelector: (selector) =>
+          added.map((node) => (node.matches?.(selector) ? node : node.querySelector?.(selector))).find(Boolean) ?? null,
+      },
+    }).then((installed) => {
       observability = installed;
       return installed;
     });
@@ -164,6 +183,15 @@ export async function mountDocumentSurface({
     const { createTrust } = await import('./Trust.js');
     surface = await createTrust({ ui, accountButton, focusId: route.focusId ?? null });
     trustOpened = true;
+  } else if (kind === 'pathology') {
+    const { createPathologyIndex } = await import('./PathologyIndex.js');
+    surface = createPathologyIndex({ ui, accountButton });
+  } else if (kind === 'about') {
+    const { createAbout } = await import('./About.js');
+    surface = createAbout({ ui, accountButton, focusId: route.focusId ?? null });
+  } else if (kind === 'patient') {
+    const { createPatientIndex } = await import('./PatientIndex.js');
+    surface = await createPatientIndex({ ui, accountButton });
   } else if (kind === 'legal') {
     const { createLegal } = await import('./Legal.js');
     surface = createLegal({ ui, docId: route.docId, accountButton });

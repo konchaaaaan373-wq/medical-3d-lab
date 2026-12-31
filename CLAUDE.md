@@ -1,6 +1,8 @@
 # CLAUDE.md
 
 Three.js + Vite. 依存は `three` のみ。素の JS + JSDoc、フレームワークなし。
+Node の版は `.nvmrc`（LTS の major 1 行）だけが持ち、CI も Netlify もそこから読む
+（`docs/rules.md` R-2026-10-22-01。写しは `tests/node-runtime.test.js` が拒む）。
 
 ```bash
 npm run dev        # vite
@@ -32,6 +34,28 @@ npm run build      # vite build
   Engine を調べた結果と、なぜまだ何も繋いでいないか
 - `docs/follow-ups.md` — **マージ済みだが未確認・未決定・先送りの残課題台帳**。
   一区切りの PR を出すときはここに書き足し、解決したら Resolved へ移す
+- `docs/rules.md` — **運用ルール台帳**。開発中に決まったルール・こだわりを日付つきで持つ。
+  本書は要約で、あちらが時系列の記録。**新しい日付が勝つ**
+
+### 運用ルールは md が持つ。記憶ではなく md を読む（2026-10-16 決定）
+
+**作業の前に読む順は `CLAUDE.md` → [`docs/rules.md`](docs/rules.md) の「現行」節 →
+`docs/grand-design.md` §1 の document map → 該当する所有文書です。** 会話の記憶や
+前のセッションの印象からルールを思い出さないでください。書いてないルールは
+無いルールです。
+
+- **ルールが生まれたら、同じ PR で `docs/rules.md` に 1 項目足す。** セッション中に
+  所有者が「以後こうして」「ここはこだわる」と言ったら、それは 1 回の作業指示ではなく
+  ルールです。要約が要るなら本書にも同じ趣旨を足しますが、**日付と理由を持つのは
+  `docs/rules.md` だけ**です。「あとで書く」は書かれません（教訓台帳と同じ実測）
+- **古いルールは消さない。** 変えるときは新しい項目を「現行」の先頭に足し、置き換えた
+  項目を「アーカイブ」へ本文ごと移して、どの項目が置き換えたかを書きます
+- **矛盾したら、新しい日付が勝つ。** 同じ日なら連番の大きいほう。本書や所有文書の本文が
+  `docs/rules.md` の新しい項目と矛盾したら、**新しい項目が勝ち**、見つけた人が本文を
+  直します。日付の無い本文は、どの日付つき項目よりも古いものとして扱います
+- `npm run rules`（`npm test` からも走ります）が台帳の形を守ります——3 つの欄・
+  番号の重複・新しい順・**置き換えられた項目が消されずにアーカイブにあること**・
+  アーカイブの項目がどの項目に置き換えられたかを名指ししていること
 
 ### 着手する前に、それが誰の何を良くするのか言う
 
@@ -62,11 +86,17 @@ CLAUDE.md が禁じる「中身のない網羅」の、インフラ版です。
 | viewport × surface（overflow / 重なり / タッチ目標 / tab 巡回 / 属性の言語） | `npm run verify:ui` |
 | 解剖シーンの操作（選択・drag is not click・シート・拡大の支点） | `npm run verify:anatomy` |
 | 病態シーンの操作（baseline → disease → reset）と**動画書き出し**（同意画面 → 録画 → 書き出したファイルをブラウザに再生させて 1 フレーム撮る） | `npm run verify:disease` |
+| 入門教材（`layout: 'lesson'`）の 3 幅（最初の画面・説明の各場面・手動操作・プレイヤー・キーボード。図の大きさが変わらないか、C が B の横にしか出ないか、描いた値が solver と一致するか、注意書き、図の中の文字の重なりと大きさ、**WebGL を拒むページでも開くか**。**数値と文字を隠した図**も撮る）と、**固定の時計で撮る録画** | `npm run verify:disease -- <dir> <slug> --lesson-only --record-lesson`（`scripts/lib/lesson-drive.mjs`。録画なしなら最後の引数を外す） |
+| 患者説明／医学教育の目的（入口・ヘッダーの切替と現在地・直接 URL・再読み込み・戻る・キーボード・公開ゲート） | `npm run verify:purpose`（preview は `-- --dist dist-preview --preview`） |
+| ページの離れ方（読む面のその場差し替え・転送が住所欄まで直るか・モデルは別文書・veil・戻る）。**ルートや転送を変えたら走らせる** | `npm run verify:departure` |
 | hero のタッチとキーボード | `npm run verify:hero-input` |
 | ログイン周り | `npm run verify:auth` |
 | 静的サーバ（range・traversal ガード・mount） | `scripts/lib/serve-dist.mjs` |
 | Chromium の実行ファイル解決 | `scripts/lib/browser.mjs` |
+| カメラの tween が止まるまで待つ（固定時間で待たない） | `scripts/lib/camera.mjs` |
 | 端末状態の撮影 | `npm run shots:phone` / `npm run shots:anatomy` |
+| 任意の route を 1280 / 390 で撮る（読む面・モデル画面、`--click` で操作後） | `npm run shots:surfaces` |
+| モデルカードの写真（実モデルを UI なしで撮る） | `npm run posters`（`--check` で欠けを検査） |
 
 **一度きりの調査で終わらせない。** 使い捨てで測って捨てると、次の人が同じものを
 また書きます。測って意味のあったものは、上のどれかに足してください。
@@ -130,6 +160,24 @@ CLAUDE.md が禁じる「中身のない網羅」の、インフラ版です。
 **まだ人しか捕まえられない項目が何件あるか**。その数が下がることが目的で、
 **項目を消して下げるのは逆走です。**
 
+### Netlify credits を浪費しない
+
+Netlify の月間 credits には上限があります。**commit の粒度と push の粒度を分けてください。**
+ローカルでは小さく commit してよい一方、作業途中の commit ごとに push して
+Deploy Preview を連続起動しません。
+
+- 同じ主題の修正・ローカル検証・自己レビューを完了してから、まとめて push する
+- push は、レビュー可能な状態になったとき、または実画面・実機確認に Deploy Preview が
+  必要な節目に限る。単なる進捗保存のためには push しない
+- push 前に可能な検証をローカルで終え、push 後の軽微な修正往復を減らす
+- 文書だけの変更など、実画面確認が不要な PR は Preview Deploy を前提にしない
+- CI / Netlify の手動 rerun は、失敗原因を確認し、再実行で意味のある結果が得られる場合だけ行う
+- credits が逼迫している期間は、不要なブランチ・Draft PR・自動 Deploy の対象を増やさない
+
+これは下の「1 件直したら 1 本出す」と両立します。**PR は小さく保ち、1 PR の作業中に
+何度も push しない**という運用です。医学・認証・公開判定など安全性に関わる修正は、
+credits 節約を理由に必要な検証を省略しません。
+
 ### マージは小さく、頻繁に
 
 **1 件直したら 1 本出す。** PR を寝かせて複数の主題を積まないでください。
@@ -151,8 +199,17 @@ CLAUDE.md が禁じる「中身のない網羅」の、インフラ版です。
   **公開シーン一覧や公開判断が動く**とき（`betaPublicationProblems()` が
   空でなくなるとき）です。それ以外は出す
 
-ルーティングはハッシュ 1 本です。`#/<slug>` が 1 シーン、`#/organs`
-（別名 `#/explore`）が全身の Organ Explorer。ルートは `src/catalog/scenes.js`
+ルーティングはハッシュ 1 本です。`#/<slug>` が 1 シーン、`#/models` がモデル一覧
+（病態モデルが主、解剖は下の棚。機序シーンのパンくず「病態モデル」の戻り先。
+載るのは公開ゲートが開けたものだけ。旧 `#/pathology` は `#/models` へ正規化）、
+`#/about` が製品の説明・モデル採用ルール・運営、`#/anatomy`（= `#/organs`・`#/explore`）が
+解剖の棚（β では臓器を 1 つ実表示する選択画面、preview では全身の Organ Explorer）、
+`#/patient` が患者説明の入口（知りたいことから選ぶ。載るのは公開・版固定の医学レビュー・
+説明文が揃ったモデルだけ）。同じモデルを患者説明で開くのは `#/<slug>?purpose=patient`
+（`src/app/purpose.js`。医学教育が既定で、パラメータ無し）。1 つのシーンが画面を
+2 つ持つときは `#/<slug>?view=<name>`（`viewOf`。シーンのモジュールが `views` を
+export する。例: `#/cardiac-output` は入門教材、`#/cardiac-output?view=detail` が
+詳しいモデル）。ルートは `src/catalog/scenes.js`
 から生成されるので、**シーンを増やしても routing に手を入れません**。
 
 ---
@@ -177,8 +234,19 @@ CLAUDE.md が禁じる「中身のない網羅」の、インフラ版です。
 
 ## Product definition
 
+> **BYOKI MOTION — 病態を、動かして理解する。**
+> Interactive models for understanding pathophysiology.
+> （旧名 Medical 3D Lab。2026-09-30 改名、[ADR](docs/architecture/adr-2026-09-30-byoki-motion.md)）
+
 > **Make invisible physiology visible, interactive, and understandable.**
 > 見えない病態生理を、3D で動かし、触って理解する。
+
+製品名・タグライン・説明は [`src/data/brand.js`](src/data/brand.js) の 1 か所だけが持ちます。
+画面・メタデータ・リンクプレビューに名前を書き写さないでください（`tests/brand.test.js`）。
+**主役は病態モデル、解剖は補助、3D は手段**です。見る → 動かす → 状態が変わる →
+なぜ変わったかが分かる、が中核の体験で、新しいモデルを作る条件は
+「操作や時間変化によって、静止画や文章より理解がはっきり深まるか」です
+（`docs/adding-a-scene.md` の 0 問目）。
 
 対象は心臓と脳だけではなく **人体全体** です。最終的に anatomy / physiology /
 pathology / disease progression / treatment mechanism を臓器横断的に扱います。
@@ -295,8 +363,9 @@ pathology / disease progression / treatment mechanism を臓器横断的に扱�
 かかります。** 数えたいときは `npm run verify:site` が `publishes N` を出します。
 
 **hero に出せない臓器は公開しません。**（2026-09-16 決定）
-landing hero は訪問者が最初に触る面なので、そこに出せない臓器を公開するのは、
-誰も来ない場所に置くのと同じです。`src/app/organModels.js` の
+臓器 hero は解剖の棚（`#/anatomy`）の臓器選択です（2026-09-30 まではトップの hero
+でした）。そこに出せない臓器を公開するのは、誰も来ない場所に置くのと同じです
+（トップから外れたいまも規則を保つか は F-247）。`src/app/organModels.js` の
 `ORGAN_HERO_BUILDERS` に軽量モデルがある臓器が、公開できる範囲の上限です。
 膝はこれで止まりました——調べた 6 件で**最良の表面**（6 点が 6 種類の構造を指す）を
 持ちながら、hero モデルが無いためです。技術的な制約ではなく製品判断で、
@@ -329,9 +398,11 @@ UI が読む公開一覧は [`src/catalog/publicManifest.js`](src/catalog/public
 効かず、非公開シーンのコードはそもそもバンドルに入りません。
 詳細と β の終わらせ方は [`docs/beta-release.md`](docs/beta-release.md)。
 
-トップページの hero は臓器を 1 つ実表示し、公開臓器が 2 つ以上あれば
-**日替わりで入れ替わります**。順序と対応するシーンは `src/data/landingHero.js`
-（`HERO_ORGANS` が目標、`HERO_ROTATION` が実際に見せる分）。
+トップページは臓器を表示しません（BYOKI MOTION、2026-09-30）。名前と約束と
+1 つの CTA、公開病態モデルのカード（実モデルの写真・名前・問い——`src/data/modelShowcase.js`、
+写真は `npm run posters`）、考え方、読み手、footer です。臓器を 1 つ実表示し日替わりで
+入れ替わる hero は解剖の棚（`#/anatomy`）に移りました。順序と対応するシーンは
+`src/data/landingHero.js`（`HERO_ORGANS` が目標、`HERO_ROTATION` が実際に見せる分）。
 
 ### Scene status
 
@@ -415,6 +486,13 @@ scope panel の 4 点をセットで持ちます。** どれか 1 つでも欠�
 壁から生える構造の根）と、原因を推測せず切り分ける手順は
 [`docs/organ-3d-playbook.md`](docs/organ-3d-playbook.md)。
 **新しい臓器の形を作り終えたら、末尾のチェックリストを測ってください。**
+
+### 病態モデルの操作を変えるとき
+
+操作 UI・入力・アニメーションとの連携を変える前に
+[`docs/pathology-interaction-principles.md`](docs/pathology-interaction-principles.md)
+（操作原則 12 項と入力契約）を読んでください。個別モデルの採否（例: 心拍出量の
+XY パッド）はそのモデルカードに書き、原則の文書には書きません。
 
 ### 新しいシーンを足すとき
 

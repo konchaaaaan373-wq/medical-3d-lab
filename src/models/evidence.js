@@ -2204,11 +2204,11 @@ export const CUFF_EVIDENCE = defineEvidence('rotator-cuff-tear', [
   {
     id: 'the-cuff-holds-rather-than-lifts',
     claim:
-      'The rotator cuff does not lift the arm. Its four tendons make a sleeve round the head of the humerus and hold it on its socket while the large muscle over the shoulder moves the limb.',
+      'The main job of the rotator cuff is to hold the head of the humerus on its socket, not to lift the arm. Its four tendons make a sleeve round the head and hold it there while the large muscle over the shoulder (deltoid) does most of the lifting; the top tendon (supraspinatus) also helps, mainly as the arm starts to rise.',
     confidence: CONFIDENCE.ESTABLISHED,
     source:
       'Standard shoulder anatomy and standard descriptions of the cuff as a head depressor and stabiliser rather than an elevator.',
-    validation: 'physiology: the cuff holds the head on its socket rather than lifting the arm',
+    validation: "physiology: the model draws the cuff's main job, holding the head on its socket, and nothing that lifts the arm",
     layer: LAYER.EXTERNAL,
   },
   {
@@ -3743,6 +3743,39 @@ export const CARDIAC_OUTPUT_EVIDENCE = defineEvidence('cardiac-output', [
     source: 'Follows from the time-varying elastance framework rather than from a measurement; the lesson\u2019s stored answers are re-derived from the solver on every run.',
     validation: 'the resistance lesson teaches what the model actually does',
     layer: LAYER.EXTERNAL,
+  },
+  {
+    id: 'vasoconstriction-direction',
+    claim: 'The vasoconstrictor action of a vasopressor, taken out on its own, raises systemic vascular resistance; the introductory lesson changes that input and nothing else.',
+    confidence: CONFIDENCE.SUPPORTED,
+    source: 'The defining action of a vasoconstrictor on arteriolar tone, from standard pharmacology. No study was read for this work and none is cited for a magnitude. **thin.**',
+    validation: 'the vasoconstrictor action changes the systemic resistance and holds the other three exactly',
+    layer: LAYER.INTEGRITY,
+    note: 'An isolated action, not a drug: no \u03b21 effect on contractility or rate, no venoconstriction, no baroreflex. It is never called noradrenaline, whose other actions can leave cardiac output unchanged or raise it (F-182).',
+  },
+  {
+    id: 'vasoconstriction-size',
+    claim: 'The lesson\u2019s vasoconstrictor action multiplies systemic resistance by 1.5.',
+    confidence: CONFIDENCE.ILLUSTRATIVE,
+    source: 'No source for this magnitude; chosen so the lesson\u2019s constricted condition lands near the reference circulation\u2019s mean pressure inside the verified domain.',
+    note: 'Illustrative. Not a dose, not a response a person would have, and not fitted to any study.',
+  },
+  {
+    id: 'lesson-same-pressure-different-output',
+    claim: 'Two circulations can have about the same mean arterial pressure and clearly different cardiac output, because the pressure across the systemic bed is flow times resistance.',
+    confidence: CONFIDENCE.SUPPORTED,
+    source: 'Follows from the steady pressure\u2013flow\u2013resistance relation across the systemic bed; the lesson\u2019s three conditions are re-solved and its claims re-derived on every run.',
+    validation: 'what the lesson claims is what the solver says',
+    layer: LAYER.INTEGRITY,
+    note: 'The two circulations differ in elastance and in resistance. Neither is a patient, and the second is not the first after any treatment.',
+  },
+  {
+    id: 'lesson-output-direction-is-read',
+    claim: 'Which way cardiac output moves when the lesson adds the vasoconstrictor action is read from the solution, and the lesson says it as found rather than as a rule.',
+    confidence: CONFIDENCE.ESTABLISHED,
+    source: 'A property of the implementation: the sentence is chosen from the solved direction, and the copy has one for each direction.',
+    validation: 'which way the output moved from A to B is read from the solution',
+    layer: LAYER.INTEGRITY,
   },
   {
     id: 'phase-scaled-systole',

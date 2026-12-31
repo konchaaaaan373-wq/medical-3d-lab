@@ -443,10 +443,10 @@ export const BETA_PUBLICATION_DECISIONS = Object.freeze([
   }),
   Object.freeze({
     sceneId: 'heart-anatomy',
-    decidedAt: '2026-09-24',
+    decidedAt: '2026-10-01',
     decidedBy: Object.freeze({
       name:
-        "Repository owner's approval of 2026-09-15 for what this scene names; re-pinned 2026-09-24 by Codex (AI engineering agent) after a public wording correction that did not change anatomy or interactions",
+        "Repository owner's approval of 2026-09-15 for what this scene names; re-pinned 2026-09-21 by Claude Code (AI engineering agent) after the scene's opening colour mode changed, and again 2026-09-24 after both files were Draco-compressed, each at the owner's direction. Re-pinned 2026-09-29/30 and 2026-10-01 by Claude Code on the branch claude/dreamy-fermi-2ddpth — the new vessel-file hash and scene digest — first as a technical alignment only, then, after review fixes, at the owner's direction of 2026-10-01 to merge the branch (which publishes this form). That direction is the owner's publication decision; it is not an anatomical or clinical review, and neither has been done (docs/beta-publication/heart-anatomy.md, 2026-10-01)",
       role: 'engineering',
     }),
     record: 'docs/beta-publication/heart-anatomy.md',
@@ -458,12 +458,17 @@ export const BETA_PUBLICATION_DECISIONS = Object.freeze([
      * here is the derivative that repairs them and changes nothing else. The
      * adoption decision is docs/decisions/HEART-ASSET-ADOPTION.md and the
      * change is measured in docs/asset-qa/measurements/normal-repair.json.
+     *
+     * Since 2026-09-24 the pinned files are those derivatives Draco-compressed
+     * (6.9 MB → 0.85 MB, for the time a reader waits): vertices quantized by at
+     * most 12.2 µm, and names, hierarchy, closedness and printed volumes
+     * unchanged — docs/asset-qa/measurements/draco-compression.json.
      */
     assetRevisions: Object.freeze({
-      'hubmap-vh-m-heart': '46d375e36d8181c161b70e1f0b8f0d778364f0a8414eebce4e4fda1cea73eb3d',
-      'hubmap-vh-m-blood-vasculature': 'a95ff0825431953d8fff210cf29d9e65aeed5da55f623717ab613864a9435502',
+      'hubmap-vh-m-heart': '994a86380bd30bc9744c08edd9812825ab22b340339665a422be6ba545fbbf8a',
+      'hubmap-vh-m-blood-vasculature': 'f03a50620a66c3d7b6987806b9025eb12742ca57377b243f8cea6f2bcfbb231a',
     }),
-    sceneRevision: Object.freeze({ cardRevision: 27, modelDigest: 'ac398389ceb7c660' }),
+    sceneRevision: Object.freeze({ cardRevision: 28, modelDigest: '110895884470177e' }),
     scope: Object.freeze({
       // The authored tour in `SCENE_POINTS`, not whatever a run measured: four
       // named parts at four recorded points, crossing both adopted files —
@@ -474,11 +479,16 @@ export const BETA_PUBLICATION_DECISIONS = Object.freeze([
       // opening framing stopped being discarded (F-133), so the model moved.
       // The old fourth point named the left ventricle where it was authored
       // for the artery that runs across it.
+      //
+      // Re-measured 2026-09-29: the scene now opens on the heart **and its
+      // aorta**, a column with the heart at its top, so every point moved.
+      // Two points in each file, and the descending aorta is the proof that
+      // the opening view draws the aorta.
       structures: Object.freeze([
-        'Superior vena cava',
-        'Arch of the aorta',
-        'Ascending aorta',
-        'Left atrium',
+        'Right atrium',
+        'Right ventricle',
+        'Descending aorta',
+        'Inferior vena cava',
       ]),
       views: Object.freeze([
         'six authored viewpoints offered and one applied by the drive: anterior, posterior, left and right lateral, from the base, from the apex',
@@ -486,10 +496,12 @@ export const BETA_PUBLICATION_DECISIONS = Object.freeze([
       ]),
       interactions: Object.freeze([
         'a click names a structure and the panel gives it in both languages with a place in the hierarchy',
-        'the part tree lists 46 structures and selection agrees in both directions',
+        'the part tree lists 55 structures, in reading order, and selection agrees in both directions',
+        'on a phone the Detail tab shows the selected structure\'s description across the sheet',
         'a drag is not a click, including a drag that ends where it began',
         'a branch of the tree is hidden and shown again in one press, and by V on the focused branch',
-        'the six structures the scene opens with hidden come back with the branch, as Unhide all returns them',
+        'the two brachiocephalic veins the scene opens with hidden come back with the branch, as Unhide all returns them',
+        'one switch shows the heart on its own: what it takes away is deselected and stops taking clicks, the heart fills the frame and turns about itself, switching back returns the opening frame with no drift over repeated switching, the reader\'s direction is kept, and Reset display returns the aorta — driven at 1280x800 and 390x844',
         'isolation wins over a hide and over a viewpoint, so isolating a hidden structure shows it rather than blanking the model',
         'the two files were measured to share one coordinate frame; one offset and one uniform scale are applied to the pair',
         'the landing hero reaches this scene with a keyboard: Tab focuses the model, Enter names the structure in front of it, Escape lets go, Enter after turning names a different one, and the card hands that structure to the full model — driven on the heart by verify:hero-input, which was taught the same day to repeat its keyboard pass for every published organ rather than only the first in the rotation',
@@ -500,11 +512,15 @@ export const BETA_PUBLICATION_DECISIONS = Object.freeze([
       'scripts/check-hero-input.mjs',
       'scripts/repair-candidate-gltf.mjs',
       'docs/asset-qa/measurements/normal-repair.json',
+      'scripts/compress-heart-assets.mjs',
+      'docs/asset-qa/measurements/draco-compression.json',
       'docs/asset-qa/heart-hubmap-vh-m-heart.md',
       'docs/asset-qa/heart-hubmap-vh-m-blood-vasculature.md',
       'docs/decisions/HEART-ASSET-ADOPTION.md',
       'public/assets/heart/ATTRIBUTION.md',
       'tests/heart-anatomy.test.js',
+      'tests/heart-display-range.test.js',
+      'tests/anatomy-scope-switch.test.js',
       'tests/organ-anatomy-scenes.test.js',
       'src/app/anatomyContract.js',
     ]),
@@ -512,12 +528,18 @@ export const BETA_PUBLICATION_DECISIONS = Object.freeze([
     unverified: Object.freeze([
       'no anatomist has judged this geometry, its labels or their Japanese terminology — anatomyExpertReview is pending, the same footing the brain is published on',
       'no clinician has reviewed this scene; the registry records it as pending',
-      '42 of the 46 structures were not individually opened',
+      '51 of the 55 structures were not individually opened',
       'one browser engine, desktop only: no touch, Safari, Firefox or screen reader',
       'the underlying Visible Human Male terms were read through secondary sources only — nlm.nih.gov was unreachable, so the NLM acknowledgment is given rather than reasoned away',
       'the source has no myocardial free wall as a named part, so no wall thickness is claimed',
       'whether a chamber surface stands for the cavity or for the wall around it is not established by the file',
       'VH_M_left_anterior_descending_artery carries FMA:8636, which names a pulmonary branch; it is surfaced to the reader rather than relabelled',
+      'the owner has not confirmed the 2026-09-29/30 re-pin: it aligns the vessel-file hash and the scene digest and approves nothing',
+      'the two renal arteries are shown under the names their position gives them, not the source\'s; a mirrored file was ruled out by measurement, but no anatomist has confirmed the reading',
+      'four arterial segments (right common carotid, right subclavian, both common iliac) are schematic: where they start is measured and where they arise is checked against one textbook; their length, angle and course are the drawing\'s',
+      'the descriptions of the aorta and its branches were checked against one opened textbook (OpenStax Anatomy and Physiology 2e, §20.5) and keep only what it says; no anatomist has read them, and the Japanese terms were not checked against an anatomical terminology source; the heart\'s own parts still describe only their provenance',
+      'on a phone held sideways, selecting a structure moves the model under the left-hand card (the same on main; docs/follow-ups.md F-237)',
+      'the phone size was driven in desktop Chromium with touch emulation, not on a phone',
     ]),
   }),
   Object.freeze({
@@ -698,7 +720,25 @@ export const BETA_PUBLICATION_DECISIONS = Object.freeze([
     // This is a correction to a figure a reader is shown, not a presentation
     // change, so the decision record says what moved and by how much rather
     // than reporting a pin that happened to pass.
-    sceneRevision: Object.freeze({ cardRevision: 9, modelDigest: 'f635134f0823ca1c' }),
+    //
+    // **Revision 10 (2026-09-29) changed what the route opens on.** The
+    // owner's brief of that day (Issue #166) made `#/cardiac-output` an
+    // introductory lesson — one question, the vasoconstrictor action of a
+    // vasopressor added to a low-output circulation, and a different
+    // circulation beside it — with the full model unchanged at
+    // `?view=detail`. The model gained one intervention (resistance ×1.5,
+    // lesson only) and the lesson's conditions joined the pinned sources;
+    // nothing already solved moved. Re-taken rather than re-pinned: what the
+    // lesson puts on screen was driven in a browser at three windows, and the
+    // record says what was not checked (`docs/beta-publication/cardiac-output.md`).
+    // It takes effect when the owner merges the change that carries it.
+    //
+    // **Revision 11 (2026-09-30)**: the same intervention joins the full
+    // model's menu (F-262, the owner's decision). Only the menu's list moved;
+    // the full model's drive presses it and reads back that the resistance
+    // alone moved. The site still opens on anatomy — this route is reached
+    // from the disease models.
+    sceneRevision: Object.freeze({ cardRevision: 11, modelDigest: '774fbda2f939e076' }),
     scope: Object.freeze({
       structures: Object.freeze([
         'the left ventricle, built from the solved end-diastolic and end-systolic volumes rather than posed',
@@ -707,14 +747,16 @@ export const BETA_PUBLICATION_DECISIONS = Object.freeze([
         'the systemic circuit — an explicitly schematic loop, with the arteriolar resistance marked as a zone and one node standing for the right heart and the lungs',
       ]),
       views: Object.freeze([
+        'the introductory lesson the route opens on: its first screen, each of the five scenes of its explanation, and the reader\'s buttons with C beside B, at 1440×900, 390×844 and 375×667',
         'the 3D scene at its opening pose and under comparison, where the baseline heart is drawn beside the current one',
         'the Data view, with the pressure-volume loop and the pressure waveform both drawn',
         'the metric read-out, including the reference rows comparison adds',
         'the 15-second sequence, recorded through the consent screen and played back from the written file',
       ]),
       interactions: Object.freeze([
+        'the lesson\'s explanation played, paused, stepped back and forward and restarted; left for the buttons half way through the change; the vasoconstrictor action added and taken away; C shown and hidden; start over',
         'each of the four controls moved across its declared range and reset',
-        'both presets, and both interventions, including clearing one',
+        'both presets, and all three interventions (the vasoconstrictor action pressed in the menu and read back), including clearing one',
         'the lesson walked end to end, with its before/after table read on screen',
         'model reset returning the scene to the state it opened in',
       ]),
@@ -744,6 +786,9 @@ export const BETA_PUBLICATION_DECISIONS = Object.freeze([
       'one browser engine on a desktop viewport: no real iPhone Safari, and no Firefox or WebKit recording (F-184)',
       'on a phone the 3D sits under the console, the same way heart-failure does (F-188)',
       'no reader has been observed using it; whether four controls at once is the right number to hand somebody is unanswered',
+      'the introductory lesson has not been seen by a first-time reader — the owner\'s completion condition for it (F-239)',
+      'no clinician has read the lesson\'s three conditions, its naming of the vasoconstrictor action or its wording (F-240); the ×1.5 is illustrative',
+      'the lesson was driven in headless Chromium only, and recorded frame by frame; no real device (F-238)',
     ]),
   }),
 ]);
@@ -1436,7 +1481,7 @@ export const CRAWLABLE_SCENES = SCENES.filter(
  * prototype the beta is holding back. It stays reachable to a developer through
  * the unlock below.
  */
-const RELEASED_ROUTE_KINDS = new Set(['landing', 'explorer', 'trust', 'legal']);
+const RELEASED_ROUTE_KINDS = new Set(['landing', 'explorer', 'pathology', 'about', 'patient', 'trust', 'legal']);
 
 /**
  * @param {{kind:string, sceneId?:string}} route a `resolveRoute` result

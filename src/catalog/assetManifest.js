@@ -593,7 +593,7 @@ export const ASSET_MANIFEST = Object.freeze([
       url: 'https://creativecommons.org/licenses/by/4.0/',
       attribution:
         'Kristen Browne, HuBMAP Human Reference Atlas, 3D Reference Organ for Heart, Male v1.2 ' +
-        '(DOI 10.48539/HBM373.VSTV.568), CC BY 4.0. Modified: degenerate vertex normals repaired. ' +
+        '(DOI 10.48539/HBM373.VSTV.568), CC BY 4.0. Modified: degenerate vertex normals repaired; Draco-compressed (positions quantized). ' +
         'Derived from the Visible Human Male dataset, U.S. National Library of Medicine, NIH.',
       redistribution: LICENSE_DECISION.ALLOWED,
       commercialUse: LICENSE_DECISION.ALLOWED,
@@ -678,8 +678,8 @@ export const ASSET_MANIFEST = Object.freeze([
     ],
     output: {
       path: 'public/assets/heart/VH_M_Heart.glb',
-      sha256: '46d375e36d8181c161b70e1f0b8f0d778364f0a8414eebce4e4fda1cea73eb3d',
-      bytes: 4071496,
+      sha256: '994a86380bd30bc9744c08edd9812825ab22b340339665a422be6ba545fbbf8a',
+      bytes: 424932,
     },
     geometry: {
       coordinateSystem: 'glTF 2.0 (right-handed, +Y up, +Z forward); shares the whole-body frame with the vasculature file',
@@ -689,7 +689,10 @@ export const ASSET_MANIFEST = Object.freeze([
         'The scene applies one offset and one uniform scale to both files together at load, so no absolute size is claimed.',
     },
     pipeline: {
-      tools: ['Node (scripts/repair-candidate-gltf.mjs)'],
+      tools: [
+        'Node (scripts/repair-candidate-gltf.mjs)',
+        'Node (scripts/compress-heart-assets.mjs) with glTF-Transform 4.5.0 and draco3dgltf 1.5.7',
+      ],
       generator: 'babylon.js glTF exporter for Autodesk MAYA 2022.2 v20211115.1 (upstream)',
       steps: [
         'Upstream: modelled from Visible Human Male imaging and exported from Maya.',
@@ -697,6 +700,10 @@ export const ASSET_MANIFEST = Object.freeze([
           'replaced by the area-weighted mean of adjacent face normals, or at a fold by the largest adjacent face. ' +
           'Vertex positions, vertex count, node names, hierarchy, ontology ids and materials are unchanged, and the ' +
           'triangle count falls by exactly what was removed. Reproducible: npm run assets:repair:verify.',
+        'Then Draco-compressed (2026-09-24, scripts/compress-heart-assets.mjs, settings fixed in the script): positions ' +
+          'quantized to 14 bits and normals to 10, per mesh. No vertex moved more than 5.1 µm, normals agree to 0.19° at ' +
+          'p99, no enclosed volume moves by a printed 0.1 mL, and node names, hierarchy, extras and materials are ' +
+          'compared as data and unchanged. Reproducible: npm run assets:compress:verify, on the repair\'s output.',
       ],
     },
     semanticParts: {
@@ -716,7 +723,7 @@ export const ASSET_MANIFEST = Object.freeze([
       triangles: 163295,
       materials: 1,
       textures: 0,
-      bytes: 4071496,
+      bytes: 424932,
       targetDevices: 'Desktop and current phones; counted with the vasculature file against the specimen-media bundle budget.',
     },
     qa: {
@@ -724,23 +731,25 @@ export const ASSET_MANIFEST = Object.freeze([
         status: QA_STATUS.PASSED,
         tool: 'Khronos glTF Validator (npm gltf-validator)',
         toolVersion: '2.0.0-dev.3.10',
-        assetSha256: '46d375e36d8181c161b70e1f0b8f0d778364f0a8414eebce4e4fda1cea73eb3d',
-        checkedAt: '2026-09-15T10:42:00Z',
+        assetSha256: '994a86380bd30bc9744c08edd9812825ab22b340339665a422be6ba545fbbf8a',
+        checkedAt: '2026-09-24T09:30:00Z',
         errors: 0,
         warnings: 0,
-        infos: 0,
+        infos: 15,
         scope:
-          'The derived file, not the source. The source is INVALID with 408 ACCESSOR_VECTOR3_NON_UNIT errors and that ' +
-          'is recorded in docs/asset-qa/heart-hubmap-vh-m-heart.md; this gate is about what ships.',
-        reference: 'docs/asset-qa/measurements/normal-repair.json',
+          'The compressed file that ships, validated with its Draco payload decoded by the validator. The source is ' +
+          'INVALID with 408 ACCESSOR_VECTOR3_NON_UNIT errors, recorded in docs/asset-qa/heart-hubmap-vh-m-heart.md; the ' +
+          'repaired file before compression was clean too (docs/asset-qa/measurements/normal-repair.json).',
+        reference: 'docs/asset-qa/measurements/draco-compression.json',
       },
       semanticIntegrity: {
         status: QA_STATUS.PASSED,
-        assetSha256: '46d375e36d8181c161b70e1f0b8f0d778364f0a8414eebce4e4fda1cea73eb3d',
+        assetSha256: '994a86380bd30bc9744c08edd9812825ab22b340339665a422be6ba545fbbf8a',
         reference: 'tests/heart-anatomy.test.js',
         scope:
           'Fourteen meshes with fourteen distinct ontology ids, the part table the adapter reads, and the node names ' +
-          'and hierarchy held identical across the repair. A test of the file and the adapter, not of the anatomy.',
+          'and hierarchy held identical across the repair and across the compression (compared as data by ' +
+          'scripts/compress-heart-assets.mjs). A test of the file and the adapter, not of the anatomy.',
       },
       anatomyExpertReview: {
         status: QA_STATUS.PENDING,
@@ -751,16 +760,18 @@ export const ASSET_MANIFEST = Object.freeze([
       },
       visualReview: {
         status: QA_STATUS.PASSED,
-        assetSha256: '46d375e36d8181c161b70e1f0b8f0d778364f0a8414eebce4e4fda1cea73eb3d',
+        assetSha256: '994a86380bd30bc9744c08edd9812825ab22b340339665a422be6ba545fbbf8a',
         reference: 'docs/asset-qa/heart-hubmap-vh-m-heart.md',
         browser: 'Chromium (Playwright, headless, SwiftShader WebGL2)',
         viewport: '1280x800',
         scene: 'heart-anatomy',
-        commit: '9f3c7769b25677452f699c91f431f8f18f9739fc',
-        reviewedAt: '2026-09-15',
+        commit: '9a7df7d6286ecd706e80af59519325e961212e58',
+        reviewedAt: '2026-09-24',
         scope:
-          'All six fixed viewpoints in both colour modes, and the interior with the chamber surfaces hidden. The ' +
-          'derived file draws the same 46 selectable structures as the source and is not distinguishable on screen.',
+          'All six fixed viewpoints in both colour modes, rendered before and after the compression on the same build ' +
+          '(the working tree on top of the commit named): 60 to 160 of 921,600 pixels differ per frame, under the ' +
+          'renderer\'s own 920-pixel frame-to-frame jitter, and nothing is visible at 8x amplified difference. The ' +
+          '2026-09-15 review of the repaired file against the source, with the interior, stands for the repair.',
       },
       clinicianReview: {
         status: QA_STATUS.PENDING,
@@ -772,7 +783,7 @@ export const ASSET_MANIFEST = Object.freeze([
       replaces: null,
       rollback:
         'git revert of the commit that added this file. The source stays pinned in src/catalog/devAssets.js and ' +
-        'npm run assets:repair rebuilds these exact bytes from it, so the derivative is reproducible rather than precious.',
+        'npm run assets:repair then npm run assets:compress rebuild these exact bytes from it, so the derivative is reproducible rather than precious.',
     },
     release: {
       status: RELEASE_STATUS.RELEASED,
@@ -785,7 +796,8 @@ export const ASSET_MANIFEST = Object.freeze([
         'hubmapconsortium/ccf-releases: v1.2/models/VH_M_Heart.glb @ b036a91aaf7234f462b1249d4a5f4fb0e982f412 (HuBMAP HBM373.VSTV.568)',
       derivativeTerms:
         'CC BY 4.0: derivatives are permitted and must indicate that changes were made. No ShareAlike. The change is ' +
-        'stated in public/assets/heart/ATTRIBUTION.md and measured in docs/asset-qa/measurements/normal-repair.json.',
+        'stated in public/assets/heart/ATTRIBUTION.md and measured in docs/asset-qa/measurements/normal-repair.json ' +
+        'and docs/asset-qa/measurements/draco-compression.json.',
     },
   },
   {
@@ -809,8 +821,10 @@ export const ASSET_MANIFEST = Object.freeze([
     organs: ['heart'],
     structureScope:
       'The vessels of the heart: the great vessels and the arch branches, the coronary arteries, the cardiac veins ' +
-      'and the caval tributaries, as separately named surfaces with UBERON/FMA ids. The whole-body vessels in the ' +
-      'same file are outside the scope this scene draws.',
+      'and the caval tributaries, as separately named surfaces with UBERON/FMA ids — and, since 2026-09-29, the five ' +
+      'arteries leaving the abdominal aorta (coeliac trunk, superior and inferior mesenteric, both renal), which the ' +
+      'descending aorta in the same file has an opening for each of. The rest of the whole-body vessels in the file ' +
+      'are outside the scope this scene draws.',
     source: {
       name: 'HuBMAP Human Reference Atlas — 3D Reference Organ for Blood Vasculature, Male v1.2 (VH_M_Blood_Vasculature.glb)',
       url: 'https://github.com/hubmapconsortium/ccf-releases',
@@ -827,7 +841,7 @@ export const ASSET_MANIFEST = Object.freeze([
       url: 'https://creativecommons.org/licenses/by/4.0/',
       attribution:
         'Kristen Browne and Heidi Schlehlein, HuBMAP Human Reference Atlas, 3D Reference Organ for Blood Vasculature, ' +
-        'Male v1.2 (DOI 10.48539/HBM686.LBDQ.998), CC BY 4.0. Modified: degenerate vertex normals repaired. ' +
+        'Male v1.2 (DOI 10.48539/HBM686.LBDQ.998), CC BY 4.0. Modified: degenerate vertex normals repaired; Draco-compressed (positions quantized). ' +
         'Derived from the Visible Human Male dataset, U.S. National Library of Medicine, NIH.',
       redistribution: LICENSE_DECISION.ALLOWED,
       commercialUse: LICENSE_DECISION.ALLOWED,
@@ -879,7 +893,9 @@ export const ASSET_MANIFEST = Object.freeze([
         name: 'HuBMAP CCF — 3D Reference Organ for Blood Vasculature, Male v1.2',
         url: 'https://doi.org/10.48539/HBM686.LBDQ.998',
         license: 'CC-BY-4.0',
-        role: 'Every vessel surface in the file; this scene draws the 37 meshes of VH_M_blood_vasculature_of_heart.',
+        role:
+          'Every vessel surface in the file; this scene draws the 37 meshes of VH_M_blood_vasculature_of_heart and ' +
+          'the five abdominal aortic branches filed under the liver, kidney and large intestine.',
         additionalTerms:
           'Creators Kristen Browne (ORCID 0000-0003-4066-7531) and Heidi Schlehlein (ORCID 0000-0002-3333-5646); ' +
           'reviewers Marc Halushka and Shin Lin; publisher HuBMAP; funder NIH OT2OD026671.',
@@ -910,8 +926,8 @@ export const ASSET_MANIFEST = Object.freeze([
     ],
     output: {
       path: 'public/assets/heart/VH_M_Blood_Vasculature.glb',
-      sha256: 'a95ff0825431953d8fff210cf29d9e65aeed5da55f623717ab613864a9435502',
-      bytes: 2838396,
+      sha256: 'f03a50620a66c3d7b6987806b9025eb12742ca57377b243f8cea6f2bcfbb231a',
+      bytes: 463508,
     },
     geometry: {
       coordinateSystem: 'glTF 2.0 (right-handed, +Y up, +Z forward); measured to share the whole-body frame with the heart file',
@@ -922,65 +938,89 @@ export const ASSET_MANIFEST = Object.freeze([
         'which is what keeps the vessels where they meet the heart.',
     },
     pipeline: {
-      tools: ['Node (scripts/repair-candidate-gltf.mjs)'],
+      tools: [
+        'Node (scripts/repair-candidate-gltf.mjs)',
+        'Node (scripts/compress-heart-assets.mjs) with glTF-Transform 4.5.0 and draco3dgltf 1.5.7',
+      ],
       generator: 'babylon.js glTF exporter for Autodesk MAYA 2022.2 v20211115.1 (upstream)',
       steps: [
         'Upstream: modelled from Visible Human Male imaging and exported from Maya.',
-        'Here, in order: the 67 meshes outside VH_M_blood_vasculature_of_heart removed — the publisher\'s own ' +
-          'grouping, and the branches this scene has never drawn — then 24 zero-area triangles and 5 exact duplicate ' +
+        'Here, in order: the 62 meshes outside VH_M_blood_vasculature_of_heart and five named abdominal arteries ' +
+          'removed — the publisher\'s own grouping, plus (since 2026-09-29) the coeliac trunk, the superior and ' +
+          'inferior mesenteric and both renal arteries kept with their ancestors, names and extras, because the ' +
+          'descending aorta has an opening for each — then 24 zero-area triangles and 5 exact duplicate ' +
           'faces, then the 33 degenerate vertex normals replaced as in the heart file. The trim comes first so that ' +
           'every later count is about what ships. **Every mesh still drawn keeps its vertex positions byte for byte**, ' +
           'with its node name, its place in the hierarchy and its ontology id; the report checks that by hashing ' +
           'positions per mesh rather than asserting it. Reproducible: npm run assets:repair:verify.',
+        'Then Draco-compressed (2026-09-24, scripts/compress-heart-assets.mjs, settings fixed in the script): positions ' +
+          'quantized to 14 bits and normals to 10, per mesh. No vertex moved more than 12.2 µm, normals agree to 0.19° at ' +
+          'p99, no enclosed volume moves by a printed 0.1 mL, and node names, hierarchy, extras and materials are ' +
+          'compared as data and unchanged. Reproducible: npm run assets:compress:verify, on the repair\'s output.',
       ],
     },
     semanticParts: {
       partIdSource: 'glTF node names carrying UBERON/FMA ontology ids, as published upstream',
       mappingModule: 'src/data/heartAnatomy.js',
-      partCount: 37,
+      partCount: 42,
     },
     acceptedSimplifications: [
-      'The 67 meshes outside the heart subtree are gone: eye, abdominal and pelvic vessels this scene never drew, removed rather than shipped unseen.',
+      'The 62 meshes outside the heart subtree and the five abdominal aortic branches are gone: eye, hepatic, splenic, colic, renal-venous and pelvic vessels this scene never drew, removed rather than shipped unseen.',
+      'The scene draws each aortic branch for its first few centimetres and fades it out there (a display range, set in src/data/heartAnatomy.js); nothing in the file is cut or edited to do so.',
       'Whether each vessel surface is a lumen or an outer wall is not established by the file, and is not asserted.',
     ],
     knownDefects: [
       'One node disagrees with itself: VH_M_left_anterior_descending_artery carries FMA:8636, which names a branch of ' +
         'the pulmonary artery. Left unchanged and surfaced to the reader in both languages rather than silently relabelled.',
       'No mesh is named "circumflex"; two meshes share FMA:3860, which is a vocabulary collision rather than a duplicated structure.',
+      'The two renal arteries\' labels disagree with their geometry: VH_M_left_renal_artery (label "left renal ' +
+        'artery", UBERON:0001186) leaves the right side of the aorta and runs to the right, beside the file\'s own ' +
+        'right renal vein, and VH_M_right_renal_artery the mirror of it; nothing in the file is mirrored and its other ' +
+        'left/right markers all put the body\'s left at +x (docs/model-evidence/heart-anatomy.md, claim 16). The file ' +
+        'is left unchanged; the scene shows them under the names their position gives them and keeps the source\'s ' +
+        'labels in the detail tab.',
+      'The file has no iliac artery, no right common carotid and no right subclavian artery: the descending aorta ends ' +
+        'with two openings and the brachiocephalic trunk with a rounded tip. The scene draws the first centimetres of ' +
+        'those four schematically, marked as such; they are code, not part of this asset.',
     ],
     budget: {
-      triangles: 153476,
+      triangles: 161077,
       materials: 3,
       textures: 0,
-      bytes: 2838396,
+      bytes: 463508,
       targetDevices:
         'Desktop and current phones. This entry used to read "7.4 MB to serve 37 drawn meshes is the cost of not ' +
         'modifying the file further" — and the ship-weight budget is what made that cost no longer worth paying: ' +
-        '5.24 MB gzipped of it was geometry no reader ever saw. Trimming was chosen over compressing because Draco ' +
-        'quantizes vertex positions and would have traded away the one claim this adoption rests on.',
+        '5.24 MB gzipped of it was geometry no reader ever saw. Trimming was chosen over compressing then because Draco ' +
+        'quantizes vertex positions, and "no geometry was reshaped" was the claim the adoption rested on. That ' +
+        'trade was only argued, never measured. Measured on 2026-09-24 it is at most 12.2 µm — a twelfth of a pixel ' +
+        'with the heart filling the view — against 2.8 MB a reader waits for on every visit, and the owner chose ' +
+        'the compression (docs/decisions/HEART-ASSET-ADOPTION.md, 2026-09-24).',
     },
     qa: {
       formatValidation: {
         status: QA_STATUS.PASSED,
         tool: 'Khronos glTF Validator (npm gltf-validator)',
         toolVersion: '2.0.0-dev.3.10',
-        assetSha256: 'a95ff0825431953d8fff210cf29d9e65aeed5da55f623717ab613864a9435502',
-        checkedAt: '2026-09-15T10:42:00Z',
+        assetSha256: 'f03a50620a66c3d7b6987806b9025eb12742ca57377b243f8cea6f2bcfbb231a',
+        checkedAt: '2026-09-29T12:52:00Z',
         errors: 0,
         warnings: 0,
-        infos: 0,
+        infos: 43,
         scope:
-          'The derived file, not the source. The source is INVALID with 33 ACCESSOR_VECTOR3_NON_UNIT errors, recorded ' +
-          'in docs/asset-qa/heart-hubmap-vh-m-blood-vasculature.md.',
-        reference: 'docs/asset-qa/measurements/normal-repair.json',
+          'The compressed file that ships, validated with its Draco payload decoded by the validator. The source is ' +
+          'INVALID with 33 ACCESSOR_VECTOR3_NON_UNIT errors, recorded in ' +
+          'docs/asset-qa/heart-hubmap-vh-m-blood-vasculature.md.',
+        reference: 'docs/asset-qa/measurements/draco-compression.json',
       },
       semanticIntegrity: {
         status: QA_STATUS.PASSED,
-        assetSha256: 'a95ff0825431953d8fff210cf29d9e65aeed5da55f623717ab613864a9435502',
+        assetSha256: 'f03a50620a66c3d7b6987806b9025eb12742ca57377b243f8cea6f2bcfbb231a',
         reference: 'tests/heart-anatomy.test.js',
         scope:
-          'The 37 heart-vessel meshes the adapter names, their ontology ids, and the node names and hierarchy held ' +
-          'identical across the repair. A test of the file and the adapter, not of the anatomy.',
+          'The 42 vessel meshes the adapter names — the 37 of the heart subtree and the five abdominal aortic ' +
+          'branches — their ontology ids, and the node names and hierarchy held identical across the repair and the ' +
+          'compression. A test of the file and the adapter, not of the anatomy.',
       },
       anatomyExpertReview: {
         status: QA_STATUS.PENDING,
@@ -991,16 +1031,19 @@ export const ASSET_MANIFEST = Object.freeze([
       },
       visualReview: {
         status: QA_STATUS.PASSED,
-        assetSha256: 'a95ff0825431953d8fff210cf29d9e65aeed5da55f623717ab613864a9435502',
-        reference: 'docs/asset-qa/heart-hubmap-vh-m-heart.md',
+        assetSha256: 'f03a50620a66c3d7b6987806b9025eb12742ca57377b243f8cea6f2bcfbb231a',
+        reference: 'docs/asset-qa/heart-hubmap-vh-m-blood-vasculature.md',
         browser: 'Chromium (Playwright, headless, SwiftShader WebGL2)',
-        viewport: '1280x800',
+        viewport: '1280x800 and 390x844',
         scene: 'heart-anatomy',
-        commit: '9f3c7769b25677452f699c91f431f8f18f9739fc',
-        reviewedAt: '2026-09-15',
+        commit: '600e29162508209c8efc9bc7499747076448f7eb',
+        reviewedAt: '2026-09-29',
         scope:
-          'Rendered with the heart file at all six fixed viewpoints in both colour modes; the vessels sit where they ' +
-          'meet the heart and the derived file is not distinguishable from the source on screen.',
+          'Re-rendered for the file that keeps the five abdominal branches (the working tree on top of the commit ' +
+          'named): each branch sits in the opening the descending aorta has for it, from the front, the back and both ' +
+          'sides, and the arch and bifurcation were rendered close up with the schematic segments beside them ' +
+          '("Re-derived 2026-09-29" in the reference). The compression was re-verified by npm run ' +
+          'assets:compress:verify; the earlier before/after pixel counts are about the previous file.',
       },
       clinicianReview: {
         status: QA_STATUS.PENDING,
@@ -1012,7 +1055,7 @@ export const ASSET_MANIFEST = Object.freeze([
       replaces: null,
       rollback:
         'git revert of the commit that added this file. The source stays pinned in src/catalog/devAssets.js and ' +
-        'npm run assets:repair rebuilds these exact bytes from it.',
+        'npm run assets:repair then npm run assets:compress rebuild these exact bytes from it.',
     },
     release: {
       status: RELEASE_STATUS.RELEASED,
@@ -1025,7 +1068,8 @@ export const ASSET_MANIFEST = Object.freeze([
         'hubmapconsortium/ccf-releases: v1.2/models/VH_M_Blood_Vasculature.glb @ b036a91aaf7234f462b1249d4a5f4fb0e982f412 (HuBMAP HBM686.LBDQ.998)',
       derivativeTerms:
         'CC BY 4.0: derivatives are permitted and must indicate that changes were made. No ShareAlike. The change is ' +
-        'stated in public/assets/heart/ATTRIBUTION.md and measured in docs/asset-qa/measurements/normal-repair.json.',
+        'stated in public/assets/heart/ATTRIBUTION.md and measured in docs/asset-qa/measurements/normal-repair.json ' +
+        'and docs/asset-qa/measurements/draco-compression.json.',
     },
   },
 ]);

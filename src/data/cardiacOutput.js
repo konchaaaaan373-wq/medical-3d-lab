@@ -19,10 +19,59 @@ export const PALETTE = {
   cavity: '#5e1d2a',
   flow: '#ff8a9c',
   residual: '#7d3a4a',
+  // The blood that stays, drawn as a body inside the chamber and at the foot
+  // of the gauge (bloodVolumes.js): a deep blood red the pink endocardium and
+  // the brighter ejected blood do not share, so "what stays" is its own thing.
+  residualBody: '#8f1631',
   artery: '#d2607a',
   vein: '#5a7098',
   resistance: '#ffc46b',
   outline: '#7ff0ff',
+  // The "before" cage drawn inside the chamber while comparing: a colour the
+  // tissue, the blood and the circuit do not use.
+  before: '#f4f1c8',
+};
+
+/**
+ * The first-visit introduction (SceneIntro.js): what can be changed, where to
+ * look when it is, and one thing to try. No figure: what a change does is
+ * the model's to show.
+ */
+export const INTRO_COPY = {
+  title: { en: 'How to read this model', ja: 'このモデルの見方' },
+  lead: {
+    en: 'Change one of four conditions, and watch what the heart, the blood and the figures do.',
+    ja: '4つの条件のどれかを変えると、心臓・血流・数値が変わります。その変わり方を見るモデルです。',
+  },
+  changeHeading: { en: 'What you can change', ja: '変えられるもの' },
+  change: [
+    { en: 'Filling — the blood coming back to the heart', ja: '充満量 — 心臓に戻ってくる血液' },
+    { en: 'Vascular resistance — how narrow the small arteries are', ja: '血管抵抗 — 全身の細い動脈の細さ' },
+    { en: 'Contractility — how strongly the muscle squeezes', ja: '収縮力 — 心筋が縮む力' },
+    { en: 'Heart rate', ja: '心拍数' },
+  ],
+  lookHeading: { en: 'Where to look', ja: '見る場所' },
+  look: [
+    { swatch: PALETTE.residualBody, en: 'Heart: the dark red body inside is the blood left after each beat', ja: '心臓：中の濃い赤は、収縮したあとに残る血液' },
+    { swatch: PALETTE.flow, en: 'Blood: the bright length leaving the valve is one beat’s output', ja: '血流：弁から出ていく明るい部分が、1回に送り出す血液' },
+    { swatch: PALETTE.before, en: 'Columns beside the heart: the blood in the ventricle, at the start and now, at the same moment of the beat', ja: '右下の柱：心室の血液。開始時といまを、拍動の同じ瞬間で比べます' },
+    // No "right": on a phone the figures are under the heart.
+    { en: 'Figures: cardiac output and blood pressure', ja: '数値：心拍出量と血圧' },
+  ],
+  tryIt: { en: 'Try lowering contractility', ja: '収縮力を下げてみる' },
+  skip: { en: 'Skip', ja: 'スキップ' },
+  again: { en: 'You can bring this back from “How to read”.', ja: '「見方」からいつでも再表示できます。' },
+  reopen: { en: 'How to read', ja: '見方' },
+};
+
+/**
+ * The names under the volume gauge's two columns (bloodVolumes.js) and the
+ * line above them. No figure: the columns are the figures.
+ */
+export const GAUGE_LABELS = {
+  title: { en: 'Blood in the ventricle, now', ja: '心室の血液（この瞬間）' },
+  now: { en: 'Now', ja: 'いま' },
+  before: { en: 'Start', ja: '開始時' },
 };
 
 export const LEGEND = [
@@ -36,7 +85,8 @@ export const LEGEND = [
   // that paints them blue teaches the opposite.
   { key: 'artery', label: 'Oxygenated (schematic)', labelJa: '酸素化された血液（模式）' },
   { key: 'vein', label: 'Deoxygenated (schematic)', labelJa: '脱酸素化された血液（模式）' },
-  { key: 'resistance', label: 'Where the resistance is', labelJa: '血管抵抗のある場所' },
+  // The whole bed, not a spot on a tube: many small vessels narrowing together.
+  { key: 'resistance', label: 'Systemic arteriolar bed (schematic)', labelJa: '全身の細動脈（模式・抵抗で細くなる）' },
 ];
 
 /**
@@ -59,6 +109,8 @@ export const PRESET_OPTIONS = [
     value: PRESET_IDS.REFERENCE,
     label: 'Reference heart',
     labelJa: '基準心',
+    short: 'Reference',
+    shortJa: '基準',
     effect: 'a representative teaching condition',
     effectJa: '教育用の代表条件',
   },
@@ -66,6 +118,8 @@ export const PRESET_OPTIONS = [
     value: PRESET_IDS.REDUCED_CONTRACTILITY,
     label: 'Reduced contractility',
     labelJa: '収縮力低下',
+    short: 'Reduced contractility',
+    shortJa: '収縮力低下',
     effect: 'end-systolic elastance lowered · nothing else changed',
     effectJa: '左室 Ees のみ低下・他は同一',
   },
@@ -102,12 +156,15 @@ export const CONTROLS = [
     // volumes plus the *whole* volume of the three chambers, which is a sum
     // over two different zero-pressure references. See MODEL_SCOPE.
     id: 'fillingVolumeMl',
+    // The pad switcher's word for it, where two values share a narrow tab.
+    tinyJa: '充満',
+    unitShort: 'mL',
     // A name short enough for a read-out row. The full label belongs on the
     // control, where there is a line to spend on it.
     short: 'Filling',
-    shortJa: '充満',
-    label: 'Circulating filling, in the model · mL',
-    labelJa: '循環充満量（モデル内）・ mL',
+    shortJa: '充満量',
+    label: 'Circulating filling (model quantity, mL)',
+    labelJa: '循環充満量（モデル内の量・mL）',
     unit: '',
   },
   {
@@ -115,22 +172,28 @@ export const CONTROLS = [
     // pressure it is measured across is this model's systemic venous pressure,
     // which is not a central venous pressure.
     id: 'systemicResistanceMmHgSPerMl',
+    // The pad switcher's word for it, where two values share a narrow tab.
+    tinyJa: '抵抗',
+    unitShort: 'mmHg·s/mL',
     // A name short enough for a read-out row. The full label belongs on the
     // control, where there is a line to spend on it.
     short: 'Resistance',
-    shortJa: '抵抗',
-    label: 'Systemic resistance · the model’s lumped resistance · mmHg·s/mL',
-    labelJa: '体血管抵抗（モデルの集中抵抗）・ mmHg·s/mL',
+    shortJa: '血管抵抗',
+    label: 'Systemic resistance (the model’s lumped resistance, mmHg·s/mL)',
+    labelJa: '体血管抵抗（モデル内の集中抵抗・mmHg·s/mL）',
     unit: '',
   },
   {
     id: 'contractilityEesMmHgPerMl',
+    // The pad switcher's word for it, where two values share a narrow tab.
+    tinyJa: '収縮',
+    unitShort: 'mmHg/mL',
     // A name short enough for a read-out row. The full label belongs on the
     // control, where there is a line to spend on it.
     short: 'Contractility',
     shortJa: '収縮力',
-    label: 'Contractility · LV elastance Ees, mmHg/mL',
-    labelJa: '収縮力 ・ 左室エラスタンス Ees（mmHg/mL）',
+    label: 'Contractility (LV elastance Ees, mmHg/mL)',
+    labelJa: '収縮力（左室エラスタンス Ees・mmHg/mL）',
     unit: '',
   },
   {
@@ -139,33 +202,258 @@ export const CONTROLS = [
     // "faster is more" home, and nothing in the declared range contradicts
     // them (see §14 of the card).
     id: 'heartRatePerMin',
+    // The pad switcher's word for it, where two values share a narrow tab.
+    tinyJa: '心拍',
+    unitShort: '/min',
     // A name short enough for a read-out row. The full label belongs on the
     // control, where there is a line to spend on it.
     short: 'Rate',
     shortJa: '心拍数',
-    label: 'Heart rate · /min · only the rate changes; not a model of tachycardia',
-    labelJa: '心拍数 ・ /min ・ 変わるのは心拍数だけ。頻脈の評価ではありません',
+    label: 'Heart rate (/min) — not a model of tachycardia',
+    labelJa: '心拍数（/min）— 頻脈の評価ではありません',
     unit: '',
   },
 ];
 
+/**
+ * The two pads: each moves two of the four independent inputs.
+ *
+ * A hypothesis to try, not a finding (owner's brief, 2026-09-25): the heart's
+ * own two inputs on one pad, the circulation's on the other.
+ *
+ * | Pad    | x: left → right                  | y: bottom → top             |
+ * | ------ | -------------------------------- | --------------------------- |
+ * | heart  | contractility: weaker → stronger | rate: slower → faster       |
+ * | blood  | filling: less → more             | resistance: lower → higher  |
+ *
+ * The pad is an input surface, not a map of conditions: no region of it is
+ * coloured or named as normal, failing or improved, and no corner is a goal.
+ * Every point inside it is inside each input's declared range, and all
+ * sixteen corner combinations of the four ranges solve — which is a statement
+ * about the numerics, not that each corner is a plausible patient (the model
+ * card, §4).
+ */
+export const CONTROL_PADS = [
+  {
+    id: 'heart',
+    // Named by the two inputs it moves together (owner's review, 2026-09-27).
+    label: 'Contractility × rate',
+    labelJa: '収縮力×心拍数',
+    x: 'contractilityEesMmHgPerMl',
+    y: 'heartRatePerMin',
+  },
+  {
+    id: 'circulation',
+    label: 'Filling × resistance',
+    labelJa: '充満量×抵抗',
+    x: 'fillingVolumeMl',
+    y: 'systemicResistanceMmHgSPerMl',
+  },
+];
+
+/** The pads' fixed words. */
+export const PAD_COPY = {
+  hint: 'Drag a point to change two inputs; use an axis to change one.',
+  hintJa: '点で2項目、軸で1項目を調整',
+  start: 'Start',
+  startJa: '開始時',
+  undo: 'Undo',
+  undoJa: '直前の操作を戻す',
+};
+
+/**
+ * How each of the four inputs is moved on its axis: the words on its two ends
+ * and its two buttons, and how far one press goes.
+ *
+ * The words name the direction in the input's own terms — filling is
+ * "less / more", contractility "weaker / stronger" — rather than a bare − and
+ * +, because which side is "more" is the first thing a reader would otherwise
+ * have to find out by trying.
+ *
+ * `nudge` is one press. About a twentieth of each input's declared range and a
+ * whole number of its step, so twenty presses cross the range and no press
+ * lands between slider positions. Presentation only: the range and the step
+ * are the model's (`CONTROL_DOMAIN`) and are not widened here.
+ */
+export const CONTROL_EDITOR = {
+  fillingVolumeMl: { nudge: 20, decrease: 'Less', decreaseJa: '減らす', increase: 'More', increaseJa: '増やす', low: 'less', lowJa: '少ない', high: 'more', highJa: '多い' },
+  systemicResistanceMmHgSPerMl: { nudge: 0.05, decrease: 'Lower', decreaseJa: '下げる', increase: 'Higher', increaseJa: '上げる', low: 'lower', lowJa: '低い', high: 'higher', highJa: '高い' },
+  contractilityEesMmHgPerMl: { nudge: 0.16, decrease: 'Weaker', decreaseJa: '弱める', increase: 'Stronger', increaseJa: '強める', low: 'weaker', lowJa: '弱い', high: 'stronger', highJa: '強い' },
+  heartRatePerMin: { nudge: 3, decrease: 'Slower', decreaseJa: '下げる', increase: 'Faster', increaseJa: '上げる', low: 'slower', lowJa: '遅い', high: 'faster', highJa: '速い' },
+};
+
+
+/**
+ * The console's copy.
+ *
+ * No subtitle any more. The sentence that used to sit here — every figure is
+ * re-solved, nothing is scaled — is true and belongs to the reader who opens
+ * the four inputs, so it moved into the note that opens with them. On the face
+ * of the console it was the fourth line of small print before the first
+ * button, and the two step captions say what to do in fewer words.
+ */
 export const MODEL_CONTROLS = {
   primary: true,
   placement: 'console',
-  title: 'Change one thing, and read what the circulation does',
-  titleJa: '1 つ変えて、循環の答えを読む',
-  subtitle:
-    'Each control moves the quantity named under it. Every figure on screen is re-solved from the result; nothing is scaled afterwards.',
-  subtitleJa:
-    '各操作は、その下に書いてある量を動かします。画面の数値はすべて結果から解き直したもので、あとから倍率をかけてはいません。',
+  title: '',
+  titleJa: '',
   reset: true,
+  // The whole experiment back to where it started — the starting state the
+  // reader chose, not the page's opening state, and not the view (that is in
+  // the menu). It stands beside 「直前の操作を戻す」, so the two scopes are
+  // read against each other.
+  resetLabel: 'Back to start',
+  resetLabelJa: '開始時に戻す',
+  hideChoiceEffects: true,
+  // Behind one press: starting from another state, or applying an
+  // intervention, replaces the condition rather than adjusting it.
+  advanced: {
+    label: 'Start state · intervention',
+    labelJa: '開始状態・介入',
+    note: 'Choosing a start state begins a new experiment and replaces your changes. An intervention is applied to the start state.',
+    noteJa: '開始状態を選ぶと新しい実験になり、調整は置き換わります。介入は開始状態に対してかかります。',
+  },
+  pads: PAD_COPY,
+  // The four inputs as one surface (ExperimentInputs.js): one adjusted on its
+  // own first — contractility, the input the explanation is about — and the
+  // pads as "two at once".
+  inputs: {
+    label: 'Four inputs',
+    labelJa: '4つの入力',
+    pair: 'Two at once',
+    pairJa: '2つ同時',
+    start: 'start',
+    startJa: '開始時',
+    initial: 'contractilityEesMmHgPerMl',
+  },
+};
+
+/**
+ * The console as two cards the reader opens, each for one kind of thing
+ * (owner's review, 2026-09-27; named 操作する / アニメーション in the BYOKI
+ * MOTION shell, 2026-09-30, which every disease model now shares):
+ *
+ * - **Operate the model** — the four inputs, what the change did, and the
+ *   starting condition drawn over the current one. Pressing anything here
+ *   re-solves the model.
+ * - **Explanation animation** — one played sequence (`explainerStoryboard.js`),
+ *   and nothing else. The beat-speed buttons that sat here were a display
+ *   setting, not an explanation, and are gone.
+ *
+ * Both start closed and open independently. The plots, the camera, the
+ * display options, the lesson, the reel and the image export are behind
+ * "More" at the foot of the console — neither operating nor the explanation.
+ */
+export const CONSOLE_LAYOUT = {
+  overflow: ['data', 'zoom', 'inspection', 'learn', 'reel', 'capture'],
+  cards: {
+    conditions: {
+      title: 'Operate',
+      titleJa: '操作する',
+      summary: 'Filling, resistance, contractility, rate',
+      summaryJa: '充満量・血管抵抗・収縮力・心拍数',
+      changedPrefix: 'Changed:',
+      changedPrefixJa: '変更中：',
+    },
+    view: {
+      title: 'Animation',
+      titleJa: 'アニメーション',
+      summary: 'When contractility falls — press play',
+      summaryJa: '収縮力が落ちると（再生して見る）',
+      playing: 'Playing',
+      playingJa: '再生中',
+      paused: 'Paused',
+      pausedJa: '一時停止中',
+    },
+  },
+  /** The chain under the inputs (EffectChain.js). */
+  effect: {
+    empty: 'Change an input and what it did appears here: the change → the heart and blood → the figures.',
+    emptyJa: '入力を変えると、ここに「変えたもの → 心臓・血流 → 数値」が出ます。',
+    cause: 'Changed',
+    causeJa: '変えたもの',
+    heart: 'Heart & blood',
+    heartJa: '心臓・血流',
+    results: 'Figures',
+    resultsJa: '数値',
+  },
+};
+
+/**
+ * The explanation animation's words (`explainerStoryboard.js`). `{name}` is a
+ * solved value filled in at that moment; no figure is written here.
+ */
+export const EXPLAINER_COPY = {
+  title: 'When contractility falls',
+  titleJa: '収縮力が落ちると',
+  summary: 'From the cause, to the heart, to the circulation — the same model you operate, played in order.',
+  summaryJa: '原因 → 心臓の中 → 拍出 → 循環の順に、操作できるのと同じモデルを動かして見せます。',
+  play: 'Play', playJa: '再生',
+  pause: 'Pause', pauseJa: '一時停止',
+  resume: 'Resume', resumeJa: '続きから',
+  replay: 'Play from the start', replayJa: '最初から再生',
+  // Said when the reader changes an input while it plays: the animation
+  // stops where it is, and the condition on screen is theirs from there.
+  interrupted: 'Stopped — you changed an input. The condition on screen is yours to change from here; “Play from the start” begins again from the start.',
+  interruptedJa: '手で操作したので再生を止めました。いまの状態から操作を続けられます。「最初から再生」で開始時から見直せます。',
+  ended: 'Finished. The model is left at the lowered contractility — “Back to what you had” returns the condition you had before playing.',
+  endedJa: '再生が終わりました。モデルは収縮力を下げた状態のままです。「再生前の状態に戻す」で、再生する前の条件に戻せます。',
+  // Playing starts from the reference heart, which replaces whatever the
+  // reader had set. What they had is kept, and this puts it back.
+  restore: 'Back to what you had', restoreJa: '再生前の状態に戻す',
+  note: 'Numbers are the model’s. It does not compute oxygen delivery or organ perfusion.',
+  noteJa: '数値はモデルの計算結果です。酸素供給や臓器の血流は計算していません。',
+  stages: {
+    start: {
+      heading: 'Start', headingJa: '開始時',
+      text: 'The starting heart sends out {sv} mL with each beat.',
+      textJa: '開始時の心臓は、1回の拍動で {sv} mL の血液を送り出しています。',
+      brief: 'Out per beat: {sv} mL', briefJa: '1回に {sv} mL を送り出す',
+    },
+    cause: {
+      heading: 'The cause', headingJa: '原因',
+      text: 'Watch the heart muscle: it now contracts less forcefully — contractility {eesBefore} → {ees}.',
+      textJa: '心筋に注目。縮む力（収縮力）が落ちます：{eesBefore}→{ees}。',
+      // Before the value has moved: pointing, not yet showing.
+      pending: 'Watch the heart muscle: its contractility is about to be lowered.',
+      pendingJa: '心筋に注目。これから縮む力（収縮力）を下げます。',
+      brief: 'Contractility ↓ {eesBefore}→{ees}', briefJa: '収縮力↓ {eesBefore}→{ees}',
+      briefPending: 'Watch the heart muscle', briefPendingJa: '心筋に注目',
+    },
+    inside: {
+      heading: 'Inside the heart', headingJa: '心臓の中',
+      text: 'Held at the end of the beat: it cannot empty as far, so more blood stays (dark red) — {esvBefore} → {esv} mL. The lines are the start.',
+      textJa: '収縮しきった瞬間で止めています。縮みきれず、残る血液（濃い赤）が増えます：{esvBefore}→{esv} mL。線は開始時です。',
+      brief: 'Left after contraction ↑ {esvBefore}→{esv} mL', briefJa: '残る血液↑ {esvBefore}→{esv} mL',
+    },
+    ejection: {
+      heading: 'What leaves', headingJa: '拍出',
+      text: 'Less leaves with each beat: {svBefore} → {sv} mL. The bright length is now; the faint sleeve is how long it was at the start.',
+      textJa: '1回に送り出す血液が減ります：{svBefore}→{sv} mL。明るい部分がいま、薄い筒が開始時の長さです。',
+      brief: 'Out per beat ↓ {svBefore}→{sv} mL', briefJa: '1回の拍出↓ {svBefore}→{sv} mL',
+    },
+    circulation: {
+      heading: 'The circulation', headingJa: '循環',
+      text: 'Output and pressure fall: cardiac output {coBefore} → {co} L/min, mean arterial pressure {mapBefore} → {map} mmHg.',
+      textJa: '心拍出量と血圧が下がります：心拍出量 {coBefore}→{co} L/min、平均動脈圧 {mapBefore}→{map} mmHg。',
+      brief: 'Output ↓ {coBefore}→{co} · pressure ↓ {mapBefore}→{map}', briefJa: '心拍出量↓ {coBefore}→{co}・血圧↓ {mapBefore}→{map}',
+    },
+    limits: {
+      heading: 'What this model leaves out', headingJa: 'このモデルが含まないもの',
+      text: 'In a body, reflexes would raise the rate and tighten the vessels to hold the pressure. This model has none, so the rate stays at {hr}/min.',
+      textJa: '実際の体では、反射で心拍数が上がり血管が締まって血圧を支えます。このモデルには反射がないので、心拍数は {hr}/分 のままです。',
+      brief: 'No reflexes in this model', briefJa: 'このモデルに反射はない',
+    },
+  },
 };
 
 export const COMPARISON_LABEL = {
-  label: 'Before',
-  labelJa: '操作前',
-  description: 'Side by side with this preset’s starting condition — the same scale, the same phase.',
-  descriptionJa: 'このプリセットの操作前の条件と並べます。縮尺も位相も同じです。',
+  // Drawn over, not beside: the starting condition's cavity as lines inside
+  // this chamber, at the same phase (owner's review, 2026-09-27).
+  label: 'Show before (lines)',
+  labelJa: '変更前を重ねる',
+  description: 'The starting condition’s cavity, drawn as lines inside this heart at the same moment of the beat — same view, same scale.',
+  descriptionJa: '開始時の内腔を、同じ拍動の瞬間に、この心臓の中へ線で重ねます。視点も縮尺も同じです。',
 };
 
 export const PRESSURE_VOLUME_LABEL = {
@@ -394,6 +682,23 @@ export const ANNOTATIONS = [
 ];
 
 /**
+ * Shown only side by side, where the two hearts are moved apart and the
+ * ordinary annotations would point at the space between them. Without these the
+ * comparison was two unnamed hearts, and which one was "before" had to be
+ * inferred from the read-out.
+ */
+export const COMPARISON_ANNOTATIONS = [
+  {
+    // One label: "before" is a cage drawn inside this heart, not a second heart.
+    id: 'before-cage',
+    text: 'Before (lines)',
+    sub: '変更前（線）',
+    anchor: 'beforeCage',
+    comparisonOnly: true,
+  },
+];
+
+/**
  * The scope panel: what this screen answers, what it does not, and where it
  * could mislead. Alongside the 3D, because a screen that shows numbers has to
  * carry the boundary of those numbers on the same screen.
@@ -479,8 +784,9 @@ export const DISCLAIMER =
   'Educational model. A representative teaching circulation with no reflex regulation — it shows why the relationships point the way they do, and predicts nothing about any patient.';
 export const DISCLAIMER_JA =
   '教育用モデルです。反射性調節を持たない代表的な循環で、関係の向きと理由を示すものであり、個々の患者について何も予測しません。';
-export const DISCLAIMER_SHORT = 'Educational model — a teaching circulation with no reflex regulation.';
-export const DISCLAIMER_SHORT_JA = '教育用モデル — 反射性調節を持たない教育用の循環です。';
+// Said once: the earlier line read 「教育用モデル — …教育用の循環です」.
+export const DISCLAIMER_SHORT = 'Educational model. Reflex regulation is not included.';
+export const DISCLAIMER_SHORT_JA = '教育用モデルです。反射による調節は含みません。';
 
 /** Shown in place of the read-out when a requested condition has no settled solution. */
 export const UNSOLVED_NOTICE = {

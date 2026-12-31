@@ -76,6 +76,38 @@ export const EXPLORER_SLUG = 'organs';
 export const EXPLORER_ROUTE = `#/${EXPLORER_SLUG}`;
 export const LAB_SLUG = 'lab';
 export const LAB_ROUTE = `#/${LAB_SLUG}`;
+/**
+ * The model index — BYOKI MOTION's "Models" (ADR 2026-09-30). Disease models
+ * first; the anatomy is a shelf below them, for when a model needs it.
+ */
+export const MODELS_SLUG = 'models';
+export const MODELS_ROUTE = `#/${MODELS_SLUG}`;
+/**
+ * The address the disease-model list had before the index was the product's
+ * "Models". It still resolves (links outlive pages) and is corrected to
+ * `MODELS_ROUTE` in the address bar (`routeRedirects.js`). A mechanism scene's
+ * breadcrumb "病態モデル" goes to the index itself.
+ */
+export const PATHOLOGY_SLUG = 'pathology';
+export const PATHOLOGY_ROUTE = MODELS_ROUTE;
+/** What BYOKI MOTION is, how a model is chosen, and who operates it. */
+export const ABOUT_SLUG = 'about';
+export const ABOUT_ROUTE = `#/${ABOUT_SLUG}`;
+/**
+ * The anatomy — organs by name — as the supporting shelf it now is. An alias
+ * of `EXPLORER_SLUG`: in the beta it is the organ chooser, under the preview
+ * unlock the full index.
+ */
+export const ANATOMY_SLUG = 'anatomy';
+export const ANATOMY_ROUTE = `#/${ANATOMY_SLUG}`;
+/**
+ * The patient-explanation entrance: questions a person brings, each opening a
+ * model in its patient-explanation purpose (`src/app/purpose.js`). It lists
+ * only what the release, the clinical review and the authored content allow
+ * (`src/access/patientPurpose.js`), so on a build with none it says so.
+ */
+export const PATIENT_SLUG = 'patient';
+export const PATIENT_ROUTE = `#/${PATIENT_SLUG}`;
 
 /**
  * Slugs the product shell has already claimed.
@@ -90,6 +122,11 @@ export const RESERVED_ROUTE_SLUGS = Object.freeze([
   'explore',
   LAB_SLUG,
   'experimental',
+  PATHOLOGY_SLUG,
+  MODELS_SLUG,
+  ABOUT_SLUG,
+  ANATOMY_SLUG,
+  PATIENT_SLUG,
   'trust',
   'evidence',
   'home',
@@ -223,10 +260,20 @@ export function resolveSceneId(hash = '') {
  * Falls back to the same scene `resolveSceneId` does, so an id that arrives
  * here without passing through it cannot load one scene while the navigation
  * marks another as current.
+ *
+ * `view` names another screen of the same model, for a scene module that
+ * exports `views` (`#/cardiac-output?view=detail`): each is a loader,
+ * `() => Promise<SceneClass>`, so a reader of one screen does not download the
+ * other. A view the module does not have opens its default screen — a stale
+ * link still lands on the model.
+ *
+ * @param {string} id
+ * @param {{ view?: string|null }} [options]
  */
-export async function loadScene(id) {
+export async function loadScene(id, { view = null } = {}) {
   const entry = sceneById(id) ?? sceneById(DEFAULT_SCENE_ID);
   const module = await entry.load();
+  if (view && Object.hasOwn(module.views ?? {}, view)) return module.views[view]();
   return module.default;
 }
 

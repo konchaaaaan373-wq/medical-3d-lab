@@ -4,8 +4,15 @@ import { ValveApparatus } from '../heartFailure/ValveApparatus.js';
 import { CavityOutline } from '../heartFailure/CavityOutline.js';
 import { BloodField } from '../heartFailure/BloodField.js';
 import { ANATOMY, ANCHORS, buildCavityBlood } from '../heartFailure/anatomy.js';
-import { APEX_PINNING, TORSION_ILLUSTRATIVE_MAX, VENTRICLE_SHAPING } from '../heartFailure/geometry/ventricleGeometry.js';
-import { ARTERIAL_PATH, RETURN_PATH, buildCircuit } from './circuit.js';
+import {
+  APEX_PINNING,
+  TORSION_ILLUSTRATIVE_MAX,
+  VENTRICLE_SHAPING,
+  epicardialSurfacePoint,
+} from '../heartFailure/geometry/ventricleGeometry.js';
+import { ARTERIAL_PATH, RETURN_PATH, VENOUS_PATH, buildCircuit } from './circuit.js';
+import { ResidualBlood, VolumeGauge } from './bloodVolumes.js';
+import { calloutSequence, formatControl } from './calloutSequence.js';
 import {
   REEL_CUES,
   REEL_DURATION,
@@ -16,7 +23,17 @@ import {
   resistanceAt,
 } from './reelStoryboard.js';
 import { ExperimentSession } from './experimentSession.js';
-import { CONTROL_DOMAIN, CONTROL_IDS, PRESET_IDS, REFERENCE_GEOMETRY } from '../../../../models/cardiacOutput.js';
+import {
+  EXPLAINER_CONTRACTILITY,
+  EXPLAINER_DURATION,
+  EXPLAINER_STAGES,
+  captionFor,
+  contractilityAt,
+  presentationAt,
+  stageAt,
+} from './explainerStoryboard.js';
+import { changeOf, changeSignature, describeChange, describeEffect, movedInputs, signedDelta } from './changeSummary.js';
+import { CONTROL_DOMAIN, PRESET_IDS, REFERENCE_GEOMETRY } from '../../../../models/cardiacOutput.js';
 import {
   advanceCardiacPhase,
   beatPhaseAt,
@@ -28,11 +45,18 @@ import { INTERVENTION_IDS } from '../../../../models/cardiacInterventions.js';
 import { INTERVENTION_OPTIONS } from '../../../../data/cardiacOutputInterventions.js';
 import {
   ANNOTATIONS,
+  COMPARISON_ANNOTATIONS,
   COMPARISON_LABEL,
+  CONSOLE_LAYOUT,
   CONTROLS,
+  CONTROL_EDITOR,
+  CONTROL_PADS,
   LEARNING_LABEL,
   LEARNING_MODULES,
   REEL_LABEL,
+  EXPLAINER_COPY,
+  GAUGE_LABELS,
+  INTRO_COPY,
   DISCLAIMER,
   DISCLAIMER_JA,
   DISCLAIMER_SHORT,
@@ -47,18 +71,45 @@ import {
   STAGES,
   UNSOLVED_NOTICE,
 } from '../../../../data/cardiacOutput.js';
+import { CARDIAC_OUTPUT_EXPLANATIONS, CHANGE_EXPLANATION_COPY } from '../../../../data/cardiacOutputExplanations.js';
 import { disposeObject } from '../../../../utils/dispose.js';
+
+/**
+ * What a pointer adds to the chamber's own glow. The outer wall and the cut
+ * faces have no emissive colour of their own, so "brighter" did nothing to
+ * them and the heart muscle could not be pointed at (review, 2026-09-28).
+ */
+const MYOCARDIUM_HIGHLIGHT = new THREE.Color('#ff9a7a');
+
+/** The parts `setHighlight` can point at. */
+const HIGHLIGHT_PARTS = ['myocardium', 'cavity', 'residual', 'ejection', 'arterial', 'bed', 'venous'];
+
+/**
+ * Where the volume gauge stands: on the reader's right of the heart, below
+ * and outside the venous run, so it covers neither the heart nor a vessel.
+ * Measured by rendering three candidate places (2026-09-27): in front of the
+ * heart it hid the cut wedge; on the left it stood in the systemic bed.
+ */
+const GAUGE_POSITION = new THREE.Vector3(5.8, -7.0, 0.9);
 
 /** Where the hero shot looks from — into the cut wedge. */
 const VIEW_DIRECTION = new THREE.Vector3(0.34, 0.2, 0.92).normalize();
 
-/** How far apart the two hearts sit while comparing. */
-const COMPARISON_OFFSET = 7.4;
-
-const framing = (target, distance) => ({
-  position: target.clone().addScaledVector(VIEW_DIRECTION, distance),
-  target: target.clone(),
-});
+/**
+ * Smaller subject boxes for the explanation's closer looks (see
+ * `getSubjectBounds`). "heart" is the chamber with a margin, "cavity" the
+ * opened cavity where the "before" lines are drawn, "outflow" the valve and
+ * the first run of the arterial loop where the bolus leaves.
+ */
+const FOCUS_BOXES = {
+  // The whole chamber and the gauge beside it: what "inside the heart" is
+  // about, and the columns that measure it. Never the cavity alone — a box
+  // around the cavity cropped the heart it was looking into (owner's review,
+  // 2026-09-27: カメラの拡大で心臓が画面外に切れない).
+  heart: { min: new THREE.Vector3(-4.2, -7.6, -3.8), max: new THREE.Vector3(6.8, 3.0, 3.6) },
+  // The whole chamber and the arterial run to the bed, where the bolus goes.
+  outflow: { min: new THREE.Vector3(-7.6, -7.4, -3.8), max: new THREE.Vector3(4.2, 4.8, 3.6) },
+};
 
 /**
  * Cardiac output — one circulation, four things a reader may change.
@@ -97,9 +148,23 @@ export class CardiacOutputScene {
     id: 'cardiac-output',
     title: 'Cardiac output',
     titleJa: '心拍出量',
-    subtitle: 'Filling, resistance, contractility, rate — one circulation solving for all of them',
-    subtitleJa: '充満・血管抵抗・収縮力・心拍数 ｜ 1 つの循環がすべてを解く',
+    // What the screen is for, in one line under the title. The earlier line —
+    // 「1 つの循環がすべてを解く」 — described the model, not what a reader can
+    // do with it, and a first-time reader was left to work that out from the
+    // controls.
+    subtitle: 'Change the heart’s condition or add a drug, and see how cardiac output and blood pressure change.',
+    subtitleJa: '心臓の状態や薬を変えると、心拍出量と血圧がどう変わるかを確かめられます。',
     progression: { enabled: false },
+    // The shell's arrangement for a one-factor experiment: the subject in the
+    // middle, what was done and what came of it beside it, the choices under
+    // it. Declared, not detected — see `src/styles/experiment-layout.css`.
+    layout: 'experiment',
+    // The console's cards and chain, and 「今、何が起きた？」's rules.
+    console: { ...CONSOLE_LAYOUT, explanations: CARDIAC_OUTPUT_EXPLANATIONS, explanationCopy: CHANGE_EXPLANATION_COPY },
+    // "All figures" is the vocabulary of a dashboard; these are the model's
+    // other outputs, one press away.
+    metricsMore: { show: 'Other measures', showJa: '他の指標', hide: 'Fewer', hideJa: '閉じる' },
+    titleCard: { foldTrust: true },
     stages: STAGES,
     legend: LEGEND,
     palette: PALETTE,
@@ -116,6 +181,15 @@ export class CardiacOutputScene {
     disclaimerShortJa: DISCLAIMER_SHORT_JA,
   };
 
+  /**
+   * The camera holds still. This scene is read as *before and after*: press
+   * dobutamine, look at the ventricle, press "none", look again. With the
+   * shell's slow turn on, the second look was from a different side than the
+   * first, and a change in the ventricle could not be told from a change in the
+   * angle. The reader can still orbit and zoom; nothing turns on its own.
+   */
+  static allowAutoRotate = false;
+
   static cameraPose = {
     position: new THREE.Vector3(-0.4, -1.6, 0.2).addScaledVector(VIEW_DIRECTION, 30),
     target: new THREE.Vector3(-0.4, -1.6, 0.2),
@@ -128,6 +202,10 @@ export class CardiacOutputScene {
     this.phase = 0;
     this.cardiacPhaseDriven = false;
     this.comparing = false;
+    // The animation's own clock (the blood's drift), advanced by the frame
+    // time. One clock whether or not the reel drives the phase, so nothing
+    // jumps when it takes the beat or hands it back.
+    this._presentationClock = 0;
 
     this.session = new ExperimentSession({ presetId: PRESET_IDS.REFERENCE });
 
@@ -173,11 +251,10 @@ export class CardiacOutputScene {
       entryCurve: RETURN_PATH,
       entryRange: [0.6, 0.97],
     };
-    // Kept, not discarded: the before-condition heart builds its own field from
-    // the same slots, and `BloodField` takes the *buffers* rather than a
-    // geometry. Handing it `this.blood.geometry` builds a points cloud whose
-    // position attribute wraps `undefined` — which throws nothing in Node, so a
-    // unit test that constructs it passes, and draws nothing in a browser.
+    // `BloodField` takes the *buffers* rather than a geometry. Handing it
+    // `this.blood.geometry` builds a points cloud whose position attribute
+    // wraps `undefined` — which throws nothing in Node, so a unit test that
+    // constructs it passes, and draws nothing in a browser.
     this._bloodBuffers = buildCavityBlood(compact ? 420 : 620, 90210, this._bloodPaths);
     this.blood = new BloodField(this._bloodBuffers, {
       flowColor: PALETTE.flow,
@@ -187,20 +264,34 @@ export class CardiacOutputScene {
 
     this.circuit = buildCircuit({ compact });
 
-    // The mark of where the cavity wall stood at end-diastole. Off until there
-    // is a stroke to see it against — at end-diastole it lies on the lining.
-    this.outline = new CavityOutline({ cutAngle: ANATOMY.cutAngle, color: PALETTE.outline });
-    this.outline.visible = false;
+    // "Before", drawn over "now": the cavity of the condition the experiment
+    // started from, at the same phase, in the same place, at the same scale —
+    // a wire cage inside the cut-open chamber. It replaced a second, smaller
+    // heart drawn beside this one, which asked the reader to compare two
+    // pictures across the screen (owner's review, 2026-09-27). Off until the
+    // reader asks for it and there is something to compare.
+    this.beforeOutline = new CavityOutline({ cutAngle: ANATOMY.cutAngle, color: PALETTE.before });
+    this.beforeOutline.name = 'before-cavity';
+    this.beforeOutline.visible = false;
+
+    // The blood that stays: this condition's end-systolic cavity, solid,
+    // inside the chamber (`bloodVolumes.js`). The wall closes onto it at the
+    // end of every beat, so how much is left behind is a body in the heart.
+    this.residual = new ResidualBlood({ color: PALETTE.residualBody });
+
+    // The same two volumes on a linear scale beside the heart: start and now,
+    // at the same moment of the beat.
+    this.gauge = new VolumeGauge({ residualColor: PALETTE.residualBody, ejectColor: PALETTE.flow, outlineColor: PALETTE.before });
+    this.gauge.position.copy(GAUGE_POSITION);
 
     this.primary = new THREE.Group();
     this.primary.name = 'current-condition';
-    this.primary.add(this.ventricle, this.apparatus, this.blood, this.outline);
+    this.primary.add(this.ventricle, this.apparatus, this.blood, this.residual, this.beforeOutline);
 
-    this.root.add(this._createLights(), this.primary, this.circuit.object);
+    this.root.add(this._createLights(), this.primary, this.circuit.object, this.gauge);
 
     this._offResize = this.viewer.onResize((camera, renderer) => {
       this.blood.syncViewport(camera, renderer);
-      this.reference?.syncViewport(camera, renderer);
     });
 
     this._applyState();
@@ -239,6 +330,13 @@ export class CardiacOutputScene {
       myocardialVolumeMl: this.myocardialVolumeMl,
       longToShortAxisRatio: REFERENCE_GEOMETRY.longToShortAxisRatio,
     });
+    // The same anchor for the "before" cage, so its apex is pinned the way
+    // the chamber's is.
+    this.beforeEdShape = ventricleShape({
+      cavityVolumeMl: this.session.baseline.metrics.edvMl,
+      myocardialVolumeMl: this.myocardialVolumeMl,
+      longToShortAxisRatio: REFERENCE_GEOMETRY.longToShortAxisRatio,
+    });
   }
 
   /**
@@ -254,33 +352,264 @@ export class CardiacOutputScene {
    * condition. Nothing threw.
    */
   _applyState() {
-    // The sequence drives a control every frame and the cache answers most of
-    // those with the beat already on screen. Rebuilding the circuit's tube
-    // geometry for a solution nothing changed is work nobody asked for.
-    // The heart being compared against follows the *baseline*, so it is
-    // refreshed here with everything else rather than when the Compare button
-    // is pressed.
-    this.reference?.setState(this.session.baseline.metrics, this.session.baseline.cycle);
     this._refreshEndDiastolicShape();
     if (!this.blood) return;
+    this._applyResidual();
     this.blood.setEjectionWindow(this.state.ejectionStartPhase, this.state.ejectionEndPhase);
-    this.circuit.setState(this.state, CONTROL_DOMAIN.systemicResistanceMmHgSPerMl);
-    this._applyOutlineShape();
+    this.circuit.setState(this.state, CONTROL_DOMAIN.systemicResistanceMmHgSPerMl, {
+      fillingVolumeMl: this.session.view.input.fillingVolumeMl,
+      fillingDomain: CONTROL_DOMAIN.fillingVolumeMl,
+    });
   }
 
-  update(dt, elapsed) {
-    if (!this.cardiacPhaseDriven) {
-      this.phase = advanceCardiacPhase(this.phase, dt, this.state.heartRatePerMin);
-    }
+  update(dt) {
+    this._presentationClock += dt;
+    if (!this.cardiacPhaseDriven) this._advancePhase(dt);
     this._applyShape();
-    this._applyOutlineVisibility();
+    this._applyBeforeOutline();
     this.blood.setCycle(this.phase, this.state.ejectionFraction);
-    this.blood.update(elapsed);
+    this.blood.update(this._presentationClock);
     this.circuit.update(dt);
-    if (this.comparing && this.reference) {
-      this.reference.setPhase(this.phase);
-      this.reference.update(elapsed);
+    const moved = this.session.moved;
+    this.circuit.setBolus(
+      this.bolusTravel(),
+      moved ? { travel: this.bolusTravel(this.session.baseline.metrics), strokeVolumeMl: this.session.baseline.metrics.strokeVolumeMl } : null
+    );
+    this._applyGauge(moved);
+    this._applyHighlight(dt);
+  }
+
+  /**
+   * The beat's clock. Runs at the solved rate, except while a hold is asked
+   * for (`setBeatHold`): then it runs on at the same rate until it reaches
+   * the held moment and stops there, so the picture never jumps.
+   */
+  _advancePhase(dt) {
+    const next = advanceCardiacPhase(this.phase, dt, this.state.heartRatePerMin);
+    if (this._holdAt == null) {
+      this.phase = next;
+      this.holding = false;
+      return;
     }
+    const target = this._holdAt;
+    const toTarget = (target - this.phase + 1) % 1;
+    const step = (next - this.phase + 1) % 1;
+    if (this.holding || toTarget <= step) {
+      this.phase = target;
+      this.holding = true;
+    } else {
+      this.phase = next;
+    }
+  }
+
+  /**
+   * Hold the beat at one moment, for looking — presentation only: the solved
+   * rate, and everything computed from it, are unchanged; only the drawing's
+   * clock waits. `'end-systole'` is the end of this condition's ejection,
+   * where "left behind" is what is on screen. `null` lets it run on.
+   *
+   * @param {'end-systole' | null} moment
+   */
+  setBeatHold(moment) {
+    this._holdMoment = moment;
+    this._holdAt = moment === 'end-systole' ? this.state.ejectionEndPhase : null;
+    if (this._holdAt == null) this.holding = false;
+  }
+
+  /** The residual body: this condition's ESV, where the chamber puts it at the end of the beat. */
+  _applyResidual() {
+    const shape = ventricleShape({
+      cavityVolumeMl: this.state.esvMl,
+      myocardialVolumeMl: this.myocardialVolumeMl,
+      longToShortAxisRatio: REFERENCE_GEOMETRY.longToShortAxisRatio,
+    });
+    this.residual.position.y = (shape.outerSemiLength - this.edShape.outerSemiLength) * APEX_PINNING;
+    this.residual.setShape({ ...shape, baseY: ANATOMY.baseY });
+    this.residualShape = shape;
+    // A held moment follows the condition it is held in.
+    if (this._holdMoment) this.setBeatHold(this._holdMoment);
+  }
+
+  /** The gauge: the volume in the ventricle at this moment, start and now, at the same phase. */
+  _applyGauge(moved) {
+    const reading = (metrics, cycle) => ({
+      volumeMl: cavityVolumeAt(this.phase, { cycle }),
+      esvMl: metrics.esvMl,
+      edvMl: metrics.edvMl,
+    });
+    this.gauge.setVolumes(
+      reading(this.state, this.session.view.cycle),
+      moved ? reading(this.session.baseline.metrics, this.session.baseline.cycle) : null
+    );
+  }
+
+  /**
+   * Point at parts of the model — presentation only: it brightens what is
+   * there and changes no size, no colour of a value, and no number.
+   *
+   * @param {string[]} ids any of `myocardium`, `cavity`, `residual`,
+   *   `ejection`, `arterial`, `bed`, `venous`
+   */
+  setHighlight(ids = []) {
+    this._highlight = new Set(ids);
+  }
+
+  _applyHighlight(dt) {
+    const wanted = this._highlight ?? new Set();
+    this._highlightLevel ??= {};
+    const pulse = 0.75 + 0.25 * Math.sin(this._presentationClock * 5);
+    for (const id of HIGHLIGHT_PARTS) {
+      const target = wanted.has(id) ? 1 : 0;
+      const level = this._highlightLevel[id] ?? 0;
+      // Eased, so a pointer arrives and leaves rather than blinking.
+      this._highlightLevel[id] = level + (target - level) * Math.min(1, dt * 6);
+    }
+    const at = (id) => this._highlightLevel[id] * pulse;
+    this.residual.setHighlight(Math.max(at('residual'), at('cavity') * 0.5));
+    this.gauge.setHighlight({ residual: at('residual'), eject: at('ejection') });
+    this.circuit.setHighlight({ arterial: at('arterial'), bed: at('bed'), venous: at('venous'), ejection: at('ejection') });
+    const muscle = at('myocardium');
+    for (const material of this.ventricle.material) {
+      if (!material.emissive) continue;
+      // The material's own glow, as colour × intensity, plus the pointer's
+      // colour: so a wall that glows nothing of its own still lights up.
+      material.userData.baseEmissive ??= material.emissive.clone().multiplyScalar(material.emissiveIntensity);
+      material.emissive.copy(material.userData.baseEmissive).lerp(MYOCARDIUM_HIGHLIGHT, muscle * 0.32);
+      material.emissiveIntensity = 1;
+    }
+    this.blood.setEmphasis({
+      ...this._beatEmphasis,
+      ejection: Math.max(this._beatEmphasis?.ejection ?? 0, at('ejection')),
+    });
+  }
+
+  /**
+   * Where a tag about a part hangs, in world space, now. Parts that move with
+   * the beat (the residual body) are read from where they are drawn.
+   *
+   * @param {string} id see `calloutSequence`
+   * @returns {THREE.Vector3 | null}
+   */
+  getCalloutAnchor(id) {
+    const world = (object, local) => object.localToWorld(local.clone());
+    switch (id) {
+      case 'myocardium':
+        // The outer wall on the reader's left, level with the cavity's middle.
+        // Fixed: across the whole filling range the wall there moves by about
+        // a tenth of a unit (measured, 2026-09-28), so a fixed point stays on it.
+        return world(this.primary, new THREE.Vector3(-3.1, -2.2, 1.2));
+      case 'cavity':
+        return world(this.primary, new THREE.Vector3(0.5, -1.0, 1.6));
+      case 'residual': {
+        const shape = this.residualShape;
+        const y = this.residual.position.y - (shape ? shape.cavitySemiLength * 0.45 : 2.5);
+        return world(this.primary, new THREE.Vector3(0.3, y, 1.1));
+      }
+      case 'outflow':
+        return ARTERIAL_PATH.getPointAt(0.16);
+      case 'arterial':
+        // On the run towards the body, past the arch, where the flow is.
+        return ARTERIAL_PATH.getPointAt(0.62);
+      case 'bed':
+        return this.circuit.anchors.resistance.clone();
+      case 'downstream':
+        return VENOUS_PATH.getPointAt(0.18);
+      case 'venous':
+        return VENOUS_PATH.getPointAt(0.5);
+      case 'gauge':
+        return this.gauge.anchor('residual');
+      case 'gauge-top':
+        return this.gauge.anchor('top');
+      case 'gauge-now':
+        return this.gauge.anchor('now-base');
+      // Only while there is a start column to name.
+      case 'gauge-before':
+        return this.session.moved ? this.gauge.anchor('before-base') : null;
+      default:
+        return null;
+    }
+  }
+
+  /**
+   * Everything a writer can change — the preset, where the condition came
+   * from, and the four inputs — as one string. A tag, a sentence or a player
+   * that was said for one key is about a different model under another.
+   */
+  getModelStateKey() {
+    const input = this.session.input;
+    return [this.session.presetId, this.session.origin, ...CONTROLS.map((control) => input[control.id])].join('|');
+  }
+
+  /**
+   * For a file (the reel, a PNG): the gauge and the start's sleeve are
+   * measured drawings whose names are page text, which a file does not carry.
+   * Unnamed columns in a video would be unexplained shapes, so they are left
+   * out of it; the heart and the blood that stays are anatomy and stay in.
+   *
+   * @param {boolean} on
+   */
+  setExportMode(on) {
+    this._exporting = Boolean(on);
+    this.gauge.visible = !this._exporting;
+    this.circuit.setShowBefore(!this._exporting);
+  }
+
+  /**
+   * Points around the outside of the chamber at its fullest, in world space:
+   * what a tag must not be put over (`SceneCallouts` projects them).
+   *
+   * @returns {THREE.Vector3[]}
+   */
+  getCalloutObstacle() {
+    if (!this._obstaclePoints || this._obstacleFor !== this.edShape) {
+      const shape = { ...this.edShape, baseY: ANATOMY.baseY };
+      const points = [];
+      for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+        for (let k = 0; k < 12; k += 1) {
+          points.push(epicardialSurfacePoint(shape, t, (k / 12) * Math.PI * 2, new THREE.Vector3()));
+        }
+      }
+      this._obstaclePoints = points;
+      this._obstacleFor = this.edShape;
+    }
+    this.primary.updateWorldMatrix(true, false);
+    return this._obstaclePoints.map((point) => point.clone().applyMatrix4(this.primary.matrixWorld));
+  }
+
+  /** Names that stay beside the model: the gauge's title and its two columns. */
+  getCalloutFixed() {
+    return [
+      { id: 'gauge-title', anchor: 'gauge-top', side: 'center', title: GAUGE_LABELS.title },
+      // Each name to the outer side of its own column, so the two never meet
+      // on a phone, where the columns are twenty pixels apart.
+      { id: 'gauge-now', anchor: 'gauge-now', side: 'right', title: GAUGE_LABELS.now },
+      { id: 'gauge-before', anchor: 'gauge-before', side: 'left', title: GAUGE_LABELS.before },
+    ];
+  }
+
+  /**
+   * What to say beside the model about the change on screen, in order
+   * (`calloutSequence.js`). From the start to now, both solved; empty at the start.
+   */
+  getCalloutSequence() {
+    return calloutSequence({
+      baseline: this.session.baseline.input,
+      shown: this.session.view.input,
+      before: this.session.baseline.metrics,
+      now: this.state,
+    });
+  }
+
+  /**
+   * Where this beat's stroke is on its way out: 0 as ejection starts, 1 when
+   * it has faded, negative when there is none on screen. It leaves with the
+   * solved ejection and is gone before the next one.
+   */
+  bolusTravel(metrics = this.state) {
+    const since = this.phase - metrics.ejectionStartPhase;
+    const t = since - Math.floor(since);
+    const visibleFor = 0.62;
+    return t <= visibleFor ? t / visibleFor : -1;
   }
 
   _applyShape() {
@@ -318,16 +647,24 @@ export class CardiacOutputScene {
     return Math.min(1, Math.max(0, (edvMl - volume) / Math.max(1, edvMl - esvMl)));
   }
 
-  _applyOutlineShape() {
-    this.outline?.setShape({ ...this.edShape, baseY: ANATOMY.baseY });
-  }
-
-  _applyOutlineVisibility() {
-    // Presentation only: the mark itself is the solved end-diastolic cavity and
-    // this decides whether it is drawn. It earns its place while comparing,
-    // where the stroke is what the two hearts are being read for.
-    this.outline?.setOpacity((this.comparing ? 1 : 0) * this._emptiedFraction());
-    this.reference?.setOutline(this.comparing ? this.reference.emptiedFraction() : 0);
+  /**
+   * The "before" cage, at the phase the chamber is at. Presentation only: the
+   * cage is the solved cavity of the starting condition; this decides whether
+   * it is drawn and keeps it in step.
+   */
+  _applyBeforeOutline() {
+    const show = this.comparing && this.session.moved;
+    this.beforeOutline.visible = show;
+    if (!show) return;
+    const cavityVolumeMl = cavityVolumeAt(this.phase, { cycle: this.session.baseline.cycle });
+    const shape = ventricleShape({
+      cavityVolumeMl,
+      myocardialVolumeMl: this.myocardialVolumeMl,
+      longToShortAxisRatio: REFERENCE_GEOMETRY.longToShortAxisRatio,
+    });
+    this.beforeOutline.position.y = (shape.outerSemiLength - this.beforeEdShape.outerSemiLength) * APEX_PINNING;
+    this.beforeOutline.setShape({ ...shape, baseY: ANATOMY.baseY });
+    this.beforeOutline.setOpacity(1);
   }
 
   // -------------------------------------------------------------------------
@@ -345,55 +682,109 @@ export class CardiacOutputScene {
    */
   getModelControls() {
     const input = this.session.input;
+    const start = this.session.baseline.input;
     return [
       {
+        // Secondary, behind 「開始状態・介入」: choosing one starts a new
+        // experiment. First in the list because a restore replays the list in
+        // order and the preset resets everything.
         id: 'preset',
         kind: 'choice',
-        label: 'Starting condition',
-        labelJa: '開始条件',
+        advanced: true,
+        label: 'Start state',
+        labelJa: '開始状態',
+        caption: 'Start state — choosing one starts a new experiment',
+        captionJa: '開始状態（選ぶと新しい実験）',
         value: this.session.presetId,
         options: PRESET_OPTIONS,
       },
       {
-        // After the preset and before the sliders, which is also the order a
-        // restore replays them in: the preset resets everything, the
-        // intervention is computed from the preset's own starting condition,
-        // and the sliders land last and win — which is right, because a slider
-        // position is a manual condition and clears any intervention anyway.
+        // After the preset and before the four inputs, which is also the order
+        // a restore replays them in: the intervention is computed from the
+        // preset's starting condition, and the four values land last. A manual
+        // move keeps the intervention's values, so that replay arrives at the
+        // same condition, and the row reports where it came from.
         id: 'intervention',
         kind: 'choice',
+        advanced: true,
         label: 'Intervention',
         labelJa: '介入',
-        value: this.session.interventionId,
+        caption: 'Try an intervention',
+        captionJa: '介入を試す',
+        value: this.session.origin,
         options: INTERVENTION_OPTIONS,
       },
+      // The four inputs, each its own entry — a restore and a lesson move them
+      // one at a time, as before — drawn as two pads of two axes each
+      // (`CONTROL_PADS`). A pad moves its two inputs as one change; each axis
+      // also has its own control that moves that input alone.
       ...CONTROLS.map((control) => {
         const domain = CONTROL_DOMAIN[control.id];
+        const words = CONTROL_EDITOR[control.id];
+        const pad = CONTROL_PADS.find((entry) => entry.x === control.id || entry.y === control.id);
         return {
           id: control.id,
           label: control.label,
           labelJa: control.labelJa,
+          short: control.short,
+          shortJa: control.shortJa,
+          tinyJa: control.tinyJa,
+          unit: control.unitShort,
           min: domain.min,
           max: domain.max,
           step: domain.step,
           value: input[control.id],
-          format: (value) => `${formatControl(control.id, value)}${control.unit}`,
+          // Where this experiment started: the hollow mark on the pad. Not a
+          // normal value — the start state is a teaching condition.
+          start: start[control.id],
+          pad: pad ? { id: pad.id, axis: pad.x === control.id ? 'x' : 'y', label: pad.label, labelJa: pad.labelJa } : undefined,
+          ...words,
+          format: (value) => formatControl(control.id, value),
         };
       }),
+      {
+        // Undo: one of the reader's operations — a drag, a press — back. Not
+        // replayed by a restore (its value is nothing).
+        id: 'history',
+        kind: 'history',
+        label: 'Undo last change',
+        labelJa: '直前の操作を戻す',
+        shortJa: '1つ戻す',
+        value: null,
+        canUndo: this.session.canUndo,
+      },
     ];
   }
 
   /**
-   * @param {string} id `preset` or one of the four
-   * @param {number|string} value
+   * @param {string} id `preset`, `intervention`, `history`, one of the four,
+   *   or a pad's id with an object of its two inputs
+   * @param {number|string|Record<string, number>|null} value
+   * @param {{ op?: unknown }} [detail] the reader's operation, for undo
    */
-  setModelControl(id, value) {
-    if (id === 'preset') {
+  setModelControl(id, value, detail = {}) {
+    if (id === 'history') {
+      if (value === 'undo') this.session.undo();
+      else return;
+    } else if (id === 'preset') {
       this.session.selectPreset(String(value));
     } else if (id === 'intervention') {
-      this.session.selectIntervention(String(value));
+      // 「なし」 means this experiment's starting condition, from anywhere —
+      // including a condition adjusted after an intervention.
+      if (value === INTERVENTION_IDS.NONE) this.session.selectIntervention(INTERVENTION_IDS.NONE);
+      // The row already reads this intervention: either it is applied, or it
+      // is what the reader has adjusted since. A replay of it during a restore
+      // has to re-apply it (the four values that follow then land on top), so
+      // it is re-applied here rather than ignored.
+      else this.session.selectIntervention(String(value));
+    } else if (value && typeof value === 'object') {
+      // A pad: its two inputs, one change.
+      this.session.setControls(
+        Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, Number(entry)])),
+        { op: detail.op }
+      );
     } else {
-      this.session.setControl(id, Number(value));
+      this.session.setControl(id, Number(value), { op: detail.op });
     }
     this._applyState();
   }
@@ -408,6 +799,102 @@ export class CardiacOutputScene {
   resetModelControls() {
     this.session.reset();
     this._applyState();
+  }
+
+  /**
+   * The explanation animation (`explainerStoryboard.js`): what the shell's
+   * player needs to play it. The player owns time and the play/pause state;
+   * everything about the circulation is here, and every change goes through
+   * `setModelControl`, as a reader's would.
+   */
+  /**
+   * The first-visit introduction and the one change it suggests: lowering
+   * contractility to the value the explanation lowers it to, so the two tell
+   * the same story with the same solved numbers.
+   */
+  getIntro() {
+    return {
+      copy: INTRO_COPY,
+      tryIt: { id: 'contractilityEesMmHgPerMl', value: EXPLAINER_CONTRACTILITY.to },
+    };
+  }
+
+  getExplainer() {
+    return {
+      copy: EXPLAINER_COPY,
+      duration: EXPLAINER_DURATION,
+      stages: EXPLAINER_STAGES,
+      stageAt,
+      /** Where it starts: the reference heart, nothing changed. */
+      begin: () => {
+        this.setModelControl('preset', PRESET_IDS.REFERENCE);
+        this.resetModelControls();
+      },
+      /**
+       * The model at time `t`. One `op` for the whole playback, so one undo
+       * takes the whole fall back. Says whether the model changed, so the
+       * shell re-reads it only then — most frames hold the same value.
+       */
+      driveAt: (t, op) => {
+        const value = contractilityAt(t);
+        const changed = value !== this.session.input.contractilityEesMmHgPerMl;
+        if (changed) this.setModelControl('contractilityEesMmHgPerMl', value, { op });
+        const { emphasis } = stageAt(t);
+        this.setBeatEmphasis({ residual: emphasis.residual ?? 0, ejection: emphasis.ejection ?? 0 });
+        // Point first, then show (`presentationAt`): what is pointed at and
+        // whether the beat is held are this scene's drawing.
+        const shown = presentationAt(t);
+        this.setHighlight(shown.highlight);
+        if (shown.hold !== (this._holdMoment ?? null)) this.setBeatHold(shown.hold);
+        return changed;
+      },
+      /** Whether the start's lines are drawn at `t` (the shell owns the comparison). */
+      compareAt: (t) => presentationAt(t).compare && this.canCompare(),
+      /**
+       * Everything a writer can change: the preset, where the condition came
+       * from, and the four inputs. The player compares it with what its own
+       * last drive left, so a lesson, the reel or a reset that moves the model
+       * some other way stops the playback too.
+       */
+      stateKey: () => this.getModelStateKey(),
+      /** Leave no emphasis, pointer or held beat behind when it stops. */
+      end: () => {
+        this.setBeatEmphasis({ residual: 0, ejection: 0 });
+        this.setHighlight([]);
+        this.setBeatHold(null);
+      },
+      caption: (stageId) =>
+        captionFor(stageId, {
+          before: this.session.baseline.metrics,
+          now: this.state,
+          input: this.session.view.input,
+        }),
+    };
+  }
+
+  /**
+   * Which part the framing is fitted to: one of `FOCUS_BOXES`, or null for
+   * the whole assembly. Presentation only — it changes the box the shell fits
+   * the camera to, nothing the model is in.
+   *
+   * @param {string|null} id
+   */
+  setFramingFocus(id) {
+    this._framingFocus = FOCUS_BOXES[id] ? id : null;
+  }
+
+  /**
+   * Where the explanation looks from at each stage (`applyGuideFraming`).
+   * Same view direction as the scene's own camera, so a stage change reads as
+   * moving closer or further, never as the heart turning.
+   */
+  getGuideFramings() {
+    const at = (x, y, z, distance) => ({ target: new THREE.Vector3(x, y, z), direction: VIEW_DIRECTION.clone(), distance });
+    return {
+      overview: at(-0.4, -1.6, 0.2, 30),
+      heart: at(1.3, -2.3, 0.2, 22),
+      outflow: at(-1.8, -1.3, 0, 24),
+    };
   }
 
   /**
@@ -440,13 +927,13 @@ export class CardiacOutputScene {
       durationSeconds: REEL_DURATION,
       cues: REEL_CUES,
       viewDirection: VIEW_DIRECTION.clone(),
-      // The comparison is the sequence: the right-hand heart is the condition
-      // being driven and the left-hand one is where it started.
+      // The comparison is the sequence: the starting condition's cavity is
+      // drawn as lines inside the heart being driven.
       comparison: true,
       framing: {
-        // Wider than the pair actually is, so the opening dolly has somewhere
-        // to come in from.
-        halfWidth: 12.6,
+        // A little wider than the heart and its loop, so the opening dolly
+        // has somewhere to come in from.
+        halfWidth: 10.2,
         halfHeight: 7.2,
         minimumDistance: 20,
         target: new THREE.Vector3(0, -1.8, 0.2),
@@ -474,9 +961,11 @@ export class CardiacOutputScene {
       /** Hand the beat to the sequence, and hand it back on the way out. */
       onEnter: (scene) => {
         scene.setCardiacPhaseDriven(true);
+        scene.setExportMode(true);
       },
       onExit: (scene) => {
         scene.setCardiacPhaseDriven(false);
+        scene.setExportMode(false);
         scene.setBeatEmphasis({ residual: 0 });
       },
     };
@@ -491,8 +980,8 @@ export class CardiacOutputScene {
    * @param {{ ejection?: number, residual?: number }} emphasis
    */
   setBeatEmphasis(emphasis) {
+    this._beatEmphasis = { ...emphasis };
     this.blood?.setEmphasis(emphasis);
-    this.reference?.blood.setEmphasis(emphasis);
   }
 
   // -------------------------------------------------------------------------
@@ -513,9 +1002,17 @@ export class CardiacOutputScene {
    */
   getMetrics() {
     const m = this.state;
-    const ref = this.comparing ? this.session.baseline.metrics : null;
+    // Every row is read against where this experiment started, always —
+    // including before anything has moved, when the difference is ±0. The
+    // column used to appear with the first change, and that appearance pushed
+    // the console, and the slider under the reader's finger, down (owner's
+    // phone recordings, 2026-09-25). A column that is always there cannot
+    // move anything when it fills in.
+    const ref = this.session.baseline.metrics;
     const mmHg = (value) => Math.round(value);
     const rows = [];
+    /** The signed change on a headline row, at the precision it is shown with. */
+    const delta = (now, before, digits = 0) => (ref ? { ...signedDelta(now, before, digits), ...changeOf(now, before) } : {});
 
     // A condition that could not be solved is not answered with the previous
     // one's numbers pretending to be current. Every reachable slider position
@@ -534,63 +1031,66 @@ export class CardiacOutputScene {
       });
     }
 
-    // Say **what is being compared** before saying what came of it. An
-    // external review asked for this: "I only changed one thing" is the claim
-    // the whole scene rests on, and nothing on screen said which one.
+    // Say **what was done** before saying what came of it. An external review
+    // asked for this (D-12): "I only changed one thing" is the claim the whole
+    // scene rests on, and nothing on screen said which one.
     //
-    // Emitted on every update, not only while comparing, for two reasons. It
-    // is the answer to "what have I done" whether or not the second heart is
-    // drawn — and `MetricsPanel` appends a row the first time it sees its id,
-    // so a row that appears later lands at the bottom of the panel, below the
-    // fold, which is where the first version of this went.
-    {
-      // `view.input`, not `session.input`: the row describes the condition the
-      // numbers beside it came from. When a condition is refused the two
-      // differ — the controls hold what was asked for, the screen holds what
-      // was solved — and a row that described the request would name a change
-      // the figures do not contain.
-      const shown = this.session.view.input;
-      const baseline = this.session.baseline.input;
-      const moved = CONTROL_IDS.filter((id) => shown[id] !== baseline[id]);
-      const held = CONTROL_IDS.length - moved.length;
-      const format = (value) => (Number.isInteger(value) ? value : Number(value.toFixed(2)));
-      const name = (id, ja) => {
-        const control = CONTROLS.find((entry) => entry.id === id);
-        return (ja ? control?.shortJa : control?.short) ?? id;
-      };
-      // Short on purpose. The first version spelled out every moved control
-      // with both its values, and a four-control condition rendered as two
-      // lines of large type that widened the read-out across the model. One
-      // moved control is the case worth spelling out — it is the one-factor
-      // comparison this scene is for — and beyond that the count and the
-      // names are what a reader needs.
-      // The held count rides in the value rather than in `unit`, which
-      // `MetricsPanel` renders in one language only — a bilingual string in a
-      // single-language slot shows both to everybody.
-      const describe = (ja) => {
-        if (moved.length === 0) return ja ? 'なし' : 'none';
-        const rest = held === 0 ? '' : ja ? `（他 ${held} 固定）` : ` (${held} held)`;
-        if (moved.length === 1) {
-          const id = moved[0];
-          return `${name(id, ja)} ${format(baseline[id])} → ${format(shown[id])}${rest}`;
-        }
-        const list = moved.map((id) => name(id, ja)).join(ja ? '・' : ', ');
-        return ja ? `${moved.length} つ: ${list}${rest}` : `${moved.length}: ${list}${rest}`;
-      };
-      rows.push({
-        id: 'changed',
-        label: 'Changed',
-        labelJa: '変えたもの',
-        value: describe(false),
-        valueJa: describe(true),
-        unit: '',
-        emphasis: true,
-        // One of the four a phone shows without being asked. Which four is a
-        // teaching decision: what you changed, what came out, the pressure it
-        // came out against, and the pressure it cost. The rest is a press away.
-        compact: true,
-      });
-    }
+    // It used to say it in the model's vocabulary — 「2 つ: 抵抗・収縮力（他 2
+    // 固定）」 — which counted inputs instead of saying what happened to them.
+    // `describeChange` names each moved input with its direction and the held
+    // ones while they are few, so dobutamine reads as "contractility ↑ ·
+    // resistance ↓ (rate, filling held)". See `changeSummary.js`.
+    //
+    // `view.input`, not `session.input`: the row describes the condition the
+    // numbers beside it came from. When a condition is refused the two differ,
+    // and a row that described the request would name a change the figures do
+    // not contain.
+    //
+    // Emitted on every update, first, and whether or not the second heart is
+    // drawn: `MetricsPanel` shows rows in the order they are handed over, and
+    // this is the line the figures under it are read against.
+    const change = describeChange({
+      baseline: this.session.baseline.input,
+      shown: this.session.view.input,
+      interventionId: this.session.interventionId,
+    });
+    // Named as *from → to* — the starting condition the figures are read
+    // against, then where the reader is now — so the before value on every
+    // row below says what it is the value of. A starting condition on its own
+    // is the start of an experiment and is named alone.
+    // One fixed line: what the figures are read against, and where the
+    // condition came from. It names the state, not a history, so it does not
+    // grow as the reader keeps moving things.
+    const fromOption = PRESET_OPTIONS.find((option) => option.value === this.session.presetId);
+    const applied = INTERVENTION_OPTIONS.find((option) => option.value === this.session.interventionId && option.value !== INTERVENTION_IDS.NONE);
+    const adjusted = INTERVENTION_OPTIONS.find((option) => option.value === this.session.adjustedAfter && option.value !== INTERVENTION_IDS.NONE);
+    const atStart = change.moved.length === 0;
+    const origin = (ja) => {
+      const pick = (option) => (ja ? option.shortJa ?? option.labelJa : option.short ?? option.label);
+      if (applied) return `${pick(applied)}${ja ? '：' : ': '}`;
+      if (adjusted) return ja ? `${pick(adjusted)}適用後を調整：` : `Adjusted after ${pick(adjusted)}: `;
+      return '';
+    };
+    const fromEn = fromOption?.short ?? fromOption?.label;
+    const fromJa = fromOption?.shortJa ?? fromOption?.labelJa;
+    rows.push({
+      id: 'changed',
+      // What the reader changed — inputs, not results. The figures under it
+      // are what the model computed from them.
+      label: atStart ? `At the start (${fromEn}) — nothing changed` : `You changed (from ${fromEn})`,
+      labelJa: atStart ? `開始時（${fromJa}）のまま` : `変えた入力（${fromJa}から）`,
+      value: atStart ? '' : `${origin(false)}${change.value}`,
+      valueJa: atStart ? '' : `${origin(true)}${change.valueJa}`,
+      // On a phone this row is only the strip's heading: which inputs moved
+      // and which way is on the pad switcher (an arrow on each moved value,
+      // none on a held one), and the values are on the axes. What the strip
+      // says is what its two lines are.
+      labelShortJa: '計算結果（下段は開始時との差）',
+      valueShortJa: '',
+      unit: '',
+      emphasis: true,
+      compact: true,
+    });
 
     rows.push(
       {
@@ -600,6 +1100,7 @@ export class CardiacOutputScene {
         value: m.cardiacOutputLMin.toFixed(1),
         reference: ref ? ref.cardiacOutputLMin.toFixed(1) : undefined,
         unit: 'L/min',
+        ...delta(m.cardiacOutputLMin.toFixed(1), ref?.cardiacOutputLMin.toFixed(1), 1),
         emphasis: true,
         compact: true,
       },
@@ -610,6 +1111,7 @@ export class CardiacOutputScene {
         value: Math.round(m.strokeVolumeMl),
         reference: ref ? Math.round(ref.strokeVolumeMl) : undefined,
         unit: 'mL',
+        ...delta(Math.round(m.strokeVolumeMl), Math.round(ref?.strokeVolumeMl), 0),
         emphasis: true,
       },
       {
@@ -619,6 +1121,7 @@ export class CardiacOutputScene {
         value: mmHg(m.meanArterialPressureMmHg),
         reference: ref ? mmHg(ref.meanArterialPressureMmHg) : undefined,
         unit: 'mmHg',
+        ...delta(mmHg(m.meanArterialPressureMmHg), mmHg(ref?.meanArterialPressureMmHg), 0),
         emphasis: true,
         compact: true,
       },
@@ -627,20 +1130,25 @@ export class CardiacOutputScene {
         // Out of the detail and onto the face of the panel, because the cost of
         // filling is the thing this scene most needs a reader to see at the
         // same moment as the benefit.
-        label: 'LV end-diastolic pressure',
-        labelJa: '左室拡張末期圧',
+        // Named as what it is to a reader — the pressure it took to fill the
+        // ventricle — with the measured quantity in brackets.
+        label: 'LV filling pressure (LVEDP)',
+        labelJa: '左室充満圧（LVEDP）',
         value: mmHg(m.endDiastolicPressureMmHg),
         reference: ref ? mmHg(ref.endDiastolicPressureMmHg) : undefined,
         unit: 'mmHg',
+        ...delta(mmHg(m.endDiastolicPressureMmHg), mmHg(ref?.endDiastolicPressureMmHg), 0),
         emphasis: true,
         compact: true,
       },
       {
         id: 'pvp',
-        // Promoted alongside the filling pressure for the same reason: raising
-        // the filling raises output *and* the pressure behind the left heart,
-        // and a reader who sees only the first has been shown half of it.
-        // Reviewed externally 2026-09-22 and asked for explicitly.
+        // Promoted alongside the filling pressure after the external review of
+        // 2026-09-22, and moved back under "all figures" on 2026-09-25 at the
+        // owner's direction: the read-out carried five headline figures and
+        // read as a dashboard. The cost of filling is still on the face of
+        // the panel — the LV end-diastolic pressure above says it — and this
+        // row is one press away, with its before value and change.
         //
         // It is this model's pulmonary venous compartment and nothing more —
         // not a wedge pressure, not a capillary pressure, and no threshold in
@@ -650,7 +1158,7 @@ export class CardiacOutputScene {
         value: mmHg(m.meanPulmonaryVenousPressureMmHg),
         reference: ref ? mmHg(ref.meanPulmonaryVenousPressureMmHg) : undefined,
         unit: 'mmHg',
-        emphasis: true,
+        ...delta(mmHg(m.meanPulmonaryVenousPressureMmHg), mmHg(ref?.meanPulmonaryVenousPressureMmHg), 0),
       },
       {
         id: 'bp',
@@ -712,6 +1220,34 @@ export class CardiacOutputScene {
         unit: 'dyn·s·cm⁻⁵',
       }
     );
+    // The computed results on the face of the panel, always the same four in
+    // the same order — output, stroke volume, arterial pressure and the
+    // filling pressure that often moves the other way — so nothing is
+    // reshuffled while the reader is moving an input. The rest are one press
+    // away under 「他の指標」.
+    //
+    // Before anything has moved, the rows carry their start value and ±0 but
+    // say they are quiet: the panel keeps the room for them — so nothing moves
+    // when they fill in — without repeating "start → now ±0" on every figure.
+    const headline = ['co', 'sv', 'map', 'lvedp'];
+    // Short names for a phone's four narrow columns, where the full ones were
+    // cut and ran into the next column.
+    const short = { co: '心拍出量', sv: '1回拍出量', map: '平均動脈圧', lvedp: '左室充満圧' };
+    for (const row of rows) {
+      if (row.id === 'changed' || row.id === 'unsolved') continue;
+      row.emphasis = headline.includes(row.id);
+      row.compact = headline.includes(row.id);
+      if (short[row.id]) row.labelShortJa = short[row.id];
+      // The signed figure is a difference from the start of this experiment,
+      // and says so; it is never drawn as "start → change".
+      if (row.delta != null) {
+        row.deltaLabel = 'vs start';
+        row.deltaLabelJa = '開始時比';
+      }
+      if (atStart && !this.comparing) row.quiet = true;
+    }
+    const rank = (row) => (row.id === 'unsolved' ? -2 : row.id === 'changed' ? -1 : headline.includes(row.id) ? headline.indexOf(row.id) : headline.length);
+    rows.sort((a, b) => rank(a) - rank(b));
     return rows;
   }
 
@@ -733,6 +1269,41 @@ export class CardiacOutputScene {
     return beatPhaseAt(this.phase, this.state);
   }
 
+  /**
+   * Which inputs the figures on screen differ from the start in, in the
+   * read-out's own order and from the same solved condition (`view.input`).
+   * For a shell that names the change somewhere short; empty at the start.
+   *
+   * @returns {{ id: string, short: string, shortJa: string, direction: 'up'|'down' }[]}
+   */
+  getChangedInputs() {
+    return movedInputs({ baseline: this.session.baseline.input, shown: this.session.view.input });
+  }
+
+  /** Which way each thing moved, for 「今、何が起きた？」 (`changeSummary.js`). */
+  getChangeSignature() {
+    return changeSignature({
+      baseline: this.session.baseline.input,
+      shown: this.session.view.input,
+      before: this.session.baseline.metrics,
+      now: this.state,
+    });
+  }
+
+  /**
+   * What the change did, as a chain: cause → heart and blood → figures
+   * (`describeEffect`). From the starting condition to the one on screen,
+   * both solved; null at the start.
+   */
+  getEffectSummary() {
+    return describeEffect({
+      baseline: this.session.baseline.input,
+      shown: this.session.view.input,
+      before: this.session.baseline.metrics,
+      now: this.state,
+    });
+  }
+
   /** @returns {number} 0..1 */
   getCardiacPhase() {
     return this.phase;
@@ -752,32 +1323,36 @@ export class CardiacOutputScene {
    * Side by side with the condition before the reader started moving things.
    *
    * Built on first use: it doubles the chamber geometry and most readers never
-   * turn it on. Both hearts are drawn from the same model and run on one phase,
-   * so they reach end-diastole together even when the rates differ — which is a
-   * synchronised *display* of two states and not a claim that they beat at the
-   * same rate. Neither heart's rate is changed to achieve it.
+   * turn it on. Both hearts are drawn from the same model. They start the
+   * comparison in step, and each then beats at **its own** rate: the "before"
+   * heart at the starting condition's rate, the current one at the current
+   * rate. They used to share one phase, which forced two different rates into
+   * step and hid exactly the difference a rate change makes (owner's brief,
+   * 2026-09-25). At equal rates they stay in step, as they should.
+   *
+   * @param {boolean} enabled
+   */
+  /**
+   * Whether "before" and "now" differ. Two identical conditions side by side
+   * teach nothing and invite reading a difference into the picture that the
+   * figures do not have, so the shell offers the comparison only when this is
+   * true.
+   */
+  canCompare() {
+    return this.session.moved;
+  }
+
+  /**
+   * "Before" over "now", in place: the starting condition's cavity drawn as a
+   * cage inside this chamber, at the same phase. Same view, same scale, same
+   * moment of the beat — the difference between the cage and the wall is the
+   * change (owner's review, 2026-09-27; it replaced two hearts side by side).
    *
    * @param {boolean} enabled
    */
   setComparison(enabled) {
     this.comparing = enabled;
-    if (enabled && !this.reference) {
-      this.reference = new BeforeHeart(this._bloodBuffers, this._quality, this.myocardialVolumeMl);
-      this.reference.syncViewport(this.viewer.camera, this.viewer.renderer);
-      this.root.add(this.reference);
-    }
-    if (this.reference) {
-      this.reference.setState(this.session.baseline.metrics, this.session.baseline.cycle);
-      this.reference.visible = enabled;
-      this.reference.position.x = enabled ? -COMPARISON_OFFSET : 0;
-      if (enabled) this.reference.setPhase(this.phase);
-    }
-    this.primary.position.x = enabled ? COMPARISON_OFFSET : 0;
-    // The circuit is about one condition, and two conditions cannot share it
-    // without implying they are connected to each other.
-    this.circuit.object.visible = !enabled;
-    this.blood.setExitFalloff(enabled ? 3.5 : 1.2);
-    this._applyOutlineVisibility();
+    this._applyBeforeOutline();
   }
 
   /**
@@ -795,9 +1370,21 @@ export class CardiacOutputScene {
    * into the safe band; it is not a branch in the shell.
    */
   getSubjectBounds() {
-    const spread = this.comparing ? COMPARISON_OFFSET : 0;
-    const min = new THREE.Vector3(-7.8 - spread, -7.1, -3.8);
-    const max = new THREE.Vector3(7.1 + spread, 4.4, 3.8);
+    // On a portrait screen the box stops just above the heart (y 2.6, the
+    // ventricle's base is at 2.1) instead of at the top of the loop's arches
+    // (4.4). What has to be readable while operating is the ventricle, not the
+    // loop's outline (docs/pathology-interaction-principles.md, principle 3):
+    // measured at 390×664, the whole loop left the ventricle 70 px tall. The
+    // lower run of the loop — the reason the loop is framed at all — and the
+    // resistance zone (y ≈ 2.0) stay inside; only the arches' tops may run
+    // under the title. Fixed per aspect, never per input, so nothing refits
+    // when a value changes.
+    const portrait = (this.viewer?.camera?.aspect ?? 1.6) < 0.85;
+    // The explanation may look closer (`setFramingFocus`): the same fit,
+    // into the same band, of a smaller box. Fixed per focus, never per input.
+    const focus = FOCUS_BOXES[this._framingFocus];
+    const min = focus ? focus.min.clone() : new THREE.Vector3(-9.3, -7.6, -3.8);
+    const max = focus ? focus.max.clone() : new THREE.Vector3(7.1, portrait ? 2.6 : 4.4, 3.8);
     const corners = [];
     for (const x of [min.x, max.x]) {
       for (const y of [min.y, max.y]) {
@@ -807,16 +1394,14 @@ export class CardiacOutputScene {
     return {
       centre: min.clone().add(max).multiplyScalar(0.5),
       corners,
-      // A little short of filling the band: the loop has tubes leaving the
-      // ventricle in three directions and flush edges cut all of them.
-      coverage: 0.9,
+      // The whole box, not more. At 1.1 — chosen when the loop sat in a wide
+      // band and measured as filling only 62% of it — the lower run of the
+      // loop slid under the read-out on a phone, where the band is tight and
+      // the box is the silhouette. Nothing may cover the model (the owner's
+      // rule), so the box is fitted with a little to spare for the tubes'
+      // own thickness, and the heart is a little smaller.
+      coverage: 0.95,
     };
-  }
-
-  /** Wider framing that holds both hearts clear of the console. */
-  getComparisonView() {
-    const portrait = this.viewer.camera.aspect < 0.85;
-    return framing(new THREE.Vector3(0, portrait ? -2.4 : -3.4, 0.3), portrait ? 34 : 30);
   }
 
   getAnnotations() {
@@ -826,8 +1411,10 @@ export class CardiacOutputScene {
       resistance: this.circuit?.anchors.resistance.clone() ?? new THREE.Vector3(-8.6, -0.4, -3.4),
       return: this.circuit?.anchors.return.clone() ?? new THREE.Vector3(-1, -5.3, -3),
       node: this.circuit?.anchors.node.clone() ?? new THREE.Vector3(6.4, -0.2, -2.95),
+      // Just inside the cavity's cut edge, where the "before" cage shows.
+      beforeCage: new THREE.Vector3(0.6, -1.2, 2.1),
     };
-    return ANNOTATIONS.map((annotation) => ({
+    return [...ANNOTATIONS, ...COMPARISON_ANNOTATIONS].map((annotation) => ({
       ...annotation,
       position: anchors[annotation.anchor].clone(),
     }));
@@ -835,111 +1422,12 @@ export class CardiacOutputScene {
 
   dispose() {
     this._offResize?.();
-    this.reference?.dispose();
+    this.beforeOutline?.dispose();
+    this.residual?.dispose();
+    this.gauge?.dispose();
     this.apparatus?.dispose();
     this.circuit?.dispose();
     disposeObject(this.root);
   }
 }
 
-/** Rounding a control's value for display, at the precision the model has. */
-function formatControl(id, value) {
-  if (id === 'systemicResistanceMmHgSPerMl') return value.toFixed(2);
-  if (id === 'contractilityEesMmHgPerMl') return value.toFixed(2);
-  return String(Math.round(value));
-}
-
-/**
- * The condition before the reader moved anything, drawn beside the current one.
- *
- * Its cavity comes from the same model, solved for that condition, and its
- * myocardial volume is the same fixed value the current heart uses — the two
- * differ in what the circulation did, not in how much muscle they were given.
- */
-class BeforeHeart extends THREE.Group {
-  /**
-   * @param {object} bloodBuffers the same particle slots the current heart uses
-   * @param {{segments:number, profilePoints:number}} quality
-   * @param {number} myocardialVolumeMl the one fixed muscle volume, shared
-   */
-  constructor(bloodBuffers, quality, myocardialVolumeMl) {
-    super();
-    this.name = 'before-condition';
-    this.myocardialVolumeMl = myocardialVolumeMl;
-    this.phase = 0;
-    this.chamber = new Chamber({
-      cutAngle: ANATOMY.cutAngle,
-      segments: quality.segments,
-      profilePoints: quality.profilePoints,
-      variant: 'reference',
-    });
-    this.apparatus = new ValveApparatus({ variant: 'reference' });
-    this.blood = new BloodField(bloodBuffers, {
-      flowColor: PALETTE.flow,
-      staticColor: PALETTE.residual,
-    });
-    this.blood.material.uniforms.uOpacity.value = 0.3;
-    this.outline = new CavityOutline({ cutAngle: ANATOMY.cutAngle, color: PALETTE.outline });
-    this.outline.visible = true;
-    this.add(this.chamber, this.apparatus, this.blood, this.outline);
-  }
-
-  setState(metrics, cycle) {
-    this.metrics = metrics;
-    this.cycle = cycle;
-    this.edShape = ventricleShape({
-      cavityVolumeMl: metrics.edvMl,
-      myocardialVolumeMl: this.myocardialVolumeMl,
-      longToShortAxisRatio: REFERENCE_GEOMETRY.longToShortAxisRatio,
-    });
-    this.blood.setEjectionWindow(metrics.ejectionStartPhase, metrics.ejectionEndPhase);
-    this.outline.setShape({ ...this.edShape, baseY: ANATOMY.baseY });
-  }
-
-  emptiedFraction() {
-    const volume = cavityVolumeAt(this.phase, { cycle: this.cycle });
-    const { edvMl, esvMl } = this.metrics;
-    return Math.min(1, Math.max(0, (edvMl - volume) / Math.max(1, edvMl - esvMl)));
-  }
-
-  setOutline(value) {
-    this.outline.setOpacity(value);
-  }
-
-  setPhase(phase) {
-    this.phase = phase;
-    const cavityVolumeMl = cavityVolumeAt(phase, { cycle: this.cycle });
-    const shape = ventricleShape({
-      cavityVolumeMl,
-      myocardialVolumeMl: this.myocardialVolumeMl,
-      longToShortAxisRatio: REFERENCE_GEOMETRY.longToShortAxisRatio,
-    });
-    const descent = (shape.outerSemiLength - this.edShape.outerSemiLength) * APEX_PINNING;
-    this.chamber.position.y = descent;
-    this.blood.setDescent(descent);
-    this.chamber.setTorsion(
-      TORSION_ILLUSTRATIVE_MAX * this.emptiedFraction() * Math.min(1, this.metrics.ejectionFraction / 0.58)
-    );
-    this.chamber.setShape({ ...shape, baseY: ANATOMY.baseY });
-    this.apparatus.update({ ...shape, baseY: ANATOMY.baseY }, phase, this.metrics, descent);
-    this.blood.setCavity(shape.cavityRadius, shape.cavitySemiLength);
-    this.blood.setApexDrift(
-      VENTRICLE_SHAPING.apexDriftX * shape.outerSemiLength,
-      VENTRICLE_SHAPING.apexDriftZ * shape.outerSemiLength
-    );
-  }
-
-  update(elapsed) {
-    this.blood.setCycle(this.phase, this.metrics.ejectionFraction);
-    this.blood.update(elapsed);
-  }
-
-  syncViewport(camera, renderer) {
-    this.blood.syncViewport(camera, renderer);
-  }
-
-  dispose() {
-    this.apparatus.dispose();
-    this.outline.dispose();
-  }
-}

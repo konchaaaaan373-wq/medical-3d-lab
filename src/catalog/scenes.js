@@ -205,9 +205,9 @@ export const SCENE_MANIFEST = [
     modelCard: 'docs/model-cards/cardiac-output.md',
     modelProfile: 'cardiac-output-elastance-experiment',
     description:
-      'Move circulating filling, systemic resistance, contractility or rate one at a time and read stroke volume, cardiac output and pressure out of the same solved beat.',
+      'Blood pressure going up does not mean the heart sends out more: an introduction shows it with the vessel-narrowing part of a vasopressor’s action, and the full model moves filling, resistance, contractility or rate one at a time.',
     descriptionJa:
-      '循環充満・体血管抵抗・収縮力・心拍数を 1 つずつ動かし、同じ 1 拍から 1回拍出量・心拍出量・血圧を読みます。',
+      '血圧が上がっても、心臓から送り出す量が増えたとは限らない——昇圧薬の血管を縮める作用で確かめる入門と、循環充満・体血管抵抗・収縮力・心拍数を 1 つずつ動かす詳しいモデル。',
     tags: ['haemodynamics', 'learning-module', 'one-factor-at-a-time'],
     load: () => import('../scenes/cardiovascular/scenes/cardiacOutput/index.js'),
   },
@@ -847,9 +847,9 @@ export const SCENE_MANIFEST = [
     modelCard: 'docs/model-cards/rotator-cuff-tear.md',
     modelProfile: 'rotator-cuff-tear-containment',
     description:
-      'The cuff does not lift the arm; it holds the head on its socket. The tendon in front and the one behind pull against each other, so the whole width of the top tendon can be gone with the head exactly where it was.',
+      'The cuff mainly holds the head on its socket rather than lifting the arm (the top tendon helps start the lift). The tendon in front and the one behind pull against each other, so the whole width of the top tendon can be gone with the head exactly where it was.',
     descriptionJa:
-      '腱板は腕を持ち上げるものではなく、骨頭を臼蓋に保つものです。前の腱と後ろの腱が引き合っているため、上の腱が全幅失われても骨頭は元の位置のままでありえます。',
+      '腱板のおもな役目は、腕を持ち上げることより骨頭を臼蓋に保つことです（上の腱は腕の上げ始めを助けます）。前の腱と後ろの腱が引き合っているため、上の腱が全幅失われても骨頭は元の位置のままでありえます。',
     tags: ['musculoskeletal', 'injury-state', 'geometric-model'],
     load: () => import('../scenes/musculoskeletal/scenes/rotatorCuffTear/index.js'),
   },

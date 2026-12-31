@@ -1,8 +1,17 @@
-import { EXPLORER_ROUTE, LAB_ROUTE, LANDING_ROUTE } from '../catalog/index.js';
-import { MODEL_INFO_ROUTE } from '../catalog/publicManifest.js';
+import { ABOUT_ROUTE, LAB_ROUTE, LANDING_ROUTE, MODELS_ROUTE, PATIENT_ROUTE } from '../catalog/index.js';
+import { BRAND } from '../data/brand.js';
+import { PUBLIC_MANIFEST } from '../catalog/publicManifest.js';
 import { betaUnlocked } from '../app/releaseGate.js';
+import { PURPOSE, purposeById } from '../app/purpose.js';
+import { patientExplanationScenes } from '../access/patientPurpose.js';
+import { registerHeaderDock } from '../app/headerDock.js';
+import { SHOWCASE_SYSTEM_LABELS } from '../data/modelShowcase.js';
+import { sceneById } from '../catalog/index.js';
 import { el } from '../utils/dom.js';
 import { inLanguage } from '../utils/language.js';
+import { createSiteHeaderMenu, modelShelfList } from './SiteMenu.js';
+import { brandIcon } from './brandIcon.js';
+import { createWordmark } from './Wordmark.js';
 
 /**
  * The one header every reading surface wears.
@@ -11,14 +20,17 @@ import { inLanguage } from '../utils/language.js';
  *
  * Four. The landing page, the model index, the publication record and the
  * legal documents each built their own, and they had drifted into four
- * different products:
+ * different products — three different link sets under one old name.
  *
- * | surface | wordmark | links |
- * | --- | --- | --- |
- * | landing | `M/3` + Medical 3D Lab | 3Dモデル, モデル情報, 実験モデル |
- * | model index | Medical 3D Lab | モデル情報 |
- * | publication record | Medical 3D Lab | モデル, ホーム |
- * | legal | Medical 3D Lab | (its own set again) |
+ * ## BYOKI MOTION (2026-09-30)
+ *
+ * The top level is **Models** and **About**, and — where any model offers it
+ * — the reader's side, **Medical | Patient**. Nothing else. The product used
+ * to be addressed by function (anatomy, explorer, viewer, trust); a reader
+ * does not arrive wanting a function, they arrive wanting to understand a
+ * condition, so the header offers the models and what the product is, and
+ * the anatomy is a shelf inside Models (ADR 2026-09-30). The wordmark is set
+ * as type (`Wordmark.js`); there is no pictorial logo.
  *
  * Three different link sets, three names for the same destination, and the
  * model index with no way back to the home page at all except by guessing that
@@ -40,20 +52,20 @@ import { inLanguage } from '../utils/language.js';
  *   bar. Nothing else in this product answered it.
  * - **The wordmark is the way home.** A separate "ホーム" link beside a
  *   wordmark that already goes home is a second door onto the same room.
+ * - **The same zones as a 3D model's header.** Who (the wordmark), where (these
+ *   destinations), you (language and account), and the site menu last. The
+ *   menu holds the published models — organ, then layer — which this row does
+ *   not, and whatever of "you" the width pushes out of the row. See
+ *   `SiteMenu.js`.
  *
- * ## Why "publication and review" and not "model information"
+ * ## Why the publication record is not a destination
  *
- * `#/trust` was labelled モデル情報 — "model information" — from four places on
- * the landing page and from inside every model. A reader who has a model on
- * screen and presses "model information" is asking about *that model*. What
- * arrived was a 8,000-pixel ledger of the publication status and medical
- * review state of all seventy, most of which cannot be opened.
- *
- * The page is worth having and the label was the problem: it described the
- * reader's expectation rather than the page. `公開とレビュー` matches the
- * page's own heading, which is the strongest information scent available —
- * the label predicts the title. A model's *own* record still exists and is
- * still one press away, from inside that model, where the question is asked.
+ * It was, labelled 公開とレビュー: the status and medical-review state of all
+ * seventy declared models, most of which cannot be opened. That is the
+ * product's internal ledger, and a header link to it told a reader that
+ * alpha/review-pending bookkeeping was one of the four things this site is
+ * for. Removed from the header and menu on 2026-09-27; a model's own record is
+ * still reached from inside that model.
  */
 
 /**
@@ -73,6 +85,61 @@ function labIsOffered() {
   }
 }
 
+/**
+ * The product's mark — two states and the change between them, the same
+ * drawing as the favicon. Used where a header has no room for the wordmark.
+ *
+ * One function for every header. There used to be two marks for one product —
+ * a typed `M/3` here and a `3D` tile on a 3D model — and before that, three.
+ *
+ * @param {string} [className] the surface's own hook, beside the shared one
+ */
+export function brandMark(className = 'shell-brand-mark') {
+  return brandIcon(el, className);
+}
+
+/**
+ * Whether this build offers patient explanation on any model.
+ *
+ * Asked once per header. When it does not — the released product, today — the
+ * header offers no purpose at all: a 患者説明 entrance that opens a list of
+ * nothing is a door to an empty room (`patientPurpose.js`).
+ */
+function patientPurposeOffered() {
+  try {
+    return patientExplanationScenes().length > 0;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The two purposes as the product's top level, when there are two.
+ *
+ * Medical education is explored through the model index (`#/models`) on every
+ * build; patient explanation by the question a person brings (`#/patient`).
+ * The scene header's purpose root reads this too, so the two headers cannot
+ * send one side to two places.
+ */
+export function purposeDestinations() {
+  const education = purposeById(PURPOSE.EDUCATION);
+  const patient = purposeById(PURPOSE.PATIENT);
+  // Medical is explored through the model index on every build now: the index
+  // is the product's "Models", and the preview unlock only widens what it lists.
+  return Object.freeze([
+    Object.freeze({
+      id: 'education',
+      route: MODELS_ROUTE,
+      en: education.audience.en,
+      ja: education.audience.ja,
+    }),
+    Object.freeze({ id: 'patient', route: PATIENT_ROUTE, en: patient.audience.en, ja: patient.audience.ja }),
+  ]);
+}
+
+/** The system a disease model sits in, as the model cards name it (循環). */
+const systemLabelOf = (sceneId) => SHOWCASE_SYSTEM_LABELS[sceneById(sceneId)?.system] ?? null;
+
 const dual = (en, ja) => [
   el('span', { class: 'lang-en', text: en }),
   el('span', { class: 'lang-ja', text: ja }),
@@ -87,36 +154,36 @@ const dual = (en, ja) => [
  * different destinations to a reader.
  */
 export const SHELL_DESTINATIONS = Object.freeze([
-  // Gated, because in the beta it is not a destination.
-  //
-  // `#/organs` renders the same organ hero, the same organ chips and the same
-  // two actions as the landing page — 23 identical controls in the same order,
-  // measured in a browser. So "Models" and the wordmark beside it went to the
-  // same models, and a reader who pressed one from the other saw the heading
-  // change and nothing else. Two links to one page is how a header stops being
-  // usable as a landmark, so the beta keeps the wordmark and drops this. Under
-  // the preview unlock `#/organs` is the real Explorer — seventy models, search
-  // and filters — and it is a destination again. `routeRedirects.js` holds the
-  // other half of the rule.
-  Object.freeze({ id: 'models', route: EXPLORER_ROUTE, en: 'Models', ja: 'モデル', gated: true }),
-  Object.freeze({
-    id: 'trust',
-    route: MODEL_INFO_ROUTE,
-    en: 'Publication & review',
-    ja: '公開とレビュー',
-  }),
+  // The model index — disease models first, the anatomy as a shelf below them.
+  // Ungated: it lists what the release opens, and under the preview unlock,
+  // everything.
+  Object.freeze({ id: 'models', route: MODELS_ROUTE, en: 'Models', ja: 'モデル' }),
+  // What BYOKI MOTION is, which models it makes and why, and who operates it.
+  Object.freeze({ id: 'about', route: ABOUT_ROUTE, en: 'About', ja: 'About' }),
+  // `公開とレビュー` (`#/trust`) is not here (owner's decision, 2026-09-27):
+  // it is the ledger of every model's publication and review state — the
+  // product's own working record, not a destination for a reader. A model's
+  // own sources and limits are one press away from that model
+  // (「このモデルについて」), where the question is asked.
   Object.freeze({ id: 'lab', route: LAB_ROUTE, en: 'Experimental', ja: '実験モデル', gated: true }),
 ]);
 
 /**
  * @param {object} options
- * @param {'home'|'models'|'trust'|'lab'|'legal'|null} [options.current] which
+ * @param {'home'|'models'|'about'|'education'|'patient'|'trust'|'lab'|'legal'|null} [options.current] which
  *   destination the reader is on, so the header can say so. `legal` and `null`
  *   mark nothing, because a legal document is not one of the destinations and
  *   claiming otherwise would be a lie in an ARIA attribute.
  * @param {HTMLElement|null} [options.accountButton]
  * @param {HTMLElement|null} [options.languageToggle]
  * @param {boolean} [options.showLab] override the release check, for tests
+ * @param {boolean} [options.showPurposes] override "is patient explanation
+ *   offered anywhere", for tests. When it is, the model index is named as the
+ *   purpose it serves — 医学教育 — beside 患者説明, and `current: 'models'`
+ *   marks the first.
+ * @param {ReadonlyArray<object>} [options.models] the published models the menu
+ *   lists — the surface's own manifest, so a surface rendered from a fixture
+ *   (zero models, one) does not grow a menu of the real release's
  * @returns {HTMLElement}
  */
 export function createShellHeader({
@@ -124,44 +191,74 @@ export function createShellHeader({
   accountButton = null,
   languageToggle = null,
   showLab = labIsOffered(),
+  showPurposes = patientPurposeOffered(),
+  models = PUBLIC_MANIFEST?.models ?? [],
 } = {}) {
   const home = el(
     'a',
     {
       class: 'shell-brand',
       href: LANDING_ROUTE,
-      'aria-label': inLanguage('Medical 3D Lab home', 'Medical 3D Lab トップ'),
+      'aria-label': inLanguage(`${BRAND.name} home`, `${BRAND.name} トップ`),
       ...(current === 'home' ? { 'aria-current': 'page' } : {}),
     },
-    [
-      el('span', { class: 'shell-brand-mark', 'aria-hidden': 'true' }, [
-        el('span', { text: 'M' }),
-        el('i'),
-        el('span', { text: '3' }),
-      ]),
-      el('span', { class: 'shell-brand-name', text: 'Medical 3D Lab' }),
-    ]
+    [createWordmark({ size: 'sm', className: 'shell-brand-name' })]
   );
 
-  const links = SHELL_DESTINATIONS.filter((item) => !item.gated || showLab).map((item) =>
+  // With two purposes, they are the top level and the model index is the
+  // first of them rather than a third link beside them.
+  const here = showPurposes && current === 'models' ? 'education' : current;
+  const destinations = showPurposes
+    ? [...purposeDestinations(), ...SHELL_DESTINATIONS.filter((item) => item.id !== 'models')]
+    : SHELL_DESTINATIONS;
+  const link = (item) =>
     el(
       'a',
       {
-        class: 'shell-nav-link',
+        class: `shell-nav-link${item.id === 'education' || item.id === 'patient' ? ` is-purpose is-${item.id}` : ''}`,
         href: item.route,
-        ...(current === item.id ? { 'aria-current': 'page' } : {}),
+        ...(here === item.id ? { 'aria-current': 'page' } : {}),
       },
       dual(item.en, item.ja)
-    )
-  );
+    );
+  const offered = destinations.filter((item) => !item.gated || showLab);
+  const purposeItems = offered.filter((item) => item.id === 'education' || item.id === 'patient');
+  // Medical | Patient, as one control: two sides of the same models, not two
+  // more destinations in a row of them.
+  const links = [
+    purposeItems.length
+      ? el(
+          'span',
+          { class: 'shell-audience', role: 'group', 'aria-label': inLanguage('Reader', '読み手') },
+          purposeItems.map(link)
+        )
+      : null,
+    ...offered.filter((item) => !purposeItems.includes(item)).map(link),
+  ].filter(Boolean);
 
-  return el('header', { class: 'shell-header', 'data-shell-header': '' }, [
+  // The models, organ then layer. This row carries none of them, so the menu is
+  // the one place in this header that does — no second door.
+  const site = createSiteHeaderMenu({
+    id: 'site-menu',
+    models: models.length ? [modelShelfList(models, { systemOf: systemLabelOf })] : null,
+  });
+  // The class the stylesheets and `check-departure` already address.
+  site.utilities.classList.add('shell-actions');
+  site.dock('account', accountButton);
+  site.dock('language', languageToggle);
+
+  const element = el('header', { class: 'shell-header has-site-menu', 'data-shell-header': '' }, [
     home,
     el(
       'nav',
       { class: 'shell-nav', 'aria-label': inLanguage('Product navigation', '製品ナビゲーション') },
       links
     ),
-    el('div', { class: 'shell-actions' }, [accountButton, languageToggle].filter(Boolean)),
+    site.utilities,
+    site.menu.trigger,
+    site.menu.backdrop,
+    site.menu.panel,
   ]);
+  registerHeaderDock(element, { dock: site.dock });
+  return element;
 }
