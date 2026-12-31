@@ -65,8 +65,8 @@ test('reading routes use direct headings and legal prose remains body-sized', ()
   // promise, read from the one place they live — not an anatomy atlas's title.
   assert.match(landing, /BRAND\.tagline/);
   assert.doesNotMatch(landing, /人体の3D解剖モデル/);
-  assert.match(trust, /Model status and medical review/);
-  assert.match(trust, /モデルの公開状態と医学レビュー/);
+  assert.match(trust, /Explore 3D models/);
+  assert.match(trust, /公開中の3Dモデル/);
   assert.doesNotMatch(trust, /Maturity and medical review are different claims/);
   // The legal pages reach the publication record through the shared header
   // rather than through a nav of their own. The label changed with it: "Model

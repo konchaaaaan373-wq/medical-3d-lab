@@ -90,8 +90,8 @@ export function structureOf(hash = '') {
  * level up: a scene's "sources & limits" link can hand the reader to Trust
  * already pointed at *its own* record instead of the flat top of a page with
  * 69 headings on it. It is a query, not a path segment, for the same reason —
- * Trust is one page, and which record starts open is state inside it, not a
- * different page. `sameRoute` deliberately does not compare it either.
+ * Trust shares a route prefix, but a focused record has a different heading
+ * and content from the model picker. Navigation must remount when it changes.
  *
  * The value is returned as written; matching it against a real scene id or
  * slug is `Trust.js`'s job, not the router's.
@@ -265,6 +265,7 @@ export function sameRoute(a, b) {
     left.kind === right.kind &&
     left.sceneId === right.sceneId &&
     left.docId === right.docId &&
+    (left.kind !== 'trust' || left.focusId === right.focusId) &&
     (left.view ?? null) === (right.view ?? null)
   );
 }
